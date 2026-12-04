@@ -25,10 +25,12 @@
 
 #include <optional>
 #include <queue>
+#include <tuple>
 
 #include <absl/container/flat_hash_map.h>
 #include <absl/container/flat_hash_set.h>
 #include <absl/container/inlined_vector.h>
+#include <absl/container/linked_hash_map.h>
 
 #include <geode/basic/algorithm.hpp>
 #include <geode/basic/attribute_manager.hpp>
@@ -313,7 +315,7 @@ namespace
         return false;
     }
 
-    std::vector< geode::uuid > closed_linked_surfaces(
+    std::vector< geode::uuid > linked_surfaces(
         const geode::BRep& brep, std::queue< geode::uuid >& to_process )
     {
         std::vector< geode::uuid > processed;
@@ -483,7 +485,7 @@ namespace
         while( !to_process.empty() )
         {
             linked_boundary_parts.emplace_back(
-                closed_linked_surfaces( brep, to_process ) );
+                linked_surfaces( brep, to_process ) );
         }
         if( linked_boundary_parts.size() < 2 )
         {
@@ -541,9 +543,82 @@ namespace
             // No boundary surface to check
             return true;
         }
-        auto compute_closed_linked_surfaces =
-            closed_linked_surfaces( brep, to_process );
+        std::ignore = linked_surfaces( brep, to_process );
         return to_process.empty();
+    }
+
+    std::vector< geode::uuid > block_boundary_surfaces(
+        const geode::BRep& brep, const geode::Block3D& block )
+    {
+        std::vector< geode::uuid > surfaces;
+        for( const auto& surface : brep.boundaries( block ) )
+        {
+            surfaces.push_back( surface.id() );
+        }
+        return surfaces;
+    }
+
+    std::vector< geode::uuid > model_boundary_surfaces(
+        const geode::BRep& brep )
+    {
+        std::vector< geode::uuid > surfaces;
+        for( const auto& model_boundary : brep.model_boundaries() )
+        {
+            for( const auto& surface :
+                brep.model_boundary_items( model_boundary ) )
+            {
+                surfaces.push_back( surface.id() );
+            }
+        }
+        return surfaces;
+    }
+
+    // A Line is closed when an even number of the active Surfaces have it
+    // as boundary. Lines are returned in first-seen order.
+    std::vector< geode::uuid > open_lines(
+        const geode::BRep& brep, absl::Span< const geode::uuid > surfaces )
+    {
+        absl::flat_hash_set< geode::uuid > counted_surfaces;
+        absl::linked_hash_map< geode::uuid, geode::index_t > nb_line_surfaces;
+        for( const auto& surface_id : surfaces )
+        {
+            const auto& surface = brep.surface( surface_id );
+            if( !surface.is_active()
+                || !counted_surfaces.insert( surface_id ).second )
+            {
+                continue;
+            }
+            for( const auto& line : brep.boundaries( surface ) )
+            {
+                nb_line_surfaces.try_emplace( line.id(), 0 ).first->second++;
+            }
+        }
+        std::vector< geode::uuid > result;
+        for( const auto& [line_id, nb_surfaces] : nb_line_surfaces )
+        {
+            if( nb_surfaces % 2 == 1 )
+            {
+                result.push_back( line_id );
+            }
+        }
+        return result;
+    }
+
+    std::string lines_string(
+        const geode::BRep& brep, absl::Span< const geode::uuid > lines )
+    {
+        std::string result;
+        for( const auto& line_id : lines )
+        {
+            if( !result.empty() )
+            {
+                absl::StrAppend( &result, ", " );
+            }
+            absl::StrAppend( &result,
+                brep.line( line_id ).name().value_or( line_id.string() ), " (",
+                line_id.string(), ")" );
+        }
+        return result;
     }
 
     absl::flat_hash_set< geode::uuid > block_boundary_lines(
@@ -1261,7 +1336,16 @@ namespace geode
         }
         if( brep_.nb_model_boundaries() != 0 )
         {
-            if( !brep_boundaries_are_closed( brep_ ) )
+            const auto model_boundaries_open_lines =
+                open_lines( brep_, model_boundary_surfaces( brep_ ) );
+            if( !model_boundaries_open_lines.empty() )
+            {
+                result.model_boundaries_dont_form_a_closed_surface.add_issue(
+                    0, absl::StrCat( "ModelBoundaries are open along Lines ",
+                           lines_string( brep_, model_boundaries_open_lines ),
+                           "." ) );
+            }
+            else if( !brep_boundaries_are_closed( brep_ ) )
             {
                 result.model_boundaries_dont_form_a_closed_surface.add_issue(
                     0, "ModelBoundaries don't form a valid closed surface." );
@@ -1305,7 +1389,18 @@ namespace geode
         }
         for( const auto& block : brep_.active_blocks() )
         {
-            if( !block_boundaries_are_closed( brep_, block ) )
+            const auto block_open_lines =
+                open_lines( brep_, block_boundary_surfaces( brep_, block ) );
+            if( !block_open_lines.empty() )
+            {
+                result.blocks_with_not_closed_boundary_surfaces.add_issue(
+                    block.id(),
+                    absl::StrCat( "Block ",
+                        block.name().value_or( block.id().string() ), " (",
+                        block.id().string(), ") boundary is open along Lines ",
+                        lines_string( brep_, block_open_lines ), "." ) );
+            }
+            else if( !block_boundaries_are_closed( brep_, block ) )
             {
                 result.blocks_with_not_closed_boundary_surfaces.add_issue(
                     block.id(),

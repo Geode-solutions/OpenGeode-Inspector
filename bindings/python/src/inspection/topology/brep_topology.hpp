@@ -176,8 +176,10 @@ namespace geode
         INSPECTION_RESULT_MEMBER( blocks_result,
             BRepBlocksTopologyInspectionResult,
             blocks_with_not_closed_boundary_surfaces,
-            "InspectionIssuesUUID: the uuids of the Blocks with non closed "
-            "boundary Surfaces" );
+            "InspectionIssuesUUID: the uuids of the Blocks whose boundary "
+            "Surfaces are open along Lines (Lines bounding an odd number of "
+            "the active ones) or form several parts, none enclosing all the "
+            "others" );
         INSPECTION_RESULT_MEMBER( blocks_result,
             BRepBlocksTopologyInspectionResult,
             blocks_split_by_internal_surfaces,
@@ -186,8 +188,10 @@ namespace geode
         INSPECTION_RESULT_MEMBER( blocks_result,
             BRepBlocksTopologyInspectionResult,
             model_boundaries_dont_form_a_closed_surface,
-            "InspectionIssuesIndex: the unique vertices where the "
-            "ModelBoundaries do not form a closed surface" );
+            "InspectionIssuesIndex: at most one issue, of index 0, when the "
+            "Surfaces of the ModelBoundaries are open along Lines (Lines "
+            "bounding an odd number of the active ones) or not all linked "
+            "together by Lines" );
         INSPECTION_RESULT_MEMBER( blocks_result,
             BRepBlocksTopologyInspectionResult,
             unique_vertices_part_of_two_blocks_and_no_boundary_surface,
