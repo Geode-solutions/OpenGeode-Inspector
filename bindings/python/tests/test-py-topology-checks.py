@@ -20,7 +20,8 @@
 
 """The checks of the topology inspectors on one unique vertex: the unique vertex
 index is checked (IndexError), the component indices are checked, and the
-results agree with the inspection of the whole model."""
+results agree with the inspection of the whole model. The free Lines queries
+of the Block boundaries and of the ModelBoundaries are also checked."""
 
 import os
 import re
@@ -275,7 +276,12 @@ COMPONENT_METHODS = {
         "surface_vertices_are_associated_to_unique_vertices",
         "surface_facet_has_wrong_component_facets_around",
     ],
-    "block": ["block_is_meshed", "block_vertices_are_associated_to_unique_vertices"],
+    "block": [
+        "block_is_meshed",
+        "block_vertices_are_associated_to_unique_vertices",
+        "block_boundary_free_lines",
+        "block_boundaries_are_closed",
+    ],
 }
 
 
@@ -358,9 +364,100 @@ def test_foreign_components():
     )
 
 
+def tetrahedron():
+    """A closed tetrahedron BRep without mesh: 4 Corners, 6 Lines, 4 Surfaces,
+    1 Block, and one ModelBoundary holding the 4 Surfaces. Return the model,
+    the uuids of its Lines by pair of Corners and of its Surfaces by Corners"""
+    brep = opengeode.BRep()
+    builder = opengeode.BRepBuilder(brep)
+    corners = [builder.add_corner() for _ in range(4)]
+    lines = {}
+    for first in range(4):
+        for second in range(first + 1, 4):
+            line = builder.add_line()
+            lines[(first, second)] = line
+            for corner in (first, second):
+                builder.add_corner_line_boundary_relationship(
+                    brep.corner(corners[corner]), brep.line(line)
+                )
+    block = builder.add_block()
+    boundary = builder.add_model_boundary()
+    surfaces = {}
+    for face in [(0, 1, 2), (0, 1, 3), (0, 2, 3), (1, 2, 3)]:
+        surface = builder.add_surface()
+        surfaces[face] = surface
+        for edge in [(face[0], face[1]), (face[0], face[2]), (face[1], face[2])]:
+            builder.add_line_surface_boundary_relationship(
+                brep.line(lines[edge]), brep.surface(surface)
+            )
+        builder.add_surface_block_boundary_relationship(
+            brep.surface(surface), brep.block(block)
+        )
+        builder.add_surface_in_model_boundary(
+            brep.surface(surface), brep.model_boundary(boundary)
+        )
+    return brep, lines, surfaces
+
+
+def check_free_lines(inspector, block, expected, label):
+    for kind, free_lines in [
+        ("Block", inspector.block_boundary_free_lines(block)),
+        ("ModelBoundaries", inspector.model_boundaries_free_lines()),
+    ]:
+        check(isinstance(free_lines, list), f"{label}, {kind}: a list")
+        check(
+            all(isinstance(line, opengeode.uuid) for line in free_lines),
+            f"{label}, {kind}: a list of uuids",
+        )
+        check(
+            len(free_lines) == len(expected) and set(free_lines) == set(expected),
+            f"{label}, {kind}: free Lines {free_lines}",
+        )
+    closed = not expected
+    check(inspector.block_boundaries_are_closed(block) == closed, f"{label}: Block")
+    check(
+        inspector.model_boundaries_are_closed() == closed, f"{label}: ModelBoundary"
+    )
+
+
+def test_free_lines():
+    for name in [
+        "BRepBlocksTopology",
+        "BRepTopologyInspector",
+        "BRepInspector",
+    ]:
+        brep, lines, surfaces = tetrahedron()
+        block = next(iter(brep.blocks()))
+        inspector = getattr(inspection, name)(brep)
+        check_free_lines(inspector, block, [], f"{name} closed tetrahedron")
+        removed = surfaces[(0, 1, 2)]
+        opengeode.BRepBuilder(brep).remove_surfaces([removed])
+        check(not brep.has_surface(removed), f"{name}: Surface removed")
+        check_free_lines(
+            inspector,
+            block,
+            [lines[(0, 1)], lines[(0, 2)], lines[(1, 2)]],
+            f"{name} open tetrahedron",
+        )
+    # A Block without boundary and a model without ModelBoundary are closed
+    brep = opengeode.BRep()
+    builder = opengeode.BRepBuilder(brep)
+    builder.add_line()
+    block = brep.block(builder.add_block())
+    inspector = inspection.BRepBlocksTopology(brep)
+    check(inspector.block_boundary_free_lines(block) == [], "no boundary: no Line")
+    check(inspector.block_boundaries_are_closed(block), "no boundary: closed")
+    check(inspector.model_boundaries_free_lines() == [], "no ModelBoundary: no Line")
+    check(inspector.model_boundaries_are_closed(), "no ModelBoundary: closed")
+    builder.add_model_boundary()
+    check(inspector.model_boundaries_free_lines() == [], "no Surface: no Line")
+    check(inspector.model_boundaries_are_closed(), "no Surface: closed")
+
+
 if __name__ == "__main__":
     test_methods_are_bound()
     test_unique_vertex_index_is_checked()
     test_results_agree_with_the_inspection()
     test_component_checks()
     test_foreign_components()
+    test_free_lines()

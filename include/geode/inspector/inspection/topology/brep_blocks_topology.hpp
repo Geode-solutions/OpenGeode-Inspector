@@ -136,6 +136,61 @@ namespace geode
             vertex_is_part_of_invalid_multiple_surfaces(
                 index_t unique_vertex_index ) const;
 
+        /*!
+         * Return the free Lines of the boundaries of a Block: the active
+         * Lines that are boundary of exactly one of the active boundary
+         * Surfaces of the Block.
+         * A Line boundary of a single Surface is not free when the Surface
+         * mesh lies on both sides of it (seam): this is tested on the first
+         * edge of the Line, through the unique vertices. The Line is reported
+         * free if it has no edge, if one vertex of this edge has no unique
+         * vertex, if both vertices of this edge have the same unique vertex
+         * or if the Surface is not meshed.
+         * Limitation: only the polygons around the Surface mesh vertices of
+         * one end of this edge are looked at. A seam whose two sides share
+         * their mesh vertices without being adjacent (non-manifold mesh
+         * vertex) is reported free. More generally, the Line is free
+         * whenever fewer than two border edges of the Surface mesh lie on
+         * this edge (e.g. Surface vertices not linked to unique vertices, or
+         * mesh not cut along the Line).
+         * Throw an OpenGeodeException if the polygon adjacencies of the
+         * Surface mesh are invalid (the seam test walks the polygons around
+         * a vertex).
+         * Lines are returned once, in the order they are first met (boundary
+         * Surfaces of the Block, then boundary Lines of each Surface).
+         * The result is empty if the Block has no active boundary Surface.
+         */
+        [[nodiscard]] std::vector< uuid > block_boundary_free_lines(
+            const Block3D& block ) const;
+
+        /*!
+         * Return true if block_boundary_free_lines returns no Line, in
+         * particular if the Block has no active boundary Surface.
+         */
+        [[nodiscard]] bool block_boundaries_are_closed(
+            const Block3D& block ) const;
+
+        /*!
+         * Return the free Lines of the ModelBoundaries: the active Lines that
+         * are boundary of exactly one of the active Surfaces listed in the
+         * active ModelBoundaries of the model, a Surface listed several times
+         * being counted once. Inactive ModelBoundaries are ignored.
+         * Seam Lines (with the same limitation and exception), Lines without
+         * edge or unique vertex, Line edges on a single unique vertex, Surfaces
+         * without mesh and the order of the result (active ModelBoundaries,
+         * then their Surfaces, then the boundary Lines of each Surface) are
+         * handled as in block_boundary_free_lines. The result is empty if the
+         * model has no active ModelBoundary or if the active ModelBoundaries
+         * have no active Surface.
+         */
+        [[nodiscard]] std::vector< uuid > model_boundaries_free_lines() const;
+
+        /*!
+         * Return true if model_boundaries_free_lines returns no Line, in
+         * particular if the active ModelBoundaries have no active Surface.
+         */
+        [[nodiscard]] bool model_boundaries_are_closed() const;
+
         [[nodiscard]] BRepBlocksTopologyInspectionResult inspect_blocks() const;
 
     private:
