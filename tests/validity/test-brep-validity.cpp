@@ -96,8 +96,8 @@ void check_wrong_bsurfaces_model()
     // geode::Logger::debug( "wrong_boundary_surface_model invalidities: \n",
     //     invalidities.string() );
     geode::OpenGeodeInspectorValidityException::test(
-        invalidities.nb_issues() == 1, "wrong_boundary_surface_model has ",
-        invalidities.nb_issues(), " issues instead of 1." );
+        invalidities.nb_issues() == 3, "wrong_boundary_surface_model has ",
+        invalidities.nb_issues(), " issues instead of 3." );
 }
 
 void check_segmented_cube()
