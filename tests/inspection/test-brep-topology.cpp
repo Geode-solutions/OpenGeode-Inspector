@@ -1072,6 +1072,71 @@ namespace
                 issue.value_or( "" ) );
         }
     }
+
+    // Unique vertex 0 is a Corner on the border of an internal Surface,
+    // boundary of the open Lines 0-1 and 0-2, and internal to the closed
+    // Line 0-3-4-0. With pinched_surface, the Surface has a polygon on the
+    // open Lines and another one on the closed Line, otherwise only one
+    // polygon on the closed Line.
+    geode::BRep closed_line_at_corner_model(
+        bool pinched_surface, geode::index_t nb_block_cmvs )
+    {
+        geode::BRep brep;
+        geode::BRepBuilder builder{ brep };
+        builder.create_unique_vertices( 5 );
+        const auto& corner = brep.corner( builder.add_corner() );
+        builder.corner_mesh_builder( corner )->create_point( line_point( 0 ) );
+        builder.set_unique_vertex( { corner.component_id(), 0 }, 0 );
+        const auto& block = add_block_vertices(
+            brep, builder, std::vector< geode::index_t >( nb_block_cmvs, 0 ) );
+        const auto& surface =
+            pinched_surface
+                ? add_triangulated_surface( brep, builder,
+                      std::array< geode::index_t, 6 >{ 0, 1, 2, 0, 3, 4 },
+                      std::array{ std::array< geode::index_t, 3 >{ 0, 1, 2 },
+                          std::array< geode::index_t, 3 >{ 3, 4, 5 } } )
+                : add_triangulated_surface( brep, builder,
+                      std::array< geode::index_t, 3 >{ 0, 3, 4 },
+                      std::array< std::array< geode::index_t, 3 >, 1 >{
+                          { { 0, 1, 2 } } } );
+        builder.add_surface_block_internal_relationship( surface, block );
+        const auto& closed_line = add_line_through(
+            brep, builder, std::array< geode::index_t, 4 >{ 0, 3, 4, 0 } );
+        builder.add_line_surface_boundary_relationship( closed_line, surface );
+        builder.add_corner_line_internal_relationship( corner, closed_line );
+        if( pinched_surface )
+        {
+            for( const geode::index_t end : { 1, 2 } )
+            {
+                const auto& line = add_line_through(
+                    brep, builder, std::array< geode::index_t, 2 >{ 0, end } );
+                builder.add_line_surface_boundary_relationship( line, surface );
+                builder.add_corner_line_boundary_relationship( corner, line );
+            }
+        }
+        return brep;
+    }
+
+    void test_block_cmvs_on_closed_line_at_corner()
+    {
+        const auto pinched =
+            block_cmvs_count_issue( closed_line_at_corner_model( true, 1 ), 0 );
+        geode::OpenGeodeInspectorInspectionException::test( !pinched,
+            "[block cmvs] Corner where an internal Surface touches itself, "
+            "between open Lines and a closed Line, should not be reported: ",
+            pinched.value_or( "" ) );
+        const auto disc = block_cmvs_count_issue(
+            closed_line_at_corner_model( false, 1 ), 0 );
+        geode::OpenGeodeInspectorInspectionException::test( !disc,
+            "[block cmvs] Corner internal to the closed Line bounding an "
+            "internal Surface should not be reported: ",
+            disc.value_or( "" ) );
+        geode::OpenGeodeInspectorInspectionException::test(
+            block_cmvs_count_issue( closed_line_at_corner_model( true, 2 ), 0 )
+                .has_value(),
+            "[block cmvs] Block cut at the free border of an internal "
+            "Surface should be reported" );
+    }
 } // namespace
 
 int main()
@@ -1094,6 +1159,7 @@ int main()
         test_corner_line_vertices_count();
         test_block_cmvs_on_line_of_inactive_surface();
         test_block_cmvs_on_line_of_inactive_internal_surfaces();
+        test_block_cmvs_on_closed_line_at_corner();
         geode::Logger::info( "TEST SUCCESS" );
         return 0;
     }
