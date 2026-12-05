@@ -929,6 +929,149 @@ namespace
                 issues.string() );
         }
     }
+
+    geode::Point3D line_point( geode::index_t unique_vertex )
+    {
+        return geode::Point3D{ { static_cast< double >( unique_vertex ), 0,
+            0 } };
+    }
+
+    const geode::Line3D& add_line_through( const geode::BRep& brep,
+        geode::BRepBuilder& builder,
+        absl::Span< const geode::index_t > path )
+    {
+        const auto& line = brep.line( builder.add_line() );
+        auto line_builder = builder.line_mesh_builder( line );
+        for( const auto vertex : geode::Indices{ path } )
+        {
+            line_builder->create_point( line_point( path[vertex] ) );
+            builder.set_unique_vertex(
+                { line.component_id(), vertex }, path[vertex] );
+            if( vertex != 0 )
+            {
+                line_builder->create_edge( vertex - 1, vertex );
+            }
+        }
+        return line;
+    }
+
+    const geode::Surface3D& add_triangulated_surface( const geode::BRep& brep,
+        geode::BRepBuilder& builder,
+        absl::Span< const geode::index_t > unique_vertices,
+        absl::Span< const std::array< geode::index_t, 3 > > triangles )
+    {
+        const auto& surface = brep.surface( builder.add_surface() );
+        auto mesh_builder = builder.surface_mesh_builder( surface );
+        for( const auto vertex : geode::Indices{ unique_vertices } )
+        {
+            mesh_builder->create_point( line_point( unique_vertices[vertex] ) );
+            builder.set_unique_vertex(
+                { surface.component_id(), vertex }, unique_vertices[vertex] );
+        }
+        for( const auto& triangle : triangles )
+        {
+            mesh_builder->create_polygon( triangle );
+        }
+        mesh_builder->compute_polygon_adjacencies();
+        return surface;
+    }
+
+    // Only the Block mesh vertices matter to the count of Block cmvs
+    const geode::Block3D& add_block_vertices( const geode::BRep& brep,
+        geode::BRepBuilder& builder,
+        absl::Span< const geode::index_t > unique_vertices )
+    {
+        const auto& block = brep.block( builder.add_block() );
+        auto mesh_builder = builder.block_mesh_builder( block );
+        for( const auto vertex : geode::Indices{ unique_vertices } )
+        {
+            mesh_builder->create_point( line_point( unique_vertices[vertex] ) );
+            builder.set_unique_vertex(
+                { block.component_id(), vertex }, unique_vertices[vertex] );
+        }
+        return block;
+    }
+
+    std::optional< std::string > block_cmvs_count_issue(
+        const geode::BRep& brep, geode::index_t unique_vertex )
+    {
+        const geode::BRepBlocksTopology inspector{ brep };
+        return inspector.unique_vertex_block_cmvs_count_is_incorrect(
+            unique_vertex );
+    }
+
+    // Internal Surfaces 0 and 1 meet on a Line inside the Block, Surface 2
+    // is bounded by the same Line and is either inactive or internal too
+    void test_block_cmvs_on_line_of_inactive_surface()
+    {
+        for( const bool third_surface_active : { false, true } )
+        {
+            geode::BRep brep;
+            geode::BRepBuilder builder{ brep };
+            builder.create_unique_vertices( 6 );
+            const auto& line = add_line_through(
+                brep, builder, std::array< geode::index_t, 3 >{ 0, 1, 2 } );
+            // One Block cmv on each side of each active Surface
+            const auto& block = add_block_vertices( brep, builder,
+                std::vector< geode::index_t >(
+                    third_surface_active ? 3 : 2, 1 ) );
+            for( const geode::index_t apex : { 3, 4, 5 } )
+            {
+                const auto& surface = add_triangulated_surface( brep, builder,
+                    std::array< geode::index_t, 4 >{ 0, 1, 2, apex },
+                    std::array{ std::array< geode::index_t, 3 >{ 0, 1, 3 },
+                        std::array< geode::index_t, 3 >{ 1, 2, 3 } } );
+                builder.add_line_surface_boundary_relationship( line, surface );
+                if( apex == 5 && !third_surface_active )
+                {
+                    builder.set_surface_active( surface, false );
+                    continue;
+                }
+                builder.add_surface_block_internal_relationship(
+                    surface, block );
+            }
+            const auto issue = block_cmvs_count_issue( brep, 1 );
+            geode::OpenGeodeInspectorInspectionException::test( !issue,
+                "[block cmvs] Line bounding ",
+                third_surface_active ? "three internal Surfaces"
+                                     : "two internal Surfaces and an "
+                                       "inactive one",
+                " should not be reported: ", issue.value_or( "" ) );
+        }
+    }
+
+    // Inactive Surfaces internal to the Block are counted like active ones
+    // around the Line: one Surface with a free border, or two Surfaces
+    // meeting on the Line
+    void test_block_cmvs_on_line_of_inactive_internal_surfaces()
+    {
+        for( const geode::index_t nb_surfaces : { 1, 2 } )
+        {
+            geode::BRep brep;
+            geode::BRepBuilder builder{ brep };
+            builder.create_unique_vertices( 5 );
+            const auto& line = add_line_through(
+                brep, builder, std::array< geode::index_t, 3 >{ 0, 1, 2 } );
+            const auto& block = add_block_vertices( brep, builder,
+                std::vector< geode::index_t >( nb_surfaces, 1 ) );
+            for( const auto surface_id : geode::Range{ nb_surfaces } )
+            {
+                const auto& surface = add_triangulated_surface( brep, builder,
+                    std::array< geode::index_t, 4 >{ 0, 1, 2, 3 + surface_id },
+                    std::array{ std::array< geode::index_t, 3 >{ 0, 1, 3 },
+                        std::array< geode::index_t, 3 >{ 1, 2, 3 } } );
+                builder.add_line_surface_boundary_relationship( line, surface );
+                builder.add_surface_block_internal_relationship(
+                    surface, block );
+                builder.set_surface_active( surface, false );
+            }
+            const auto issue = block_cmvs_count_issue( brep, 1 );
+            geode::OpenGeodeInspectorInspectionException::test( !issue,
+                "[block cmvs] Line bounding ", nb_surfaces,
+                " inactive internal Surfaces should not be reported: ",
+                issue.value_or( "" ) );
+        }
+    }
 } // namespace
 
 int main()
@@ -949,6 +1092,8 @@ int main()
         test_internal_line_ending_on_boundary_surface();
         test_internal_line_end_without_corner();
         test_corner_line_vertices_count();
+        test_block_cmvs_on_line_of_inactive_surface();
+        test_block_cmvs_on_line_of_inactive_internal_surfaces();
         geode::Logger::info( "TEST SUCCESS" );
         return 0;
     }

@@ -75,18 +75,28 @@ namespace
         return counter;
     }
 
-    bool line_is_inside_block( const geode::BRep& brep,
+    // Number of Surfaces bounded by the Line and internal to the Block,
+    // nullopt if an active one is not internal to the Block. Like in the count
+    // of Surface cmvs, Surfaces are taken from their relation to the Block: an
+    // inactive Surface without this relation is ignored
+    std::optional< geode::index_t > nb_incident_surfaces_internal_to_block(
+        const geode::BRep& brep,
         const geode::Line3D& line,
         const geode::Block3D& block )
     {
+        geode::index_t nb_surfaces{ 0 };
         for( const auto& incident_surface : brep.incidences( line ) )
         {
-            if( !brep.is_internal( incident_surface, block ) )
+            if( brep.is_internal( incident_surface, block ) )
             {
-                return false;
+                nb_surfaces++;
+            }
+            else if( incident_surface.is_active() )
+            {
+                return std::nullopt;
             }
         }
-        return true;
+        return nb_surfaces;
     }
 
     std::pair< geode::index_t, std::optional< std::string > >
@@ -152,11 +162,15 @@ namespace
                 }
                 continue;
             }
-            if( !line_is_inside_block( brep, cmv_line, block ) )
+            const auto nb_incident_surfaces =
+                nb_incident_surfaces_internal_to_block( brep, cmv_line, block );
+            if( !nb_incident_surfaces
+                || ( nb_incident_surfaces.value() == 0
+                     && brep.nb_incidences( cmv_line.id() ) != 0 ) )
             {
                 continue;
             }
-            if( brep.nb_incidences( cmv.component_id.id ) == 1 )
+            if( nb_incident_surfaces.value() == 1 )
             {
                 nb_free_line_cmvs++;
                 continue;
