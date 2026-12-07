@@ -164,8 +164,8 @@ namespace geode
             using Edge = detail::VertexCycle< std::array< index_t, 2 > >;
             struct EdgeSurfaces
             {
-                index_t first_occurrence;
-                absl::InlinedVector< uuid, 2 > surfaces;
+                index_t first_occurrence{ 0 };
+                absl::InlinedVector< uuid, 2 > surfaces{};
             };
             absl::flat_hash_map< Edge, EdgeSurfaces > edges_map;
             index_t occurrence{ 0 };
@@ -200,9 +200,18 @@ namespace geode
                             continue;
                         }
                         auto [it, inserted] = edges_map.try_emplace(
-                            Edge{ std::array{ vertex0, vertex1 } },
-                            EdgeSurfaces{ occurrence, {} } );
-                        it->second.surfaces.push_back( surface.id() );
+                            Edge{ std::array{ vertex0, vertex1 } } );
+                        if( inserted )
+                        {
+                            it->second.first_occurrence = occurrence;
+                        }
+                        // One Surface alone is checked by the Surface edges
+                        // inspection
+                        if( !absl::c_linear_search(
+                                it->second.surfaces, surface.id() ) )
+                        {
+                            it->second.surfaces.push_back( surface.id() );
+                        }
                         occurrence++;
                     }
                 }

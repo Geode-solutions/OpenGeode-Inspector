@@ -26,11 +26,19 @@
 #include <geode/basic/assert.hpp>
 #include <geode/basic/logger.hpp>
 
+#include <geode/geometry/point.hpp>
+
+#include <geode/mesh/builder/surface_mesh_builder.hpp>
+#include <geode/mesh/core/surface_mesh.hpp>
+
+#include <geode/model/mixin/core/surface.hpp>
+#include <geode/model/representation/builder/section_builder.hpp>
 #include <geode/model/representation/core/section.hpp>
 #include <geode/model/representation/io/section_input.hpp>
 
 #include <geode/geosciences_io/model/common.hpp>
 
+#include <geode/inspector/inspection/criterion/manifold/section_meshes_manifold.hpp>
 #include <geode/inspector/inspection/section_inspector.hpp>
 
 geode::index_t corners_topological_validity(
@@ -294,6 +302,57 @@ void check_section_test()
         section_inspector.section_topology_is_valid() ? "valid." : "invalid." );
 }
 
+// One triangle per apex on the edge [(0,0), (1,0)], each with its own copies
+// of the edge vertices, linked to unique vertices 0 and 1
+geode::index_t nb_cut_surface_non_manifold_edges(
+    absl::Span< const geode::Point2D > apexes )
+{
+    geode::Section section;
+    geode::SectionBuilder builder{ section };
+    const auto& surface = section.surface( builder.add_surface() );
+    auto mesh_builder = builder.surface_mesh_builder( surface );
+    builder.create_unique_vertices( 2 + apexes.size() );
+    for( const auto apex : geode::Indices{ apexes } )
+    {
+        const auto v0 =
+            mesh_builder->create_point( geode::Point2D{ { 0, 0 } } );
+        const auto v1 =
+            mesh_builder->create_point( geode::Point2D{ { 1, 0 } } );
+        const auto v2 = mesh_builder->create_point( apexes[apex] );
+        builder.set_unique_vertex( { surface.component_id(), v0 }, 0 );
+        builder.set_unique_vertex( { surface.component_id(), v1 }, 1 );
+        builder.set_unique_vertex( { surface.component_id(), v2 }, 2 + apex );
+        mesh_builder->create_polygon( { v0, v1, v2 } );
+    }
+    mesh_builder->compute_polygon_adjacencies();
+    const geode::SectionComponentMeshesManifold inspector{ section };
+    const auto result = inspector.inspect_section_manifold();
+    const auto& issues_map = result.meshes_non_manifold_edges.issues_map();
+    geode::OpenGeodeInspectorInspectionException::test(
+        result.nb_issues() == result.meshes_non_manifold_edges.nb_issues()
+            && issues_map.size() <= 1
+            && ( issues_map.empty() || issues_map.contains( surface.id() ) ),
+        "[Test] Cut Section Surface should only have non manifold edges: ",
+        result.string() );
+    return result.meshes_non_manifold_edges.nb_issues();
+}
+
+void check_cut_surface_non_manifold_edge()
+{
+    const std::array< geode::Point2D, 3 > apexes{ geode::Point2D{ { 0.5, 1 } },
+        geode::Point2D{ { 0.5, -1 } }, geode::Point2D{ { 0.5, 2 } } };
+    geode::OpenGeodeInspectorInspectionException::test(
+        nb_cut_surface_non_manifold_edges( apexes ) == 1,
+        "[Test] Three polygons of one Section Surface on one cut edge should "
+        "give one non manifold edge" );
+    geode::OpenGeodeInspectorInspectionException::test(
+        nb_cut_surface_non_manifold_edges(
+            absl::MakeConstSpan( apexes ).first( 2 ) )
+            == 0,
+        "[Test] Two polygons of one Section Surface on one cut edge should be "
+        "manifold" );
+}
+
 int main()
 {
     try
@@ -303,6 +362,7 @@ int main()
         geode::Logger::set_level( geode::Logger::LEVEL::trace );
         check_section( false );
         check_section_test();
+        check_cut_surface_non_manifold_edge();
 
         geode::Logger::info( "TEST SUCCESS" );
         return 0;
