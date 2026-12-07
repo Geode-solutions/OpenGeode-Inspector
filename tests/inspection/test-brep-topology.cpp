@@ -1529,7 +1529,8 @@ namespace
 
     void check_boundary_free_lines( const geode::BRep& brep,
         const geode::uuid& block_id,
-        absl::Span< const geode::uuid > expected,
+        absl::Span< const geode::uuid > block_expected,
+        absl::Span< const geode::uuid > model_expected,
         std::string_view label )
     {
         const geode::BRepBlocksTopology blocks_topology{ brep };
@@ -1538,12 +1539,12 @@ namespace
         const auto block_lines =
             blocks_topology.block_boundary_free_lines( block );
         geode::OpenGeodeInspectorInspectionException::test(
-            same_lines( block_lines, expected ), "[free lines] ", label,
+            same_lines( block_lines, block_expected ), "[free lines] ", label,
             ": wrong free Lines of the Block boundaries (", block_lines.size(),
-            " instead of ", expected.size(), ")" );
+            " instead of ", block_expected.size(), ")" );
         geode::OpenGeodeInspectorInspectionException::test(
             blocks_topology.block_boundaries_are_closed( block )
-                == expected.empty(),
+                == block_expected.empty(),
             "[free lines] ", label, ": wrong closure of the Block boundaries" );
         geode::OpenGeodeInspectorInspectionException::test(
             blocks_topology.block_boundary_free_lines( block ) == block_lines,
@@ -1553,16 +1554,16 @@ namespace
         geode::OpenGeodeInspectorInspectionException::test(
             inspector.block_boundary_free_lines( block ) == block_lines
                 && inspector.block_boundaries_are_closed( block )
-                       == expected.empty(),
+                       == block_expected.empty(),
             "[free lines] ", label,
             ": wrong Block result from the BRepTopologyInspector" );
         const auto model_lines = blocks_topology.model_boundaries_free_lines();
         geode::OpenGeodeInspectorInspectionException::test(
-            same_lines( model_lines, expected ), "[free lines] ", label,
+            same_lines( model_lines, model_expected ), "[free lines] ", label,
             ": wrong free Lines of the ModelBoundaries (", model_lines.size(),
-            " instead of ", expected.size(), ")" );
+            " instead of ", model_expected.size(), ")" );
         geode::OpenGeodeInspectorInspectionException::test(
-            blocks_topology.model_boundaries_are_closed() == expected.empty(),
+            blocks_topology.model_boundaries_are_closed() == model_expected.empty(),
             "[free lines] ", label, ": wrong closure of the ModelBoundaries" );
         geode::OpenGeodeInspectorInspectionException::test(
             blocks_topology.model_boundaries_free_lines() == model_lines,
@@ -1571,9 +1572,20 @@ namespace
             "stable" );
         geode::OpenGeodeInspectorInspectionException::test(
             inspector.model_boundaries_free_lines() == model_lines
-                && inspector.model_boundaries_are_closed() == expected.empty(),
+                && inspector.model_boundaries_are_closed() == model_expected.empty(),
             "[free lines] ", label,
             ": wrong ModelBoundaries result from the BRepTopologyInspector" );
+    }
+
+    // The Block boundary ignores the inactive components; the ModelBoundaries
+    // describe the whole model, so they count every one. Where both agree,
+    // one expected set is enough.
+    void check_boundary_free_lines( const geode::BRep& brep,
+        const geode::uuid& block_id,
+        absl::Span< const geode::uuid > expected,
+        std::string_view label )
+    {
+        check_boundary_free_lines( brep, block_id, expected, expected, label );
     }
 
     void test_closed_boundaries_free_lines()
@@ -1675,7 +1687,8 @@ namespace
 
         builder.set_line_active( holed.line( hole_lines[0] ), false );
         check_boundary_free_lines( holed, cubes.block,
-            absl::MakeConstSpan( hole_lines ).subspan( 1 ), "inactive Line" );
+            absl::MakeConstSpan( hole_lines ).subspan( 1 ), hole_lines,
+            "inactive Line" );
     }
 
     void test_two_removed_surfaces_free_lines()
@@ -1717,7 +1730,8 @@ namespace
         geode::BRepBuilder builder{ holed };
         builder.set_surface_active( holed.surface( cubes.surfaces[0] ), false );
         check_boundary_free_lines( holed, cubes.block,
-            boundary_lines( holed, cubes.surfaces[0] ), "inactive Surface" );
+            boundary_lines( holed, cubes.surfaces[0] ), {},
+            "inactive Surface" );
     }
 
     void test_no_boundary_surface_free_lines()
@@ -1861,8 +1875,11 @@ namespace
             "[free lines] The two Lines ending inside the model of an active "
             "ModelBoundary should be free" );
         builder.set_model_boundary_active( open_boundary, false );
-        check_boundary_free_lines(
-            brep, block.id(), {}, "inactive ModelBoundary" );
+        geode::OpenGeodeInspectorInspectionException::test(
+            blocks_topology.model_boundaries_free_lines().size() == 2
+                && !blocks_topology.model_boundaries_are_closed(),
+            "[free lines] Deactivating a ModelBoundary should not close the "
+            "ModelBoundaries: they describe the whole model" );
     }
 
     void test_degenerate_line_edge()

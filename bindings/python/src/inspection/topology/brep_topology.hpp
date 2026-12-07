@@ -190,8 +190,8 @@ namespace geode
             model_boundaries_dont_form_a_closed_surface,
             "InspectionIssuesIndex: at most one issue, of index 0, when the "
             "Surfaces of the ModelBoundaries are open along free Lines (see "
-            "model_boundaries_free_lines) or not all linked together by "
-            "Lines" );
+            "model_boundaries_free_lines, which ignores the active status) or "
+            "not all linked together by Lines" );
         INSPECTION_RESULT_MEMBER( blocks_result,
             BRepBlocksTopologyInspectionResult,
             unique_vertices_part_of_two_blocks_and_no_boundary_surface,

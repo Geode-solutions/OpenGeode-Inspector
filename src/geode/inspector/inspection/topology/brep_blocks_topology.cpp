@@ -693,9 +693,11 @@ namespace
     }
 
     // Lines boundary of exactly one of the Surfaces, in first-seen order,
-    // except the seams: Lines with their single Surface on both sides
+    // except the seams: Lines with their single Surface on both sides.
+    // only_active_lines skips the inactive Lines.
     std::vector< geode::uuid > free_lines( const geode::BRep& brep,
-        absl::Span< const geode::Surface3D* const > surfaces )
+        absl::Span< const geode::Surface3D* const > surfaces,
+        bool only_active_lines )
     {
         struct LineSurfaces
         {
@@ -709,7 +711,7 @@ namespace
         {
             for( const auto& line : brep.boundaries( *surface ) )
             {
-                if( !line.is_active() )
+                if( only_active_lines && !line.is_active() )
                 {
                     continue;
                 }
@@ -1333,7 +1335,7 @@ namespace geode
                 surfaces.push_back( &surface );
             }
         }
-        return free_lines( brep_, surfaces );
+        return free_lines( brep_, surfaces, true );
     }
 
     bool BRepBlocksTopology::block_boundaries_are_closed(
@@ -1346,18 +1348,18 @@ namespace geode
     {
         std::vector< const Surface3D* > surfaces;
         absl::flat_hash_set< uuid > added;
-        for( const auto& model_boundary : brep_.active_model_boundaries() )
+        for( const auto& model_boundary : brep_.model_boundaries() )
         {
             for( const auto& surface :
                 brep_.model_boundary_items( model_boundary ) )
             {
-                if( surface.is_active() && added.insert( surface.id() ).second )
+                if( added.insert( surface.id() ).second )
                 {
                     surfaces.push_back( &surface );
                 }
             }
         }
-        return free_lines( brep_, surfaces );
+        return free_lines( brep_, surfaces, false );
     }
 
     bool BRepBlocksTopology::model_boundaries_are_closed() const
