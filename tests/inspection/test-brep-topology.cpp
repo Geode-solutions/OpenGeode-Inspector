@@ -615,6 +615,348 @@ namespace
             "should be reported" );
     }
 
+    void add_block( const geode::BRep& brep,
+        geode::BRepBuilder& builder,
+        absl::Span< const geode::uuid > boundary_surfaces )
+    {
+        const auto& block = brep.block( builder.add_block() );
+        for( const auto& surface_id : boundary_surfaces )
+        {
+            builder.add_surface_block_boundary_relationship(
+                brep.surface( surface_id ), block );
+        }
+    }
+
+    void add_model_boundary( const geode::BRep& brep,
+        geode::BRepBuilder& builder,
+        absl::Span< const geode::uuid > items )
+    {
+        const auto& boundary =
+            brep.model_boundary( builder.add_model_boundary() );
+        for( const auto& surface_id : items )
+        {
+            builder.add_surface_in_model_boundary(
+                brep.surface( surface_id ), boundary );
+        }
+    }
+
+    std::vector< geode::uuid > boundary_lines(
+        const geode::BRep& brep, const geode::uuid& surface_id )
+    {
+        std::vector< geode::uuid > lines;
+        for( const auto& line : brep.boundaries( brep.surface( surface_id ) ) )
+        {
+            lines.push_back( line.id() );
+        }
+        return lines;
+    }
+
+    std::vector< geode::uuid > all_but_first(
+        absl::Span< const geode::uuid > surfaces )
+    {
+        return { surfaces.begin() + 1, surfaces.end() };
+    }
+
+    bool names_exactly_lines( const geode::BRep& brep,
+        std::string_view message,
+        absl::Span< const geode::uuid > lines )
+    {
+        for( const auto& line : brep.lines() )
+        {
+            if( absl::StrContains( message, line.id().string() )
+                != absl::c_contains( lines, line.id() ) )
+            {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    geode::BRepBlocksTopologyInspectionResult inspect_blocks(
+        const geode::BRep& brep )
+    {
+        return geode::BRepTopologyInspector{ brep }
+            .inspect_brep_topology()
+            .blocks;
+    }
+
+    std::vector< geode::uuid > box_surfaces(
+        TwoCubesBuilder& cubes, const std::array< geode::index_t, 8 >& box )
+    {
+        // box vertex index: x + 2 * y + 4 * z
+        std::vector< geode::uuid > surfaces;
+        for( const auto& face :
+            { std::array{ 0, 2, 3, 1 }, std::array{ 4, 5, 7, 6 },
+                std::array{ 0, 1, 5, 4 }, std::array{ 2, 6, 7, 3 },
+                std::array{ 0, 4, 6, 2 }, std::array{ 1, 3, 7, 5 } } )
+        {
+            surfaces.push_back( cubes
+                    .surface( std::array{ box[face[0]], box[face[1]],
+                        box[face[2]], box[face[3]] } )
+                    .id() );
+        }
+        return surfaces;
+    }
+
+    geode::index_t nb_lines_with_incidences(
+        const geode::BRep& brep, geode::index_t nb_incidences )
+    {
+        geode::index_t nb_lines{ 0 };
+        for( const auto& line : brep.lines() )
+        {
+            if( brep.nb_incidences( line.id() ) == nb_incidences )
+            {
+                nb_lines++;
+            }
+        }
+        return nb_lines;
+    }
+
+    // Two closed boxes, side by side, sharing no Corner nor Line
+    std::vector< geode::uuid > disjoint_boxes_surfaces( TwoCubesBuilder& cubes )
+    {
+        auto surfaces = box_surfaces(
+            cubes, { cubes.vertex( 0, 0, 0 ), cubes.vertex( 1, 0, 0 ),
+                       cubes.vertex( 0, 1, 0 ), cubes.vertex( 1, 1, 0 ),
+                       cubes.vertex( 0, 0, 1 ), cubes.vertex( 1, 0, 1 ),
+                       cubes.vertex( 0, 1, 1 ), cubes.vertex( 1, 1, 1 ) } );
+        std::array< geode::index_t, 8 > second_box{};
+        for( const auto box_vertex : geode::LRange{ 8 } )
+        {
+            second_box[box_vertex] =
+                cubes.corner( geode::Point3D{ { 3. + ( box_vertex % 2 ),
+                    static_cast< double >( ( box_vertex / 2 ) % 2 ),
+                    static_cast< double >( box_vertex / 4 ) } } );
+        }
+        const auto second_surfaces = box_surfaces( cubes, second_box );
+        surfaces.insert(
+            surfaces.end(), second_surfaces.begin(), second_surfaces.end() );
+        return surfaces;
+    }
+
+    void test_disjoint_closed_boundaries()
+    {
+        {
+            geode::BRep brep;
+            TwoCubesBuilder cubes{ brep };
+            geode::BRepBuilder builder{ brep };
+            add_block( brep, builder, disjoint_boxes_surfaces( cubes ) );
+            const auto& issues =
+                inspect_blocks( brep ).blocks_with_not_closed_boundary_surfaces;
+            geode::OpenGeodeInspectorInspectionException::test(
+                issues.nb_issues() == 1
+                    && !absl::StrContains( issues.string(), "open along Lines" )
+                    && absl::StrContains(
+                        issues.string(), "form several closed volumes" ),
+                "[open boundaries] Block bounded by two disjoint closed boxes "
+                "should be reported as several closed volumes: ",
+                issues.string() );
+        }
+        {
+            geode::BRep brep;
+            TwoCubesBuilder cubes{ brep };
+            geode::BRepBuilder builder{ brep };
+            const auto surfaces = disjoint_boxes_surfaces( cubes );
+            add_model_boundary( brep, builder, surfaces );
+            // inspect_blocks() skips the ModelBoundaries check without an
+            // active Block
+            add_block( brep, builder,
+                absl::Span< const geode::uuid >{ surfaces }.subspan( 0, 6 ) );
+            const auto& issues =
+                inspect_blocks( brep )
+                    .model_boundaries_dont_form_a_closed_surface;
+            geode::OpenGeodeInspectorInspectionException::test(
+                issues.nb_issues() == 1
+                    && !absl::StrContains( issues.string(), "open along Lines" )
+                    && absl::StrContains(
+                        issues.string(), "don't form a valid closed surface" ),
+                "[open boundaries] ModelBoundaries made of two disjoint closed "
+                "boxes should be reported as not a valid closed surface: ",
+                issues.string() );
+        }
+    }
+
+    void test_open_boundaries()
+    {
+        {
+            geode::BRep brep;
+            TwoCubesBuilder cubes{ brep };
+            geode::BRepBuilder builder{ brep };
+            const auto outer = cubes.outer_surfaces();
+            add_block( brep, builder, outer );
+            add_model_boundary( brep, builder, outer );
+            const auto result = inspect_blocks( brep );
+            geode::OpenGeodeInspectorInspectionException::test(
+                result.blocks_with_not_closed_boundary_surfaces.nb_issues()
+                    == 0,
+                "[open boundaries] Closed Block should not be reported: ",
+                result.blocks_with_not_closed_boundary_surfaces.string() );
+            geode::OpenGeodeInspectorInspectionException::test(
+                result.model_boundaries_dont_form_a_closed_surface.nb_issues()
+                    == 0,
+                "[open boundaries] Closed ModelBoundaries should not be "
+                "reported: ",
+                result.model_boundaries_dont_form_a_closed_surface.string() );
+        }
+        {
+            geode::BRep brep;
+            TwoCubesBuilder cubes{ brep };
+            geode::BRepBuilder builder{ brep };
+            const auto outer = cubes.outer_surfaces();
+            add_block( brep, builder, all_but_first( outer ) );
+            add_model_boundary( brep, builder, outer );
+            const auto result = inspect_blocks( brep );
+            const auto& issues =
+                result.blocks_with_not_closed_boundary_surfaces;
+            geode::OpenGeodeInspectorInspectionException::test(
+                issues.nb_issues() == 1
+                    && absl::StrContains(
+                        issues.string(), "boundary is open along Lines" )
+                    && names_exactly_lines( brep, issues.string(),
+                        boundary_lines( brep, outer[0] ) ),
+                "[open boundaries] Block missing a boundary Surface should "
+                "be reported along the Lines of this Surface: ",
+                issues.string() );
+            geode::OpenGeodeInspectorInspectionException::test(
+                result.model_boundaries_dont_form_a_closed_surface.nb_issues()
+                    == 0,
+                "[open boundaries] Closed ModelBoundaries should not be "
+                "reported: ",
+                result.model_boundaries_dont_form_a_closed_surface.string() );
+        }
+        {
+            geode::BRep brep;
+            TwoCubesBuilder cubes{ brep };
+            geode::BRepBuilder builder{ brep };
+            const auto outer = cubes.outer_surfaces();
+            add_block( brep, builder, all_but_first( outer ) );
+            add_model_boundary( brep, builder, all_but_first( outer ) );
+            const auto result = inspect_blocks( brep );
+            geode::OpenGeodeInspectorInspectionException::test(
+                result.blocks_with_not_closed_boundary_surfaces.nb_issues()
+                    == 1,
+                "[open boundaries] Block missing a boundary Surface should "
+                "be reported: ",
+                result.blocks_with_not_closed_boundary_surfaces.string() );
+            const auto& issues =
+                result.model_boundaries_dont_form_a_closed_surface;
+            geode::OpenGeodeInspectorInspectionException::test(
+                issues.nb_issues() == 1
+                    && absl::StrContains( issues.string(),
+                        "ModelBoundaries are open along Lines" )
+                    && names_exactly_lines( brep, issues.string(),
+                        boundary_lines( brep, outer[0] ) ),
+                "[open boundaries] ModelBoundaries missing a Surface should be "
+                "reported along the Lines of this Surface: ",
+                issues.string() );
+        }
+        {
+            geode::BRep brep;
+            TwoCubesBuilder cubes{ brep };
+            geode::BRepBuilder builder{ brep };
+            auto surfaces = cubes.outer_surfaces();
+            const auto middle =
+                cubes
+                    .surface( std::array{ cubes.vertex( 1, 0, 0 ),
+                        cubes.vertex( 1, 0, 1 ), cubes.vertex( 1, 1, 1 ),
+                        cubes.vertex( 1, 1, 0 ) } )
+                    .id();
+            surfaces.push_back( middle );
+            add_block( brep, builder, surfaces );
+            const auto middle_lines = boundary_lines( brep, middle );
+            const auto& issues =
+                inspect_blocks( brep ).blocks_with_not_closed_boundary_surfaces;
+            // A free Line is the boundary of exactly one of the boundary
+            // Surfaces: the Lines of the middle Surface bound three of them,
+            // so this non manifold boundary is not reported as open.
+            geode::OpenGeodeInspectorInspectionException::test(
+                middle_lines.size() == 4
+                    && !absl::StrContains(
+                        issues.string(), "open along Lines" ),
+                "[open boundaries] Block with 3 boundary Surfaces on a Line "
+                "should not be reported as open along these Lines: ",
+                issues.string() );
+        }
+        {
+            geode::BRep brep;
+            TwoCubesBuilder cubes{ brep };
+            geode::BRepBuilder builder{ brep };
+            const auto x1y2z0 = cubes.corner( geode::Point3D{ { 1, 2, 0 } } );
+            const auto x2y2z0 = cubes.corner( geode::Point3D{ { 2, 2, 0 } } );
+            const auto x1y2z1 = cubes.corner( geode::Point3D{ { 1, 2, 1 } } );
+            const auto x2y2z1 = cubes.corner( geode::Point3D{ { 2, 2, 1 } } );
+            auto surfaces = box_surfaces(
+                cubes, { cubes.vertex( 0, 0, 0 ), cubes.vertex( 1, 0, 0 ),
+                           cubes.vertex( 0, 1, 0 ), cubes.vertex( 1, 1, 0 ),
+                           cubes.vertex( 0, 0, 1 ), cubes.vertex( 1, 0, 1 ),
+                           cubes.vertex( 0, 1, 1 ), cubes.vertex( 1, 1, 1 ) } );
+            const auto second_cube = box_surfaces(
+                cubes, { cubes.vertex( 1, 1, 0 ), cubes.vertex( 2, 1, 0 ),
+                           x1y2z0, x2y2z0, cubes.vertex( 1, 1, 1 ),
+                           cubes.vertex( 2, 1, 1 ), x1y2z1, x2y2z1 } );
+            surfaces.insert(
+                surfaces.end(), second_cube.begin(), second_cube.end() );
+            add_block( brep, builder, surfaces );
+            add_model_boundary( brep, builder, surfaces );
+            geode::OpenGeodeInspectorInspectionException::test(
+                nb_lines_with_incidences( brep, 4 ) == 1,
+                "[open boundaries] The two cubes should share one Line "
+                "bounding 4 Surfaces" );
+            const auto result = inspect_blocks( brep );
+            geode::OpenGeodeInspectorInspectionException::test(
+                result.blocks_with_not_closed_boundary_surfaces.nb_issues()
+                    == 0,
+                "[open boundaries] Block with 4 boundary Surfaces on a Line "
+                "should not be reported: ",
+                result.blocks_with_not_closed_boundary_surfaces.string() );
+            geode::OpenGeodeInspectorInspectionException::test(
+                result.model_boundaries_dont_form_a_closed_surface.nb_issues()
+                    == 0,
+                "[open boundaries] ModelBoundaries with 4 Surfaces on a Line "
+                "should not be reported: ",
+                result.model_boundaries_dont_form_a_closed_surface.string() );
+        }
+        {
+            geode::BRep brep;
+            TwoCubesBuilder cubes{ brep };
+            geode::BRepBuilder builder{ brep };
+            const auto outer = cubes.outer_surfaces();
+            add_block( brep, builder, outer );
+            add_model_boundary( brep, builder,
+                absl::Span< const geode::uuid >{ outer }.subspan( 0, 5 ) );
+            add_model_boundary( brep, builder,
+                absl::Span< const geode::uuid >{ outer }.subspan( 4 ) );
+            const auto& issues =
+                inspect_blocks( brep )
+                    .model_boundaries_dont_form_a_closed_surface;
+            geode::OpenGeodeInspectorInspectionException::test(
+                issues.nb_issues() == 0,
+                "[open boundaries] Surface item of two ModelBoundaries should "
+                "be counted once: ",
+                issues.string() );
+        }
+        {
+            geode::BRep brep;
+            TwoCubesBuilder cubes{ brep };
+            geode::BRepBuilder builder{ brep };
+            const auto outer = cubes.outer_surfaces();
+            add_block( brep, builder, outer );
+            builder.set_surface_active( brep.surface( outer[0] ), false );
+            const auto inactive_lines = boundary_lines( brep, outer[0] );
+            const auto& issues =
+                inspect_blocks( brep ).blocks_with_not_closed_boundary_surfaces;
+            geode::OpenGeodeInspectorInspectionException::test(
+                inactive_lines.size() == 4 && issues.nb_issues() == 1
+                    && absl::StrContains(
+                        issues.string(), "boundary is open along Lines" )
+                    && names_exactly_lines(
+                        brep, issues.string(), inactive_lines ),
+                "[open boundaries] Block with an inactive boundary Surface "
+                "should be reported along the Lines of this Surface: ",
+                issues.string() );
+        }
+    }
+
     void test_link_beyond_component_mesh()
     {
         geode::BRep brep;
@@ -1157,17 +1499,6 @@ namespace
         return true;
     }
 
-    std::vector< geode::uuid > boundary_lines(
-        const geode::BRep& brep, const geode::uuid& surface_id )
-    {
-        std::vector< geode::uuid > lines;
-        for( const auto& line : brep.boundaries( brep.surface( surface_id ) ) )
-        {
-            lines.push_back( line.id() );
-        }
-        return lines;
-    }
-
     // The outer Surfaces of the two cubes are the boundaries of one Block and
     // the items of two ModelBoundaries
     struct ClosedCubes
@@ -1198,7 +1529,8 @@ namespace
 
     void check_boundary_free_lines( const geode::BRep& brep,
         const geode::uuid& block_id,
-        absl::Span< const geode::uuid > expected,
+        absl::Span< const geode::uuid > block_expected,
+        absl::Span< const geode::uuid > model_expected,
         std::string_view label )
     {
         const geode::BRepBlocksTopology blocks_topology{ brep };
@@ -1207,12 +1539,12 @@ namespace
         const auto block_lines =
             blocks_topology.block_boundary_free_lines( block );
         geode::OpenGeodeInspectorInspectionException::test(
-            same_lines( block_lines, expected ), "[free lines] ", label,
+            same_lines( block_lines, block_expected ), "[free lines] ", label,
             ": wrong free Lines of the Block boundaries (", block_lines.size(),
-            " instead of ", expected.size(), ")" );
+            " instead of ", block_expected.size(), ")" );
         geode::OpenGeodeInspectorInspectionException::test(
             blocks_topology.block_boundaries_are_closed( block )
-                == expected.empty(),
+                == block_expected.empty(),
             "[free lines] ", label, ": wrong closure of the Block boundaries" );
         geode::OpenGeodeInspectorInspectionException::test(
             blocks_topology.block_boundary_free_lines( block ) == block_lines,
@@ -1222,16 +1554,17 @@ namespace
         geode::OpenGeodeInspectorInspectionException::test(
             inspector.block_boundary_free_lines( block ) == block_lines
                 && inspector.block_boundaries_are_closed( block )
-                       == expected.empty(),
+                       == block_expected.empty(),
             "[free lines] ", label,
             ": wrong Block result from the BRepTopologyInspector" );
         const auto model_lines = blocks_topology.model_boundaries_free_lines();
         geode::OpenGeodeInspectorInspectionException::test(
-            same_lines( model_lines, expected ), "[free lines] ", label,
+            same_lines( model_lines, model_expected ), "[free lines] ", label,
             ": wrong free Lines of the ModelBoundaries (", model_lines.size(),
-            " instead of ", expected.size(), ")" );
+            " instead of ", model_expected.size(), ")" );
         geode::OpenGeodeInspectorInspectionException::test(
-            blocks_topology.model_boundaries_are_closed() == expected.empty(),
+            blocks_topology.model_boundaries_are_closed()
+                == model_expected.empty(),
             "[free lines] ", label, ": wrong closure of the ModelBoundaries" );
         geode::OpenGeodeInspectorInspectionException::test(
             blocks_topology.model_boundaries_free_lines() == model_lines,
@@ -1240,9 +1573,21 @@ namespace
             "stable" );
         geode::OpenGeodeInspectorInspectionException::test(
             inspector.model_boundaries_free_lines() == model_lines
-                && inspector.model_boundaries_are_closed() == expected.empty(),
+                && inspector.model_boundaries_are_closed()
+                       == model_expected.empty(),
             "[free lines] ", label,
             ": wrong ModelBoundaries result from the BRepTopologyInspector" );
+    }
+
+    // The Block boundary ignores the inactive components; the ModelBoundaries
+    // describe the whole model, so they count every one. Where both agree,
+    // one expected set is enough.
+    void check_boundary_free_lines( const geode::BRep& brep,
+        const geode::uuid& block_id,
+        absl::Span< const geode::uuid > expected,
+        std::string_view label )
+    {
+        check_boundary_free_lines( brep, block_id, expected, expected, label );
     }
 
     void test_closed_boundaries_free_lines()
@@ -1315,15 +1660,20 @@ namespace
 
         const geode::BRepTopologyInspector inspector{ holed };
         const auto result = inspector.inspect_brep_topology();
+        const auto& block_issues =
+            result.blocks.blocks_with_not_closed_boundary_surfaces;
+        const auto& model_boundary_issues =
+            result.blocks.model_boundaries_dont_form_a_closed_surface;
         geode::OpenGeodeInspectorInspectionException::test(
-            result.blocks.blocks_with_not_closed_boundary_surfaces.nb_issues()
-                    == 0
-                && result.blocks.model_boundaries_dont_form_a_closed_surface
-                           .nb_issues()
-                       == 0
+            block_issues.nb_issues() == 1
+                && names_exactly_lines(
+                    holed, block_issues.string(), hole_lines )
+                && model_boundary_issues.nb_issues() == 1
+                && names_exactly_lines(
+                    holed, model_boundary_issues.string(), hole_lines )
                 && result.blocks.wrong_block_boundary_surface.nb_issues() == 1,
-            "[free lines] The inspection of the holed model should not "
-            "change: ",
+            "[free lines] The holed model should be reported open along the "
+            "Lines of the removed Surface: ",
             result.blocks.string() );
 
         // A Surface is counted once, whatever the number of ModelBoundaries
@@ -1339,7 +1689,8 @@ namespace
 
         builder.set_line_active( holed.line( hole_lines[0] ), false );
         check_boundary_free_lines( holed, cubes.block,
-            absl::MakeConstSpan( hole_lines ).subspan( 1 ), "inactive Line" );
+            absl::MakeConstSpan( hole_lines ).subspan( 1 ), hole_lines,
+            "inactive Line" );
     }
 
     void test_two_removed_surfaces_free_lines()
@@ -1381,7 +1732,8 @@ namespace
         geode::BRepBuilder builder{ holed };
         builder.set_surface_active( holed.surface( cubes.surfaces[0] ), false );
         check_boundary_free_lines( holed, cubes.block,
-            boundary_lines( holed, cubes.surfaces[0] ), "inactive Surface" );
+            boundary_lines( holed, cubes.surfaces[0] ), {},
+            "inactive Surface" );
     }
 
     void test_no_boundary_surface_free_lines()
@@ -1525,8 +1877,11 @@ namespace
             "[free lines] The two Lines ending inside the model of an active "
             "ModelBoundary should be free" );
         builder.set_model_boundary_active( open_boundary, false );
-        check_boundary_free_lines(
-            brep, block.id(), {}, "inactive ModelBoundary" );
+        geode::OpenGeodeInspectorInspectionException::test(
+            blocks_topology.model_boundaries_free_lines().size() == 2
+                && !blocks_topology.model_boundaries_are_closed(),
+            "[free lines] Deactivating a ModelBoundary should not close the "
+            "ModelBoundaries: they describe the whole model" );
     }
 
     void test_degenerate_line_edge()
@@ -1628,6 +1983,8 @@ int main()
         test_checks_independent_of_failing_check();
         test_block_split_by_internal_surface();
         test_block_split_by_internal_surface_without_lines();
+        test_open_boundaries();
+        test_disjoint_closed_boundaries();
         test_link_beyond_component_mesh();
         test_internal_line_ending_on_boundary_surface();
         test_internal_line_end_without_corner();

@@ -171,23 +171,27 @@ namespace geode
             const Block3D& block ) const;
 
         /*!
-         * Return the free Lines of the ModelBoundaries: the active Lines that
-         * are boundary of exactly one of the active Surfaces listed in the
-         * active ModelBoundaries of the model, a Surface listed several times
-         * being counted once. Inactive ModelBoundaries are ignored.
+         * Return the free Lines of the ModelBoundaries: the Lines that are
+         * boundary of exactly one of the Surfaces listed in the
+         * ModelBoundaries of the model, a Surface listed several times being
+         * counted once.
+         * Unlike block_boundary_free_lines, this query ignores the active
+         * status of the ModelBoundaries, of their Surfaces and of the Lines:
+         * the ModelBoundaries describe the boundary of the whole model, which
+         * does not change when a part of it is deactivated. In particular, a
+         * model whose Block was deactivated keeps closed ModelBoundaries.
          * Seam Lines (with the same limitation and exception), Lines without
          * edge or unique vertex, Line edges on a single unique vertex, Surfaces
-         * without mesh and the order of the result (active ModelBoundaries,
-         * then their Surfaces, then the boundary Lines of each Surface) are
-         * handled as in block_boundary_free_lines. The result is empty if the
-         * model has no active ModelBoundary or if the active ModelBoundaries
-         * have no active Surface.
+         * without mesh and the order of the result (ModelBoundaries, then
+         * their Surfaces, then the boundary Lines of each Surface) are handled
+         * as in block_boundary_free_lines. The result is empty if the model
+         * has no ModelBoundary or if the ModelBoundaries have no Surface.
          */
         [[nodiscard]] std::vector< uuid > model_boundaries_free_lines() const;
 
         /*!
          * Return true if model_boundaries_free_lines returns no Line, in
-         * particular if the active ModelBoundaries have no active Surface.
+         * particular if the ModelBoundaries have no Surface.
          */
         [[nodiscard]] bool model_boundaries_are_closed() const;
 
