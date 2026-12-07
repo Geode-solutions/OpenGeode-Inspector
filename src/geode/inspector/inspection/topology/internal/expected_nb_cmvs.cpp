@@ -23,13 +23,16 @@
 
 #include <geode/inspector/inspection/topology/internal/expected_nb_cmvs.hpp>
 
+#include <absl/algorithm/container.h>
 #include <absl/container/flat_hash_set.h>
 
 #include <geode/basic/logger.hpp>
 
 #include <geode/geometry/point.hpp>
 
+#include <geode/mesh/core/edged_curve.hpp>
 #include <geode/mesh/core/solid_mesh.hpp>
+#include <geode/mesh/core/surface_mesh.hpp>
 
 #include <geode/model/mixin/core/block.hpp>
 #include <geode/model/mixin/core/corner.hpp>
@@ -75,18 +78,141 @@ namespace
         return counter;
     }
 
-    bool line_is_inside_block( const geode::BRep& brep,
+    // Number of Surfaces bounded by the Line and internal to the Block,
+    // nullopt if an active one is not internal to the Block. Like in the count
+    // of Surface cmvs, Surfaces are taken from their relation to the Block: an
+    // inactive Surface without this relation is ignored
+    std::optional< geode::index_t > nb_incident_surfaces_internal_to_block(
+        const geode::BRep& brep,
         const geode::Line3D& line,
         const geode::Block3D& block )
     {
+        geode::index_t nb_surfaces{ 0 };
         for( const auto& incident_surface : brep.incidences( line ) )
         {
-            if( !brep.is_internal( incident_surface, block ) )
+            if( brep.is_internal( incident_surface, block ) )
             {
-                return false;
+                nb_surfaces++;
+            }
+            else if( incident_surface.is_active() )
+            {
+                return std::nullopt;
             }
         }
-        return true;
+        return nb_surfaces;
+    }
+
+    // Groups of the Line cmvs ending on the vertex, joined by the polygons
+    // around the vertex of the internal Surfaces bounded by these Lines,
+    // nullopt if a Surface border edge is not matched to one Line edge
+    std::optional< geode::index_t > nb_line_ends_groups(
+        const geode::BRep& brep,
+        const geode::Block3D& block,
+        absl::Span< const geode::ComponentMeshVertex > surface_cmvs,
+        absl::Span< const geode::ComponentMeshVertex > line_cmvs )
+    {
+        std::vector< geode::index_t > line_edge_ends;
+        line_edge_ends.reserve( line_cmvs.size() );
+        for( const auto& cmv : line_cmvs )
+        {
+            const auto& line = brep.line( cmv.component_id.id );
+            const auto& edges = line.mesh().edges_around_vertex( cmv.vertex );
+            if( edges.size() != 1 )
+            {
+                return std::nullopt;
+            }
+            line_edge_ends.push_back( brep.unique_vertex( { line.component_id(),
+                line.mesh().edge_vertex( edges[0].opposite() ) } ) );
+        }
+        std::vector< geode::index_t > groups( line_cmvs.size() );
+        absl::c_iota( groups, 0 );
+        const auto group = [&groups]( geode::index_t line_cmv ) {
+            while( groups[line_cmv] != line_cmv )
+            {
+                line_cmv = groups[line_cmv];
+            }
+            return line_cmv;
+        };
+        for( const auto& cmv : surface_cmvs )
+        {
+            const auto& surface = brep.surface( cmv.component_id.id );
+            if( !brep.is_internal( surface, block ) )
+            {
+                continue;
+            }
+            const auto& mesh = surface.mesh();
+            // One fan per Surface cmv: a second fan on the same mesh vertex
+            // is reported by the Surface vertex manifold inspection
+            std::optional< geode::index_t > fan_group;
+            for( const auto& polygon_vertex :
+                mesh.polygons_around_vertex( cmv.vertex ) )
+            {
+                const geode::PolygonEdge next_edge{ polygon_vertex };
+                const auto previous_edge =
+                    mesh.previous_polygon_edge( next_edge );
+                for( const auto& [edge, end] :
+                    { std::pair{ next_edge, geode::local_index_t{ 1 } },
+                        std::pair{
+                            previous_edge, geode::local_index_t{ 0 } } } )
+                {
+                    if( mesh.polygon_adjacent( edge ) )
+                    {
+                        continue;
+                    }
+                    const auto edge_end =
+                        brep.unique_vertex( { surface.component_id(),
+                            mesh.polygon_edge_vertex( edge, end ) } );
+                    if( absl::c_count( line_edge_ends, edge_end ) != 1 )
+                    {
+                        return std::nullopt;
+                    }
+                    const auto line_group =
+                        group( static_cast< geode::index_t >(
+                            std::distance( line_edge_ends.begin(),
+                                absl::c_find( line_edge_ends, edge_end ) ) ) );
+                    if( fan_group )
+                    {
+                        groups[line_group] = fan_group.value();
+                    }
+                    else
+                    {
+                        fan_group = line_group;
+                    }
+                }
+            }
+        }
+        geode::index_t nb_groups{ 0 };
+        for( const auto line_cmv : geode::Indices{ groups } )
+        {
+            if( groups[line_cmv] == line_cmv )
+            {
+                nb_groups++;
+            }
+        }
+        return nb_groups;
+    }
+
+    // Each Corner counts as one Block cmv to compensate the two Line cmvs
+    // removed for the two Line ends usually meeting on it. Inside a Block,
+    // each group of Line ends joined by Surface polygons around the vertex
+    // (e.g. a closed Line with an internal Corner, where an internal Surface
+    // touches itself) is compensated
+    geode::index_t nb_corner_line_ends_groups( const geode::BRep& brep,
+        const geode::Block3D& block,
+        const geode::internal::VertexCMVsByComponent& unique_vertex_cmvs,
+        absl::Span< const geode::ComponentMeshVertex > removed_line_cmvs,
+        geode::index_t nb_block_boundary_cmvs )
+    {
+        const auto nb_corners = static_cast< geode::index_t >(
+            unique_vertex_cmvs.corner_cmvs.size() );
+        if( nb_corners != 1 || nb_block_boundary_cmvs != 0
+            || removed_line_cmvs.empty() )
+        {
+            return nb_corners;
+        }
+        return nb_line_ends_groups(
+            brep, block, unique_vertex_cmvs.surface_cmvs, removed_line_cmvs )
+            .value_or( nb_corners );
     }
 
     std::pair< geode::index_t, std::optional< std::string > >
@@ -120,6 +246,7 @@ namespace
         geode::index_t nb_line_internal_to_internal_surface_cmvs{ 0 };
         geode::index_t nb_free_line_cmvs{ 0 };
         geode::index_t nb_line_boundary_to_several_internal_surfaces_cmvs{ 0 };
+        std::vector< geode::ComponentMeshVertex > removed_line_cmvs;
         for( const auto& cmv : unique_vertex_cmvs.line_cmvs )
         {
             const auto& cmv_line = brep.line( cmv.component_id.id );
@@ -147,21 +274,28 @@ namespace
                     if( brep.is_internal( incident_surface, block ) )
                     {
                         nb_line_internal_to_internal_surface_cmvs++;
+                        removed_line_cmvs.push_back( cmv );
                         break;
                     }
                 }
                 continue;
             }
-            if( !line_is_inside_block( brep, cmv_line, block ) )
+            const auto nb_incident_surfaces =
+                nb_incident_surfaces_internal_to_block( brep, cmv_line, block );
+            if( !nb_incident_surfaces
+                || ( nb_incident_surfaces.value() == 0
+                     && brep.nb_incidences( cmv_line.id() ) != 0 ) )
             {
                 continue;
             }
-            if( brep.nb_incidences( cmv.component_id.id ) == 1 )
+            if( nb_incident_surfaces.value() == 1 )
             {
                 nb_free_line_cmvs++;
+                removed_line_cmvs.push_back( cmv );
                 continue;
             }
             nb_line_boundary_to_several_internal_surfaces_cmvs++;
+            removed_line_cmvs.push_back( cmv );
         }
         // Signed: an invalid topology can give a negative prediction
         std::int64_t predicted_nb_block_cmvs{ 1 + nb_internal_surface_cmvs };
@@ -178,7 +312,9 @@ namespace
         predicted_nb_block_cmvs -= nb_line_cmvs_to_remove;
         if( nb_line_cmvs_to_remove != 0 || nb_line_on_boundary_cmvs != 0 )
         {
-            predicted_nb_block_cmvs += unique_vertex_cmvs.corner_cmvs.size();
+            predicted_nb_block_cmvs += nb_corner_line_ends_groups( brep, block,
+                unique_vertex_cmvs, removed_line_cmvs,
+                nb_boundary_surface_cmvs + nb_line_on_boundary_cmvs );
             predicted_nb_block_cmvs += nb_additional_corners_count / 2;
         }
         const auto nb_block_cmvs_signed =

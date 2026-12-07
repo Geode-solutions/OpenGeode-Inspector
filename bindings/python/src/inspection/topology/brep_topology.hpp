@@ -177,9 +177,9 @@ namespace geode
             BRepBlocksTopologyInspectionResult,
             blocks_with_not_closed_boundary_surfaces,
             "InspectionIssuesUUID: the uuids of the Blocks whose boundary "
-            "Surfaces are open along Lines (Lines bounding an odd number of "
-            "the active ones) or form several parts, none enclosing all the "
-            "others" );
+            "Surfaces are open along free Lines (see "
+            "block_boundary_free_lines) or form several parts, none "
+            "enclosing all the others" );
         INSPECTION_RESULT_MEMBER( blocks_result,
             BRepBlocksTopologyInspectionResult,
             blocks_split_by_internal_surfaces,
@@ -189,9 +189,9 @@ namespace geode
             BRepBlocksTopologyInspectionResult,
             model_boundaries_dont_form_a_closed_surface,
             "InspectionIssuesIndex: at most one issue, of index 0, when the "
-            "Surfaces of the ModelBoundaries are open along Lines (Lines "
-            "bounding an odd number of the active ones) or not all linked "
-            "together by Lines" );
+            "Surfaces of the ModelBoundaries are open along free Lines (see "
+            "model_boundaries_free_lines) or not all linked together by "
+            "Lines" );
         INSPECTION_RESULT_MEMBER( blocks_result,
             BRepBlocksTopologyInspectionResult,
             unique_vertices_part_of_two_blocks_and_no_boundary_surface,
@@ -662,7 +662,63 @@ namespace geode
                 "is "
                 "part of several Surfaces in an invalid way for the Blocks, "
                 "None "
-                "otherwise" );
+                "otherwise" )
+            .def( "block_boundary_free_lines",
+                checked_component< BRepBlocksTopology >(
+                    "block_boundary_free_lines",
+                    &BRepBlocksTopology::block_boundary_free_lines ),
+                pybind11::arg( "block" ),
+                "Return the uuids of the free Lines of the boundaries of the "
+                "Block: the active Lines that are boundary of exactly one of "
+                "the active boundary Surfaces of the Block, each Line once, in "
+                "the order they are first met (boundary Surfaces of the Block, "
+                "then boundary Lines of each Surface). A Line boundary of a "
+                "single Surface is not free when the Surface mesh lies on both "
+                "sides of it (seam), tested on the first edge of the Line "
+                "through the unique vertices; the Line is reported free if it "
+                "has no edge, if a vertex of this edge has no unique vertex, "
+                "if both vertices of this edge have the same unique vertex or "
+                "if the Surface mesh has no polygon. Limitation: a seam whose "
+                "two sides share their mesh vertices without being adjacent "
+                "(non-manifold mesh vertex) is reported free. More generally, "
+                "the Line is free whenever fewer than two border edges of the "
+                "Surface mesh lie on this edge (e.g. Surface vertices not "
+                "linked to unique vertices, or mesh not cut along the Line). "
+                "The list is empty if the Block has no active boundary "
+                "Surface. Raise OpenGeodeDataError if the polygon adjacencies "
+                "of the Surface mesh are invalid (the seam test walks the "
+                "polygons around a vertex). Raise ValueError if the Block is "
+                "not a component of the inspected model" )
+            .def( "block_boundaries_are_closed",
+                checked_component< BRepBlocksTopology >(
+                    "block_boundaries_are_closed",
+                    &BRepBlocksTopology::block_boundaries_are_closed ),
+                pybind11::arg( "block" ),
+                "Return True if block_boundary_free_lines returns no Line, in "
+                "particular if the Block has no active boundary Surface. Raise "
+                "ValueError if the Block is not a component of the inspected "
+                "model" )
+            .def( "model_boundaries_free_lines",
+                &BRepBlocksTopology::model_boundaries_free_lines, ReleaseGil(),
+                "Return the uuids of the free Lines of the ModelBoundaries: "
+                "the active Lines that are boundary of exactly one of the "
+                "active Surfaces of the active ModelBoundaries (a Surface in "
+                "several ModelBoundaries counts once), each Line once, in the "
+                "order they are first met (active ModelBoundaries, then their "
+                "Surfaces, then the boundary Lines of each Surface). Seams, "
+                "and the Lines reported free when the seam cannot be tested, "
+                "are handled as in block_boundary_free_lines: the Line is "
+                "free whenever fewer than two border edges of the Surface mesh "
+                "lie on its first edge. The list is empty if the model has no "
+                "active ModelBoundary or if the active ModelBoundaries have no "
+                "active Surface. Raise OpenGeodeDataError if the polygon "
+                "adjacencies of a Surface mesh are invalid (the seam test "
+                "walks the polygons around a vertex)" )
+            .def( "model_boundaries_are_closed",
+                &BRepBlocksTopology::model_boundaries_are_closed, ReleaseGil(),
+                "Return True if model_boundaries_free_lines returns no Line, "
+                "in particular if the active ModelBoundaries have no active "
+                "Surface" );
 
         pybind11::class_< BRepTopologyInspector, BRepCornersTopology,
             BRepLinesTopology, BRepSurfacesTopology, BRepBlocksTopology >(

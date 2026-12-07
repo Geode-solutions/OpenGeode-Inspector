@@ -30,7 +30,6 @@
 #include <absl/container/flat_hash_map.h>
 #include <absl/container/flat_hash_set.h>
 #include <absl/container/inlined_vector.h>
-#include <absl/container/linked_hash_map.h>
 
 #include <geode/basic/algorithm.hpp>
 #include <geode/basic/attribute_manager.hpp>
@@ -477,7 +476,7 @@ namespace
         return polygonal_surface;
     }
 
-    bool block_boundaries_are_closed(
+    bool block_boundary_parts_are_nested(
         const geode::BRep& brep, const geode::Block3D& block )
     {
         auto to_process = queue_with_block_boundaries( brep, block );
@@ -545,63 +544,6 @@ namespace
         }
         std::ignore = linked_surfaces( brep, to_process );
         return to_process.empty();
-    }
-
-    std::vector< geode::uuid > block_boundary_surfaces(
-        const geode::BRep& brep, const geode::Block3D& block )
-    {
-        std::vector< geode::uuid > surfaces;
-        for( const auto& surface : brep.boundaries( block ) )
-        {
-            surfaces.push_back( surface.id() );
-        }
-        return surfaces;
-    }
-
-    std::vector< geode::uuid > model_boundary_surfaces(
-        const geode::BRep& brep )
-    {
-        std::vector< geode::uuid > surfaces;
-        for( const auto& model_boundary : brep.model_boundaries() )
-        {
-            for( const auto& surface :
-                brep.model_boundary_items( model_boundary ) )
-            {
-                surfaces.push_back( surface.id() );
-            }
-        }
-        return surfaces;
-    }
-
-    // A Line is closed when an even number of the active Surfaces have it
-    // as boundary. Lines are returned in first-seen order.
-    std::vector< geode::uuid > open_lines(
-        const geode::BRep& brep, absl::Span< const geode::uuid > surfaces )
-    {
-        absl::flat_hash_set< geode::uuid > counted_surfaces;
-        absl::linked_hash_map< geode::uuid, geode::index_t > nb_line_surfaces;
-        for( const auto& surface_id : surfaces )
-        {
-            const auto& surface = brep.surface( surface_id );
-            if( !surface.is_active()
-                || !counted_surfaces.insert( surface_id ).second )
-            {
-                continue;
-            }
-            for( const auto& line : brep.boundaries( surface ) )
-            {
-                nb_line_surfaces.try_emplace( line.id(), 0 ).first->second++;
-            }
-        }
-        std::vector< geode::uuid > result;
-        for( const auto& [line_id, nb_surfaces] : nb_line_surfaces )
-        {
-            if( nb_surfaces % 2 == 1 )
-            {
-                result.push_back( line_id );
-            }
-        }
-        return result;
     }
 
     std::string lines_string(
@@ -697,6 +639,103 @@ namespace
             }
         }
         return false;
+    }
+
+    bool surface_is_on_both_sides_of_line( const geode::BRep& brep,
+        const geode::Surface3D& surface,
+        const geode::Line3D& line )
+    {
+        const auto& line_mesh = line.mesh();
+        const auto& surface_mesh = surface.mesh();
+        if( line_mesh.nb_edges() == 0 || surface_mesh.nb_polygons() == 0 )
+        {
+            return false;
+        }
+        const auto line_edge = sorted_unique_vertices(
+            brep, line.component_id(), line_mesh.edge_vertices( 0 ) );
+        if( line_edge.second >= brep.nb_unique_vertices()
+            || line_edge.first == line_edge.second )
+        {
+            return false;
+        }
+        geode::index_t nb_border_edges{ 0 };
+        for( const auto& cmv : brep.component_mesh_vertices( line_edge.first ) )
+        {
+            if( cmv.component_id.id != surface.id()
+                || cmv.vertex >= surface_mesh.nb_vertices() )
+            {
+                continue;
+            }
+            for( const auto& polygon_vertex :
+                surface_mesh.polygons_around_vertex( cmv.vertex ) )
+            {
+                const geode::PolygonEdge next_edge{ polygon_vertex };
+                for( const auto& polygon_edge : { next_edge,
+                         surface_mesh.previous_polygon_edge( next_edge ) } )
+                {
+                    if( !surface_mesh.is_edge_on_border( polygon_edge )
+                        || sorted_unique_vertices( brep, surface.component_id(),
+                               surface_mesh.polygon_edge_vertices(
+                                   polygon_edge ) )
+                               != line_edge )
+                    {
+                        continue;
+                    }
+                    nb_border_edges++;
+                    if( nb_border_edges > 1 )
+                    {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
+    // Lines boundary of exactly one of the Surfaces, in first-seen order,
+    // except the seams: Lines with their single Surface on both sides
+    std::vector< geode::uuid > free_lines( const geode::BRep& brep,
+        absl::Span< const geode::Surface3D* const > surfaces )
+    {
+        struct LineSurfaces
+        {
+            const geode::Line3D* line;
+            const geode::Surface3D* surface;
+            geode::index_t nb_surfaces;
+        };
+        std::vector< LineSurfaces > lines;
+        absl::flat_hash_map< geode::uuid, geode::index_t > line_indices;
+        for( const auto* surface : surfaces )
+        {
+            for( const auto& line : brep.boundaries( *surface ) )
+            {
+                if( !line.is_active() )
+                {
+                    continue;
+                }
+                const auto [it, inserted] =
+                    line_indices.try_emplace( line.id(), lines.size() );
+                if( inserted )
+                {
+                    lines.push_back( { &line, surface, 1 } );
+                }
+                else
+                {
+                    lines[it->second].nb_surfaces++;
+                }
+            }
+        }
+        std::vector< geode::uuid > result;
+        for( const auto& line : lines )
+        {
+            if( line.nb_surfaces == 1
+                && !surface_is_on_both_sides_of_line(
+                    brep, *line.surface, *line.line ) )
+            {
+                result.push_back( line.line->id() );
+            }
+        }
+        return result;
     }
 
     std::vector< geode::uuid > internal_surfaces_without_free_border(
@@ -1283,6 +1322,49 @@ namespace geode
         return std::nullopt;
     }
 
+    std::vector< uuid > BRepBlocksTopology::block_boundary_free_lines(
+        const Block3D& block ) const
+    {
+        std::vector< const Surface3D* > surfaces;
+        for( const auto& surface : brep_.boundaries( block ) )
+        {
+            if( surface.is_active() )
+            {
+                surfaces.push_back( &surface );
+            }
+        }
+        return free_lines( brep_, surfaces );
+    }
+
+    bool BRepBlocksTopology::block_boundaries_are_closed(
+        const Block3D& block ) const
+    {
+        return block_boundary_free_lines( block ).empty();
+    }
+
+    std::vector< uuid > BRepBlocksTopology::model_boundaries_free_lines() const
+    {
+        std::vector< const Surface3D* > surfaces;
+        absl::flat_hash_set< uuid > added;
+        for( const auto& model_boundary : brep_.active_model_boundaries() )
+        {
+            for( const auto& surface :
+                brep_.model_boundary_items( model_boundary ) )
+            {
+                if( surface.is_active() && added.insert( surface.id() ).second )
+                {
+                    surfaces.push_back( &surface );
+                }
+            }
+        }
+        return free_lines( brep_, surfaces );
+    }
+
+    bool BRepBlocksTopology::model_boundaries_are_closed() const
+    {
+        return model_boundaries_free_lines().empty();
+    }
+
     BRepBlocksTopologyInspectionResult
         BRepBlocksTopology::inspect_blocks() const
     {
@@ -1337,7 +1419,7 @@ namespace geode
         if( brep_.nb_model_boundaries() != 0 )
         {
             const auto model_boundaries_open_lines =
-                open_lines( brep_, model_boundary_surfaces( brep_ ) );
+                model_boundaries_free_lines();
             if( !model_boundaries_open_lines.empty() )
             {
                 result.model_boundaries_dont_form_a_closed_surface.add_issue(
@@ -1389,8 +1471,7 @@ namespace geode
         }
         for( const auto& block : brep_.active_blocks() )
         {
-            const auto block_open_lines =
-                open_lines( brep_, block_boundary_surfaces( brep_, block ) );
+            const auto block_open_lines = block_boundary_free_lines( block );
             if( !block_open_lines.empty() )
             {
                 result.blocks_with_not_closed_boundary_surfaces.add_issue(
@@ -1400,7 +1481,7 @@ namespace geode
                         block.id().string(), ") boundary is open along Lines ",
                         lines_string( brep_, block_open_lines ), "." ) );
             }
-            else if( !block_boundaries_are_closed( brep_, block ) )
+            else if( !block_boundary_parts_are_nested( brep_, block ) )
             {
                 result.blocks_with_not_closed_boundary_surfaces.add_issue(
                     block.id(),
