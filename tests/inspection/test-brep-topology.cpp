@@ -1563,7 +1563,8 @@ namespace
             ": wrong free Lines of the ModelBoundaries (", model_lines.size(),
             " instead of ", model_expected.size(), ")" );
         geode::OpenGeodeInspectorInspectionException::test(
-            blocks_topology.model_boundaries_are_closed() == model_expected.empty(),
+            blocks_topology.model_boundaries_are_closed()
+                == model_expected.empty(),
             "[free lines] ", label, ": wrong closure of the ModelBoundaries" );
         geode::OpenGeodeInspectorInspectionException::test(
             blocks_topology.model_boundaries_free_lines() == model_lines,
@@ -1572,7 +1573,8 @@ namespace
             "stable" );
         geode::OpenGeodeInspectorInspectionException::test(
             inspector.model_boundaries_free_lines() == model_lines
-                && inspector.model_boundaries_are_closed() == model_expected.empty(),
+                && inspector.model_boundaries_are_closed()
+                       == model_expected.empty(),
             "[free lines] ", label,
             ": wrong ModelBoundaries result from the BRepTopologyInspector" );
     }
