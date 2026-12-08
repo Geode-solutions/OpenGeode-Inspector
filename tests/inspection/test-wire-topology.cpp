@@ -246,8 +246,29 @@ namespace
 
     void check_embedded_corner()
     {
-        check_valid_topology_of(
-            "embedded corner", wire_fixtures::embedded_corner_wire() );
+        // A Corner on a Line must be one of its boundaries
+        const auto wire = wire_fixtures::embedded_corner_wire();
+        const geode::WireTopologyInspector inspector{ wire };
+        const auto result = inspector.inspect_wire_topology();
+        const auto& issues =
+            result.corners.unique_vertices_linked_to_not_boundary_line_corner;
+        geode::OpenGeodeInspectorInspectionException::test(
+            issues.nb_issues() == 1 && issues.issues()[0] == 1
+                && has_message( issues, "but is not a boundary of the Line" )
+                && !inspector.wire_topology_is_valid(),
+            "[embedded corner] The embedded Corner should be reported: ",
+            result.string() );
+        for( const auto& corner : wire.corners() )
+        {
+            if( wire.nb_embeddings( corner.id() ) == 1 )
+            {
+                geode::OpenGeodeInspectorInspectionException::test(
+                    has_message( issues, corner.id().string() ),
+                    "[embedded corner] The Corner uuid should be in the "
+                    "message: ",
+                    issues.string() );
+            }
+        }
     }
 
     void check_empty_wire()

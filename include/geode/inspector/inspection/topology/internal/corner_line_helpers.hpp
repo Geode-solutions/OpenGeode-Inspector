@@ -152,12 +152,8 @@ namespace geode
                     {
                         continue;
                     }
-                    // A Corner of a Wire can also be embedded in a Line
                     if( !model.Relationships::is_boundary(
-                            corner_uuid, line.component_id.id )
-                        && !( Model::dim == 1
-                              && model.Relationships::is_internal(
-                                  corner_uuid, line.component_id.id ) ) )
+                            corner_uuid, line.component_id.id ) )
                     {
                         return absl::StrCat( "unique vertex ",
                             unique_vertex_index, " is associated with Corner ",
