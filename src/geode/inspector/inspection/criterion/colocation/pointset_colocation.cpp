@@ -66,6 +66,7 @@ namespace geode
         return impl_->colocated_points_groups();
     }
 
+    template class opengeode_inspector_inspection_api PointSetColocation< 1 >;
     template class opengeode_inspector_inspection_api PointSetColocation< 2 >;
     template class opengeode_inspector_inspection_api PointSetColocation< 3 >;
 } // namespace geode

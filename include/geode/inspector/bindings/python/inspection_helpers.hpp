@@ -109,6 +109,11 @@ namespace geode
             nb_vertices = detail::nb_component_mesh_vertices(
                 model.cast< const Section& >(), component_id );
         }
+        else if( pybind11::isinstance< Wire >( model ) )
+        {
+            nb_vertices = detail::nb_component_mesh_vertices(
+                model.cast< const Wire& >(), component_id );
+        }
         else
         {
             return;

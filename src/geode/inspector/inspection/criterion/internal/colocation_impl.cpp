@@ -183,6 +183,8 @@ namespace geode
         }
 
         template class opengeode_inspector_inspection_api
+            ColocationImpl< 1, PointSet1D >;
+        template class opengeode_inspector_inspection_api
             ColocationImpl< 2, PointSet2D >;
         template class opengeode_inspector_inspection_api
             ColocationImpl< 3, PointSet3D >;

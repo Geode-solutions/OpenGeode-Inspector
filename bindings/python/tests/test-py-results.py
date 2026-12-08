@@ -199,8 +199,41 @@ MEMBERS = {
         "unique_vertices_linked_to_inexistant_cmv",
         "unique_vertices_nonbijectively_linked_to_cmv",
     ],
+    "WireMeshesDegenerationInspectionResult": ["degenerated_edges"],
+    "WireMeshesBranchingInspectionResult": ["branching_vertices"],
+    "WireMeshesInspectionResult": [
+        "unique_vertices_colocation",
+        "meshes_colocation",
+        "meshes_degenerations",
+        "meshes_branching",
+    ],
+    "WireCornersTopologyInspectionResult": [
+        "corners_not_meshed",
+        "corners_not_linked_to_a_unique_vertex",
+        "unique_vertices_linked_to_multiple_corners",
+        "unique_vertices_linked_to_multiple_internals_corner",
+        "unique_vertices_linked_to_not_internal_nor_boundary_corner",
+        "unique_vertices_linked_to_not_boundary_line_corner",
+        "corners_incident_to_more_than_two_lines",
+    ],
+    "WireLinesTopologyInspectionResult": [
+        "lines_not_meshed",
+        "lines_not_linked_to_a_unique_vertex",
+        "unique_vertices_linked_to_a_single_and_invalid_line",
+        "unique_vertices_linked_to_several_lines_but_not_linked_to_a_corner",
+        "unique_vertices_linked_to_more_than_two_line_edges",
+    ],
+    "WireTopologyInspectionResult": [
+        "corners",
+        "lines",
+        "unique_vertices_not_linked_to_any_component",
+        "unique_vertices_linked_to_inexistant_cmv",
+        "unique_vertices_nonbijectively_linked_to_cmv",
+        "disconnected_chains",
+    ],
     "BRepInspectionResult": ["meshes", "topology"],
     "SectionInspectionResult": ["meshes", "topology"],
+    "WireInspectionResult": ["meshes", "topology"],
 }
 
 

@@ -57,6 +57,16 @@ add_geode_test(
 )
 
 add_geode_test(
+    SOURCE "test-wire-validity.cpp"
+    DEPENDENCIES
+        OpenGeode::basic
+        OpenGeode::geometry
+        OpenGeode::mesh
+        OpenGeode::model
+        ${PROJECT_NAME}::validity
+)
+
+add_geode_test(
     SOURCE "test-solid-validity.cpp"
     DEPENDENCIES
         OpenGeode::basic

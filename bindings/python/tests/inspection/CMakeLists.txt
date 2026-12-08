@@ -29,6 +29,12 @@
      DEPENDENCIES 
          ${PROJECT_NAME}::py_inspection
  )
+
+ add_geode_python_test(
+     SOURCE "test-py-wire.py"
+     DEPENDENCIES 
+         ${PROJECT_NAME}::py_inspection
+ )
  
  add_geode_python_test(
      SOURCE "test-py-edgedcurve-colocation.py"

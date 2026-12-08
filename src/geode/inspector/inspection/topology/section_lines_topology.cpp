@@ -35,6 +35,7 @@
 #include <geode/model/mixin/core/surface.hpp>
 #include <geode/model/representation/core/section.hpp>
 
+#include <geode/inspector/inspection/topology/internal/corner_line_helpers.hpp>
 #include <geode/inspector/inspection/topology/internal/topology_helpers.hpp>
 
 namespace geode
@@ -321,55 +322,15 @@ namespace geode
         SectionLinesTopology::vertex_has_lines_but_is_not_a_corner(
             index_t unique_vertex_index ) const
     {
-        bool corner_found{ false };
-        index_t nb_cmv_lines{ 0 };
-        for( const auto& cmv :
-            section_.component_mesh_vertices( unique_vertex_index ) )
-        {
-            if( cmv.component_id.type == Line2D::component_type_static()
-                && section_.line( cmv.component_id.id ).is_active() )
-            {
-                nb_cmv_lines += 1;
-            }
-            else if( cmv.component_id.type
-                     == Corner2D::component_type_static() )
-            {
-                corner_found = true;
-            }
-        }
-        if( nb_cmv_lines > 1 && !corner_found )
-        {
-            return absl::StrCat( "unique vertex ", unique_vertex_index,
-                " is part of multiple Lines but is not a Corner." );
-        }
-        return std::nullopt;
+        return internal::vertex_has_lines_but_is_not_a_corner_message(
+            section_, unique_vertex_index );
     }
 
     SectionLinesTopologyInspectionResult
         SectionLinesTopology::inspect_lines_topology() const
     {
         SectionLinesTopologyInspectionResult result;
-        for( const auto& line : section_.active_lines() )
-        {
-            if( !line_is_meshed( section_.line( line.id() ) ) )
-            {
-                result.lines_not_meshed.add_issue( line.id(),
-                    absl::StrCat( "Line ",
-                        line.name().value_or( line.id().string() ), " (",
-                        line.id().string(), ") is not meshed" ) );
-            }
-            auto line_result = internal::
-                model_component_vertices_not_associated_to_unique_vertices(
-                    section_, line.component_id(), line.mesh() );
-            if( line_result.nb_issues() != 0 )
-            {
-                line_result.set_description( absl::StrCat( "Line ",
-                    line.name().value_or( line.id().string() ), " (",
-                    line.id().string(), ")" ) );
-                result.lines_not_linked_to_a_unique_vertex.add_issues_to_map(
-                    line.id(), std::move( line_result ) );
-            }
-        }
+        internal::inspect_lines_meshes( section_, result );
         for( const auto unique_vertex_id :
             Range{ section_.nb_unique_vertices() } )
         {

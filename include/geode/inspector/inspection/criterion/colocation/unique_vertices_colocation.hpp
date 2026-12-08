@@ -30,6 +30,7 @@
 
 namespace geode
 {
+    class Wire;
     class Section;
     class BRep;
 } // namespace geode
@@ -52,8 +53,8 @@ namespace geode
     };
 
     /*!
-     * Class for inspecting the colocation of unique vertices in a Model (BRep
-     * or Section)
+     * Class for inspecting the colocation of unique vertices in a Model (BRep,
+     * Section or Wire)
      */
     template < typename Model >
     class UniqueVerticesColocation
@@ -77,6 +78,7 @@ namespace geode
         IMPLEMENTATION_MEMBER( impl_ );
     };
 
+    using WireUniqueVerticesColocation = UniqueVerticesColocation< Wire >;
     using SectionUniqueVerticesColocation = UniqueVerticesColocation< Section >;
     using BRepUniqueVerticesColocation = UniqueVerticesColocation< BRep >;
 } // namespace geode

@@ -24,6 +24,7 @@
 
 #include <geode/model/representation/core/brep.hpp>
 #include <geode/model/representation/core/section.hpp>
+#include <geode/model/representation/core/wire.hpp>
 
 #include <geode/inspector/inspection/criterion/colocation/component_meshes_colocation.hpp>
 
@@ -40,7 +41,8 @@ namespace geode
             absl::StrCat( model_name, "ComponentMeshesColocation" );
         pybind11::class_< ComponentMeshesColocation >( module, name.c_str(),
             absl::StrCat( "Inspection of the colocated vertices in the "
-                          "meshes of the active Lines, Surfaces",
+                          "meshes of the active Lines",
+                std::is_same_v< Model, Wire > ? "" : ", Surfaces",
                 std::is_same_v< Model, BRep > ? " and Blocks" : "", " of a ",
                 model_name )
                 .c_str() )
@@ -75,6 +77,7 @@ namespace geode
             "InspectionIssuesMapVectorIndex: the groups of colocated "
             "vertices (lists of vertex indices), by component" );
 
+        do_define_component_meshes_colocation< Wire >( module, "Wire" );
         do_define_component_meshes_colocation< Section >( module, "Section" );
         do_define_component_meshes_colocation< BRep >( module, "BRep" );
     }

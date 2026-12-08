@@ -36,6 +36,7 @@
 #include "section_validity.hpp"
 #include "solid_validity.hpp"
 #include "surface_validity.hpp"
+#include "wire_validity.hpp"
 
 PYBIND11_MODULE( opengeode_inspector_py_validity, module )
 {
@@ -61,5 +62,6 @@ PYBIND11_MODULE( opengeode_inspector_py_validity, module )
     geode::define_section_validity( module );
     geode::define_solid_mesh_validity( module );
     geode::define_surface_mesh_validity( module );
+    geode::define_wire_validity( module );
     geode::document_missing_constructors( module );
 }

@@ -88,6 +88,17 @@ def create_edged_curve(dimension):
     return curve
 
 
+def create_wire():
+    curve = opengeode.EdgedCurve3D.create()
+    builder = opengeode.EdgedCurveBuilder3D.create(curve)
+    builder.create_vertices(3)
+    for vertex in range(3):
+        builder.set_point(vertex, opengeode.Point3D([vertex, 0.0, 0.0]))
+    builder.create_edge_with_vertices(0, 1)
+    builder.create_edge_with_vertices(1, 2)
+    return opengeode.convert_curve_into_wire(curve, [])
+
+
 def create_point_set(dimension):
     point_set = getattr(opengeode, f"PointSet{dimension}D").create()
     builder = getattr(opengeode, f"PointSetBuilder{dimension}D").create(point_set)
@@ -139,7 +150,7 @@ def mesh_inspectors():
 
 def model_inspectors():
     """(inspector class name, model name) of every inspector built on a model"""
-    for model in ["BRep", "Section"]:
+    for model in ["BRep", "Section", "Wire"]:
         for suffix in [
             "UniqueVerticesColocation",
             "ComponentMeshesColocation",
@@ -154,6 +165,7 @@ def model_inspectors():
             "CornersTopology",
             "LinesTopology",
             "SurfacesTopology",
+            "ComponentMeshesBranching",
         ]:
             yield f"{model}{suffix}", model
     for name in ["BRepBlocksTopology"]:
@@ -186,6 +198,8 @@ def load_model(model):
         return opengeode.load(
             opengeode.BRep, os.path.join(data_dir(), "model_A1_valid.og_brep")
         )
+    if model == "Wire":
+        return create_wire()
     return opengeode.load(
         opengeode.Section, os.path.join(data_dir(), "vertical_lines.og_sctn")
     )
@@ -198,7 +212,7 @@ def test_model_inspectors():
             continue
         check_keeps_alive(name, lambda m=model: load_model(m))
         count += 1
-    check(count == 2 * 13 + 1, f"{count} model inspectors checked")
+    check(count == 2 * 13 + 1 + 9, f"{count} model inspectors checked")
 
 
 def test_surface_curve_intersections():

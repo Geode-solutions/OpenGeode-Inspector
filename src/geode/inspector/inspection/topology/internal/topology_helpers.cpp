@@ -36,9 +36,33 @@
 #include <geode/model/mixin/core/surface.hpp>
 #include <geode/model/representation/core/brep.hpp>
 #include <geode/model/representation/core/section.hpp>
+#include <geode/model/representation/core/wire.hpp>
 
 namespace
 {
+    template < typename Model >
+    bool line_is_closed(
+        const Model& model, const geode::Line< Model::dim >& line )
+    {
+        return model.is_closed( line );
+    }
+
+    // A Wire does not provide is_closed: a Line is closed when all its mesh
+    // vertices have two edges around them
+    bool line_is_closed(
+        const geode::Wire& /*wire*/, const geode::Line1D& line )
+    {
+        const auto& mesh = line.mesh();
+        for( const auto vertex : geode::Range{ mesh.nb_vertices() } )
+        {
+            if( mesh.edges_around_vertex( vertex ).size() != 2 )
+            {
+                return false;
+            }
+        }
+        return mesh.nb_edges() != 0;
+    }
+
     template < typename Model >
     std::optional< std::string > line_end_not_a_corner(
         const Model& model, geode::index_t unique_vertex_index )
@@ -82,8 +106,8 @@ namespace
         const geode::Line< Model::dim >& line,
         geode::index_t nb_line_cmvs )
     {
-        const auto line_is_closed = model.is_closed( line );
-        if( nb_line_cmvs == 1 || ( line_is_closed && nb_line_cmvs == 2 ) )
+        const auto is_closed = line_is_closed( model, line );
+        if( nb_line_cmvs == 1 || ( is_closed && nb_line_cmvs == 2 ) )
         {
             return std::nullopt;
         }
@@ -93,8 +117,8 @@ namespace
             corner.id().string(), "), which is boundary to Line ",
             line.name().value_or( line.id().string() ), " (",
             line.id().string(), "), ",
-            line_is_closed ? "a closed Line, so Line should have 1 or 2 cmvs"
-                           : "an open Line, so Line should have 1 cmv",
+            is_closed ? "a closed Line, so Line should have 1 or 2 cmvs"
+                      : "an open Line, so Line should have 1 cmv",
             " on this unique vertex, but has ", nb_line_cmvs,
             " vertices on it instead." );
     }
@@ -140,6 +164,12 @@ namespace geode
             return line_end_not_a_corner( section, unique_vertex_index );
         }
 
+        std::optional< std::string > line_end_not_a_corner_message(
+            const Wire& wire, index_t unique_vertex_index )
+        {
+            return line_end_not_a_corner( wire, unique_vertex_index );
+        }
+
         std::optional< std::string > wrong_nb_boundary_corner_line_cmvs_message(
             const BRep& brep,
             index_t unique_vertex_index,
@@ -160,6 +190,17 @@ namespace geode
         {
             return wrong_nb_boundary_corner_line_cmvs(
                 section, unique_vertex_index, corner, line, nb_line_cmvs );
+        }
+
+        std::optional< std::string > wrong_nb_boundary_corner_line_cmvs_message(
+            const Wire& wire,
+            index_t unique_vertex_index,
+            const Corner1D& corner,
+            const Line1D& line,
+            index_t nb_line_cmvs )
+        {
+            return wrong_nb_boundary_corner_line_cmvs(
+                wire, unique_vertex_index, corner, line, nb_line_cmvs );
         }
     } // namespace internal
 } // namespace geode

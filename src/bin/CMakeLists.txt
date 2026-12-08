@@ -77,6 +77,21 @@ add_geode_binary(
 )
 
 add_geode_binary(
+    SOURCE "geode-inspector-wire.cpp"
+    DEPENDENCIES
+        Async++
+        absl::flags
+        absl::flags_parse
+        absl::flags_usage
+        OpenGeode::basic
+        OpenGeode::geometry
+        OpenGeode::mesh
+        OpenGeode::model
+        OpenGeode-IO::model
+        ${PROJECT_NAME}::inspection
+)
+
+add_geode_binary(
     SOURCE "geode-inspector-solid.cpp"
     DEPENDENCIES
         Async++

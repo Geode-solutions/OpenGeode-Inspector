@@ -92,6 +92,10 @@ The available checks for each mesh type are:
   - Checks on each component mesh: all the previous mesh checks depending on the component mesh type
   - Checks on the validity of the unique vertices (linking to vertices, colocation of unique vertices points, un-colocation of points with same unique vertices)
   - Intersection of the component mesh surfaces between each other
+- Wire (a single connected chain of Lines between Corners, without branching):
+  - Validity of the topology, including the linearity (no Corner incident to more than two Lines, no unique vertex shared by more than two Line edges, a single connected chain of Lines)
+  - Checks on each Line mesh: colocation, degeneration of edges and branching vertices
+  - Checks on the validity of the unique vertices (linking to vertices, colocation of unique vertices points, un-colocation of points with same unique vertices)
 - BRep:
   - Validity of the topology
   - Checks on each component mesh: all the previous mesh checks depending on the component mesh type

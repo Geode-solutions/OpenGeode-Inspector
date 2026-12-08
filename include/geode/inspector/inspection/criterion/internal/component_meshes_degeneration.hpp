@@ -43,6 +43,15 @@ namespace geode
     namespace internal
     {
         /*!
+         * Adds the small edges of the active Lines of a Model (BRep, Section
+         * or Wire) to the issues map, indexed by Line.
+         */
+        template < typename Model >
+        void add_lines_small_edges( const Model& model,
+            InspectionIssuesMap< index_t >& components_small_edges,
+            double threshold );
+
+        /*!
          * Class for inspecting the degeneration of elements in the Component
          * Meshes of a Model (BRep or Section).
          */

@@ -42,6 +42,7 @@
 #include <geode/model/mixin/core/surface.hpp>
 #include <geode/model/representation/core/brep.hpp>
 #include <geode/model/representation/core/section.hpp>
+#include <geode/model/representation/core/wire.hpp>
 
 #include <geode/inspector/inspection/criterion/colocation/edgedcurve_colocation.hpp>
 #include <geode/inspector/inspection/criterion/colocation/solid_colocation.hpp>
@@ -163,9 +164,14 @@ namespace
         add_components_colocated_points_groups<
             geode::EdgedCurveColocation< Model::dim > >(
             model, model.active_lines(), components_colocated_points );
-        add_components_colocated_points_groups<
-            geode::SurfaceMeshColocation< Model::dim > >(
-            model, model.active_surfaces(), components_colocated_points );
+    }
+
+    void add_model_components_colocated_points_groups( const geode::Wire& model,
+        geode::InspectionIssuesMap< std::vector< geode::index_t > >&
+            components_colocated_points )
+    {
+        add_model_components_colocated_points_groups_base< geode::Wire >(
+            model, components_colocated_points );
     }
 
     void add_model_components_colocated_points_groups(
@@ -175,6 +181,9 @@ namespace
     {
         add_model_components_colocated_points_groups_base< geode::Section >(
             model, components_colocated_points );
+        add_components_colocated_points_groups<
+            geode::SurfaceMeshColocation2D >(
+            model, model.active_surfaces(), components_colocated_points );
     }
 
     void add_model_components_colocated_points_groups( const geode::BRep& model,
@@ -183,6 +192,9 @@ namespace
     {
         add_model_components_colocated_points_groups_base< geode::BRep >(
             model, components_colocated_points );
+        add_components_colocated_points_groups<
+            geode::SurfaceMeshColocation3D >(
+            model, model.active_surfaces(), components_colocated_points );
         add_components_colocated_points_groups< geode::SolidMeshColocation3D >(
             model, model.active_blocks(), components_colocated_points );
     }
@@ -247,6 +259,8 @@ namespace geode
         return result;
     }
 
+    template class opengeode_inspector_inspection_api
+        ComponentMeshesColocation< Wire >;
     template class opengeode_inspector_inspection_api
         ComponentMeshesColocation< Section >;
     template class opengeode_inspector_inspection_api

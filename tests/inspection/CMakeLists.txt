@@ -267,3 +267,22 @@ add_geode_test(
         OpenGeode::model
         ${PROJECT_NAME}::inspection
 )
+add_geode_test(
+    SOURCE "test-wire.cpp"
+    DEPENDENCIES
+        OpenGeode::basic
+        OpenGeode::geometry
+        OpenGeode::mesh
+        OpenGeode::model
+        ${PROJECT_NAME}::inspection
+)
+
+add_geode_test(
+    SOURCE "test-wire-topology.cpp"
+    DEPENDENCIES
+        OpenGeode::basic
+        OpenGeode::geometry
+        OpenGeode::mesh
+        OpenGeode::model
+        ${PROJECT_NAME}::inspection
+)
