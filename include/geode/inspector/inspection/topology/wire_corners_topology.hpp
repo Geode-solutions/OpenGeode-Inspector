@@ -92,7 +92,8 @@ namespace geode
          * corners that verify:
          * Each unique_vertex can only be associated to one corner.
          * Each corner can only be internal to one Line.
-         * Each corner is a boundary of every line it is associated to.
+         * Each corner is a boundary of (or embedded in) every line it is
+         * associated to.
          */
         [[nodiscard]] bool wire_corner_topology_is_valid(
             index_t unique_vertex_index ) const;

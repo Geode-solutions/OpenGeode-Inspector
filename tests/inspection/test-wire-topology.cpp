@@ -21,6 +21,9 @@
  *
  */
 
+#include <optional>
+#include <vector>
+
 #include <absl/strings/match.h>
 
 #include <geode/basic/assert.hpp>
@@ -135,6 +138,23 @@ namespace
             "[corner without relationship] Wrong issues: ", result.string() );
     }
 
+    geode::uuid branching_corner_id( const geode::Wire& wire )
+    {
+        std::optional< geode::uuid > corner_id;
+        for( const auto& corner : wire.corners() )
+        {
+            if( wire.nb_incidences( corner.id() ) == 3 )
+            {
+                geode::OpenGeodeInspectorInspectionException::test(
+                    !corner_id, "Only one Corner has three Lines" );
+                corner_id = corner.id();
+            }
+        }
+        geode::OpenGeodeInspectorInspectionException::test(
+            corner_id.has_value(), "A Corner has three Lines" );
+        return corner_id.value();
+    }
+
     void check_branching_topology()
     {
         const auto wire = wire_fixtures::branching_wire();
@@ -146,9 +166,11 @@ namespace
                 lines.unique_vertices_linked_to_more_than_two_line_edges,
                 "unique vertex 0 is shared by 3 Line edges" ),
             "[branching] Wrong messages: ", lines.string() );
+        const auto& corner_issues =
+            result.corners.corners_incident_to_more_than_two_lines;
         geode::OpenGeodeInspectorInspectionException::test(
-            result.corners.corners_incident_to_more_than_two_lines.nb_issues()
-                == 1,
+            corner_issues.nb_issues() == 1
+                && corner_issues.issues()[0] == branching_corner_id( wire ),
             "[branching] The branching Corner should be reported." );
     }
 
@@ -161,6 +183,19 @@ namespace
             result.disconnected_chains.nb_issues() == 1
                 && has_message( result.disconnected_chains, "2 chains" ),
             "[disconnected] Wrong issues: ", result.string() );
+        std::vector< geode::uuid > line_ids;
+        for( const auto& line : wire.lines() )
+        {
+            line_ids.push_back( line.id() );
+        }
+        geode::OpenGeodeInspectorInspectionException::test(
+            line_ids.size() == 2
+                && has_message(
+                    result.disconnected_chains, line_ids[1].string() )
+                && !has_message(
+                    result.disconnected_chains, line_ids[0].string() ),
+            "[disconnected] The second chain is the second Line: ",
+            result.string() );
         geode::OpenGeodeInspectorInspectionException::test(
             result.nb_issues() == 1,
             "[disconnected] Only the chains should be reported: ",
@@ -187,6 +222,34 @@ namespace
             "[unlinked interior vertex] Wrong issues: ", result.string() );
     }
 
+    void check_valid_topology_of(
+        std::string_view label, const geode::Wire& wire )
+    {
+        const geode::WireTopologyInspector inspector{ wire };
+        const auto result = inspector.inspect_wire_topology();
+        geode::OpenGeodeInspectorInspectionException::test(
+            result.nb_issues() == 0 && inspector.wire_topology_is_valid(), "[",
+            label, "] Wrong issues: ", result.string() );
+    }
+
+    void check_single_line_and_loops()
+    {
+        geode::Wire wire;
+        geode::WireBuilder builder{ wire };
+        wire_fixtures::add_single_line_chain( wire, builder );
+        check_valid_topology_of( "single line", wire );
+        check_valid_topology_of( "closed loop, one vertex",
+            wire_fixtures::closed_loop_wire_one_vertex() );
+        check_valid_topology_of( "closed loop, two vertices",
+            wire_fixtures::closed_loop_wire_two_vertices() );
+    }
+
+    void check_embedded_corner()
+    {
+        check_valid_topology_of(
+            "embedded corner", wire_fixtures::embedded_corner_wire() );
+    }
+
     void check_empty_wire()
     {
         const geode::Wire wire;
@@ -194,6 +257,12 @@ namespace
         geode::OpenGeodeInspectorInspectionException::test(
             inspector.inspect_wire_topology().nb_issues() == 0,
             "[empty wire] An empty Wire has no topology issue." );
+        // As for Section: no unique vertex is not a valid topology, whereas
+        // the inspection finds no issue
+        geode::OpenGeodeInspectorInspectionException::test(
+            !inspector.wire_topology_is_valid()
+                && inspector.wire_is_connected(),
+            "[empty wire] Wrong validity of an empty Wire." );
     }
 } // namespace
 
@@ -210,6 +279,8 @@ int main()
         check_branching_topology();
         check_disconnected_topology();
         check_unlinked_interior_vertex();
+        check_single_line_and_loops();
+        check_embedded_corner();
         check_empty_wire();
 
         geode::Logger::info( "TEST SUCCESS" );

@@ -47,20 +47,11 @@ namespace
         return model.is_closed( line );
     }
 
-    // A Wire does not provide is_closed: a Line is closed when all its mesh
-    // vertices have two edges around them
-    bool line_is_closed(
-        const geode::Wire& /*wire*/, const geode::Line1D& line )
+    // Same definition as Section and BRep: a Line is closed when it has
+    // less than two boundary Corners
+    bool line_is_closed( const geode::Wire& wire, const geode::Line1D& line )
     {
-        const auto& mesh = line.mesh();
-        for( const auto vertex : geode::Range{ mesh.nb_vertices() } )
-        {
-            if( mesh.edges_around_vertex( vertex ).size() != 2 )
-            {
-                return false;
-            }
-        }
-        return mesh.nb_edges() != 0;
+        return wire.nb_boundaries( line.id() ) < 2;
     }
 
     template < typename Model >

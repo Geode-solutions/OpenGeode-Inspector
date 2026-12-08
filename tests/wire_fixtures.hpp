@@ -179,4 +179,58 @@ namespace wire_fixtures
             add_corner( wire, builder, 2, 1. ), line );
         return wire;
     }
+
+    // One closed Line of three vertices and three edges, whose first vertex
+    // is on the only Corner (one vertex of the Line on the unique vertex 0)
+    inline geode::Wire closed_loop_wire_one_vertex()
+    {
+        geode::Wire wire;
+        geode::WireBuilder builder{ wire };
+        builder.create_unique_vertices( 3 );
+        const std::array< geode::index_t, 3 > unique_vertices{ 0, 1, 2 };
+        const std::array< double, 3 > abscissas{ 0., 1., 2. };
+        const auto& line =
+            add_line( wire, builder, unique_vertices, abscissas );
+        auto line_builder = builder.line_mesh_builder( line );
+        line_builder->create_edge( 2, 0 );
+        builder.add_corner_line_boundary_relationship(
+            add_corner( wire, builder, 0, 0. ), line );
+        return wire;
+    }
+
+    // One closed Line whose two distinct ends (vertices 0 and 3, at the same
+    // position) are linked to the unique vertex of the only Corner
+    inline geode::Wire closed_loop_wire_two_vertices()
+    {
+        geode::Wire wire;
+        geode::WireBuilder builder{ wire };
+        builder.create_unique_vertices( 3 );
+        const std::array< geode::index_t, 4 > unique_vertices{ 0, 1, 2, 0 };
+        const std::array< double, 4 > abscissas{ 0., 1., 2., 0. };
+        const auto& line =
+            add_line( wire, builder, unique_vertices, abscissas );
+        builder.add_corner_line_boundary_relationship(
+            add_corner( wire, builder, 0, 0. ), line );
+        return wire;
+    }
+
+    // One Line of three vertices between two Corners, with a third Corner
+    // embedded in the Line on its middle vertex
+    inline geode::Wire embedded_corner_wire()
+    {
+        geode::Wire wire;
+        geode::WireBuilder builder{ wire };
+        builder.create_unique_vertices( 3 );
+        const std::array< geode::index_t, 3 > unique_vertices{ 0, 1, 2 };
+        const std::array< double, 3 > abscissas{ 0., 1., 2. };
+        const auto& line =
+            add_line( wire, builder, unique_vertices, abscissas );
+        builder.add_corner_line_boundary_relationship(
+            add_corner( wire, builder, 0, 0. ), line );
+        builder.add_corner_line_boundary_relationship(
+            add_corner( wire, builder, 2, 2. ), line );
+        builder.add_corner_line_internal_relationship(
+            add_corner( wire, builder, 1, 1. ), line );
+        return wire;
+    }
 } // namespace wire_fixtures

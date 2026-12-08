@@ -56,6 +56,17 @@ namespace
 
     void check_valid_wire()
     {
+        for( const auto& wire : { wire_fixtures::closed_loop_wire_one_vertex(),
+                 wire_fixtures::closed_loop_wire_two_vertices() } )
+        {
+            geode::OpenGeodeInspectorValidityException::test(
+                geode::is_wire_valid( wire ).nb_issues() == 0,
+                "A closed loop Wire should be valid." );
+        }
+        // No unique vertex: no issue reported, as for Section
+        geode::OpenGeodeInspectorValidityException::test(
+            geode::is_wire_valid( geode::Wire{} ).nb_issues() == 0,
+            "An empty Wire has no issue." );
         const auto invalidities =
             geode::is_wire_valid( wire_fixtures::valid_wire() );
         geode::OpenGeodeInspectorValidityException::test(
