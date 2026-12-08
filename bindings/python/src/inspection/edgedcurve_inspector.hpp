@@ -54,9 +54,8 @@ namespace geode
             .def( "inspect_edged_curve",
                 &EdgedCurveInspector::inspect_edged_curve, ReleaseGil(),
                 "Return the EdgedCurveInspectionResult: the colocated "
-                "vertices, the degenerated edges, the isolated vertices and "
-                "the "
-                "branching vertices" );
+                "vertices, the degenerated edges, the isolated vertices "
+                "and the branching vertices" );
 
         const auto inspect_function_name =
             absl::StrCat( "inspect_edged_curve", dimension, "D" );

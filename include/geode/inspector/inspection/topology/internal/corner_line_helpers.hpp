@@ -290,26 +290,26 @@ namespace geode
             {
                 add_unique_vertex_issue(
                     result.unique_vertices_linked_to_multiple_corners,
-                    unique_vertex_id, [&] {
+                    unique_vertex_id, [&model, unique_vertex_id] {
                         return unique_vertex_has_multiple_corners_message(
                             model, unique_vertex_id );
                     } );
                 add_unique_vertex_issue(
                     result.unique_vertices_linked_to_multiple_internals_corner,
-                    unique_vertex_id, [&] {
+                    unique_vertex_id, [&model, unique_vertex_id] {
                         return corner_has_multiple_embeddings_message(
                             model, unique_vertex_id );
                     } );
                 add_unique_vertex_issue(
                     result
                         .unique_vertices_linked_to_not_internal_nor_boundary_corner,
-                    unique_vertex_id, [&] {
+                    unique_vertex_id, [&model, unique_vertex_id] {
                         return corner_is_not_internal_nor_boundary_message(
                             model, unique_vertex_id );
                     } );
                 add_unique_vertex_issue(
                     result.unique_vertices_linked_to_not_boundary_line_corner,
-                    unique_vertex_id, [&] {
+                    unique_vertex_id, [&model, unique_vertex_id] {
                         return corner_is_part_of_line_but_not_boundary_message(
                             model, unique_vertex_id );
                     } );

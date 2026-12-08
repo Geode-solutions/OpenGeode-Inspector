@@ -172,20 +172,20 @@ namespace geode
         {
             internal::add_unique_vertex_issue(
                 result.unique_vertices_linked_to_a_single_and_invalid_line,
-                unique_vertex_id, [&] {
+                unique_vertex_id, [this, unique_vertex_id] {
                     return vertex_is_part_of_invalid_single_line(
                         unique_vertex_id );
                 } );
             internal::add_unique_vertex_issue(
                 result
                     .unique_vertices_linked_to_several_lines_but_not_linked_to_a_corner,
-                unique_vertex_id, [&] {
+                unique_vertex_id, [this, unique_vertex_id] {
                     return vertex_has_lines_but_is_not_a_corner(
                         unique_vertex_id );
                 } );
             internal::add_unique_vertex_issue(
                 result.unique_vertices_linked_to_more_than_two_line_edges,
-                unique_vertex_id, [&] {
+                unique_vertex_id, [this, unique_vertex_id] {
                     return vertex_is_shared_by_more_than_two_line_edges(
                         unique_vertex_id );
                 } );
