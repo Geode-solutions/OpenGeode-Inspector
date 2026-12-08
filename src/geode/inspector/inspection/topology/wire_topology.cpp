@@ -23,7 +23,6 @@
 
 #include <geode/inspector/inspection/topology/wire_topology.hpp>
 
-#include <functional>
 #include <numeric>
 
 #include <absl/container/flat_hash_map.h>
@@ -158,6 +157,31 @@ namespace geode
     public:
         Impl( const Wire& wire ) : wire_( wire ) {}
 
+    private:
+        std::optional< index_t > component_nb_vertices(
+            const ComponentID& component_id ) const
+        {
+            if( component_id.type == Corner1D::component_type_static()
+                && wire_.has_corner( component_id.id ) )
+            {
+                return wire_.corner( component_id.id ).mesh().nb_vertices();
+            }
+            if( component_id.type == Line1D::component_type_static()
+                && wire_.has_line( component_id.id ) )
+            {
+                return wire_.line( component_id.id ).mesh().nb_vertices();
+            }
+            return std::nullopt;
+        }
+
+        [[nodiscard]] auto nb_vertices_getter() const
+        {
+            return [this]( const ComponentID& component_id ) {
+                return component_nb_vertices( component_id );
+            };
+        }
+
+    public:
         bool
             wire_unique_vertices_are_bijectively_linked_to_an_existing_component_vertex()
                 const
@@ -182,8 +206,7 @@ namespace geode
                 wire_issues.unique_vertices_nonbijectively_linked_to_cmv );
         }
 
-        void add_disconnected_chains(
-            InspectionIssues< index_t >& issues ) const
+        void add_disconnected_chains( InspectionIssues< uuid >& issues ) const
         {
             const auto chains = LinesChains{ wire_ }.chains();
             if( chains.size() < 2 )
@@ -192,22 +215,18 @@ namespace geode
             }
             for( const auto chain_id : Range{ 1, chains.size() } )
             {
-                std::string lines_string;
                 for( const auto& line_id : chains[chain_id] )
                 {
-                    absl::StrAppend( &lines_string, " ",
-                        wire_.line( line_id ).name().value_or(
-                            line_id.string() ),
-                        " (", line_id.string(), ")" );
+                    issues.add_issue( line_id,
+                        absl::StrCat( "Line ",
+                            wire_.line( line_id ).name().value_or(
+                                line_id.string() ),
+                            " (", line_id.string(), ") is in chain ", chain_id,
+                            " of the ", chains.size(),
+                            " chains of Lines of the Wire, which is not "
+                            "connected to the first chain (chain 0): a Wire is "
+                            "a single connected chain" ) );
                 }
-                issues.add_issue( chain_id,
-                    absl::StrCat( "the Wire has ", chains.size(),
-                        " chains of Lines, but a Wire is a single connected "
-                        "chain: chain ",
-                        chain_id,
-                        " is not connected to the first chain, it is made of "
-                        "Line(s)",
-                        lines_string ) );
             }
         }
 
@@ -246,6 +265,14 @@ namespace geode
                     return false;
                 }
             }
+            for( const auto& corner : wire_.active_corners() )
+            {
+                if( topology_inspector
+                        .corner_is_incident_to_more_than_two_lines( corner ) )
+                {
+                    return false;
+                }
+            }
             return wire_is_connected();
         }
 
@@ -278,30 +305,6 @@ namespace geode
         }
 
     private:
-        std::optional< index_t > component_nb_vertices(
-            const ComponentID& component_id ) const
-        {
-            if( component_id.type == Corner1D::component_type_static()
-                && wire_.has_corner( component_id.id ) )
-            {
-                return wire_.corner( component_id.id ).mesh().nb_vertices();
-            }
-            if( component_id.type == Line1D::component_type_static()
-                && wire_.has_line( component_id.id ) )
-            {
-                return wire_.line( component_id.id ).mesh().nb_vertices();
-            }
-            return std::nullopt;
-        }
-
-        std::function< std::optional< index_t >( const ComponentID& ) >
-            nb_vertices_getter() const
-        {
-            return [this]( const ComponentID& component_id ) {
-                return component_nb_vertices( component_id );
-            };
-        }
-
         bool wire_meshed_components_are_linked_to_unique_vertices(
             const WireTopologyInspector& topology_inspector ) const
         {

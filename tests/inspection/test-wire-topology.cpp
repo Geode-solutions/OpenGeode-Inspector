@@ -21,6 +21,7 @@
  *
  */
 
+#include <array>
 #include <optional>
 #include <vector>
 
@@ -46,8 +47,9 @@
 
 namespace
 {
-    bool has_message( const geode::InspectionIssues< geode::index_t >& issues,
-        std::string_view text )
+    template < typename Index >
+    bool has_message(
+        const geode::InspectionIssues< Index >& issues, std::string_view text )
     {
         return absl::StrContains( issues.string(), text );
     }
@@ -179,27 +181,87 @@ namespace
         const auto wire = wire_fixtures::disconnected_wire();
         const geode::WireTopologyInspector inspector{ wire };
         const auto result = inspector.inspect_wire_topology();
-        geode::OpenGeodeInspectorInspectionException::test(
-            result.disconnected_chains.nb_issues() == 1
-                && has_message( result.disconnected_chains, "2 chains" ),
-            "[disconnected] Wrong issues: ", result.string() );
         std::vector< geode::uuid > line_ids;
-        for( const auto& line : wire.lines() )
+        for( const auto& line : wire.active_lines() )
         {
             line_ids.push_back( line.id() );
         }
+        const auto& chains = result.disconnected_chains;
         geode::OpenGeodeInspectorInspectionException::test(
-            line_ids.size() == 2
-                && has_message(
-                    result.disconnected_chains, line_ids[1].string() )
-                && !has_message(
-                    result.disconnected_chains, line_ids[0].string() ),
-            "[disconnected] The second chain is the second Line: ",
+            line_ids.size() == 2 && chains.nb_issues() == 1
+                && chains.issues()[0] == line_ids[1],
+            "[disconnected] The Line of the second chain should be reported "
+            "by its uuid: ",
+            result.string() );
+        geode::OpenGeodeInspectorInspectionException::test(
+            has_message( chains, "is in chain 1 of the 2 chains" )
+                && has_message( chains, line_ids[1].string() )
+                && !has_message( chains, line_ids[0].string() ),
+            "[disconnected] The message should name the chain of the Line: ",
             result.string() );
         geode::OpenGeodeInspectorInspectionException::test(
             result.nb_issues() == 1,
             "[disconnected] Only the chains should be reported: ",
             result.string() );
+    }
+
+    // A chain of three Lines whose middle Corner (unique vertex 1) is also
+    // declared a boundary of the last Line, which has an isolated vertex on
+    // the Corner: the Line edges form a valid chain, but the Corner is
+    // incident to three Lines.
+    void check_corner_incident_to_three_lines()
+    {
+        geode::Wire wire;
+        geode::WireBuilder builder{ wire };
+        constexpr geode::index_t NB_LINES{ 3 };
+        builder.create_unique_vertices( NB_LINES + 1 );
+        std::vector< geode::uuid > corner_ids;
+        for( const auto vertex : geode::Range{ NB_LINES + 1 } )
+        {
+            corner_ids.push_back( wire_fixtures::add_corner(
+                wire, builder, vertex, static_cast< double >( vertex ) )
+                    .id() );
+        }
+        std::vector< geode::uuid > line_ids;
+        for( const auto line : geode::Range{ NB_LINES } )
+        {
+            const std::array< geode::index_t, 2 > unique_vertices{ line,
+                line + 1 };
+            const std::array< double, 2 > abscissas{
+                static_cast< double >( line ), static_cast< double >( line + 1 )
+            };
+            const auto& line_component = wire_fixtures::add_line(
+                wire, builder, unique_vertices, abscissas );
+            line_ids.push_back( line_component.id() );
+            builder.add_corner_line_boundary_relationship(
+                wire.corner( corner_ids[line] ), line_component );
+            builder.add_corner_line_boundary_relationship(
+                wire.corner( corner_ids[line + 1] ), line_component );
+        }
+        const auto& last_line = wire.line( line_ids[2] );
+        const auto isolated_vertex =
+            builder.line_mesh_builder( last_line )
+                ->create_point( geode::Point1D{ { 1. } } );
+        builder.set_unique_vertex(
+            { last_line.component_id(), isolated_vertex }, 1 );
+        builder.add_corner_line_boundary_relationship(
+            wire.corner( corner_ids[1] ), last_line );
+
+        const geode::WireTopologyInspector inspector{ wire };
+        const auto result = inspector.inspect_wire_topology();
+        const auto& corner_issues =
+            result.corners.corners_incident_to_more_than_two_lines;
+        geode::OpenGeodeInspectorInspectionException::test(
+            corner_issues.nb_issues() == 1
+                && corner_issues.issues()[0] == corner_ids[1]
+                && result.nb_issues() == 1,
+            "[three lines] Only the Corner incident to three Lines should be "
+            "reported: ",
+            result.string() );
+        geode::OpenGeodeInspectorInspectionException::test(
+            !inspector.wire_topology_is_valid(),
+            "[three lines] The topology validity should agree with the "
+            "inspection." );
     }
 
     void check_unlinked_interior_vertex()
@@ -299,6 +361,7 @@ int main()
         check_corner_without_relationship();
         check_branching_topology();
         check_disconnected_topology();
+        check_corner_incident_to_three_lines();
         check_unlinked_interior_vertex();
         check_single_line_and_loops();
         check_embedded_corner();

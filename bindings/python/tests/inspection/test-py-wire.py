@@ -158,6 +158,15 @@ def check_disconnected_wire():
     topology_inspector = inspector.WireTopologyInspector(wire)
     result = topology_inspector.inspect_wire_topology()
     check(result.disconnected_chains.nb_issues() == 1, "two chains")
+    line_ids = [line.id() for line in wire.lines()]
+    check(
+        result.disconnected_chains.issues()[0] in line_ids,
+        "the disconnected Line is reported by its uuid",
+    )
+    check(
+        "is in chain 1 of the 2 chains" in result.disconnected_chains.string(),
+        "the message names the chain of the Line",
+    )
     check(result.nb_issues() == 1, "only the chains are reported")
     check(not topology_inspector.wire_is_connected(), "not connected")
     check(not topology_inspector.wire_topology_is_valid(), "not valid")

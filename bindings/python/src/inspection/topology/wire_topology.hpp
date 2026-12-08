@@ -130,9 +130,9 @@ namespace geode
             "mesh vertex that is linked to another unique vertex" );
         INSPECTION_RESULT_MEMBER( topology_result, WireTopologyInspectionResult,
             disconnected_chains,
-            "InspectionIssuesIndex: the chains of Lines that are not "
-            "connected to the first chain (a Wire is a single connected "
-            "chain), by index of chain" );
+            "InspectionIssuesUUID: the uuids of the Lines that are not in "
+            "the first chain of Lines (a Wire is a single connected chain); "
+            "each message names the chain of the Line" );
 
         pybind11::class_< WireCornersTopology >( module, "WireCornersTopology",
             pybind11::dynamic_attr(),
@@ -301,7 +301,8 @@ namespace geode
                 "components are linked to unique vertices, the unique "
                 "vertices are bijectively linked to existing component mesh "
                 "vertices, the unique vertices are valid Corners and Lines "
-                "vertices, and the Lines form a single connected chain" )
+                "vertices, no active Corner is incident to more than two "
+                "active Lines, and the Lines form a single connected chain" )
             .def( "wire_unique_vertices_are_bijectively_linked_to_an_"
                   "existing_component_vertex",
                 &WireTopologyInspector::

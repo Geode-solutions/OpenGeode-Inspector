@@ -52,8 +52,8 @@ namespace geode
                 "unique vertices with non-bijective links to "
                 "Component mesh vertex"
             };
-        InspectionIssues< index_t > disconnected_chains{
-            "chains of Lines disconnected from the first chain"
+        InspectionIssues< uuid > disconnected_chains{
+            "Lines disconnected from the first chain of Lines"
         };
 
         [[nodiscard]] index_t nb_issues() const;
@@ -79,7 +79,8 @@ namespace geode
 
         /*!
          * Checks if the wire is topologically valid through the unique
-         * vertices.
+         * vertices, that no Corner is incident to more than two Lines, and
+         * that the Lines form a single connected chain.
          */
         [[nodiscard]] bool wire_topology_is_valid() const;
 
