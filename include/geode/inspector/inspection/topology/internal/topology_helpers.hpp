@@ -109,21 +109,17 @@ namespace geode
             return component_uuids;
         }
 
-        // The is_required argument is a callable telling if a mesh vertex
-        // has to be linked to a unique vertex.
-        template < typename Model, typename Mesh, typename Required >
+        template < typename Model, typename Mesh >
         bool model_component_vertices_are_associated_to_unique_vertices(
             const Model& model,
             const ComponentID& component_id,
-            const Mesh& component_mesh,
-            const Required& is_required )
+            const Mesh& component_mesh )
         {
             for( const auto component_vertex :
                 Range{ component_mesh.nb_vertices() } )
             {
-                if( is_required( component_vertex )
-                    && model.unique_vertex( { component_id, component_vertex } )
-                           == NO_ID )
+                if( model.unique_vertex( { component_id, component_vertex } )
+                    == NO_ID )
                 {
                     return false;
                 }
@@ -132,32 +128,15 @@ namespace geode
         }
 
         template < typename Model, typename Mesh >
-        bool model_component_vertices_are_associated_to_unique_vertices(
-            const Model& model,
-            const ComponentID& component_id,
-            const Mesh& component_mesh )
-        {
-            return model_component_vertices_are_associated_to_unique_vertices(
-                model, component_id, component_mesh, []( index_t ) {
-                    return true;
-                } );
-        }
-
-        template < typename Model, typename Mesh, typename Required >
         [[nodiscard]] InspectionIssues< index_t >
             model_component_vertices_not_associated_to_unique_vertices(
                 const Model& model,
                 const ComponentID& component_id,
-                const Mesh& component_mesh,
-                const Required& is_required )
+                const Mesh& component_mesh )
         {
             InspectionIssues< index_t > result;
             for( const auto vertex_id : Range{ component_mesh.nb_vertices() } )
             {
-                if( !is_required( vertex_id ) )
-                {
-                    continue;
-                }
                 ComponentMeshVertex component_mesh_vertex{ component_id,
                     vertex_id };
                 if( model.unique_vertex( component_mesh_vertex ) == NO_ID )
@@ -168,19 +147,6 @@ namespace geode
                 }
             }
             return result;
-        }
-
-        template < typename Model, typename Mesh >
-        [[nodiscard]] InspectionIssues< index_t >
-            model_component_vertices_not_associated_to_unique_vertices(
-                const Model& model,
-                const ComponentID& component_id,
-                const Mesh& component_mesh )
-        {
-            return model_component_vertices_not_associated_to_unique_vertices(
-                model, component_id, component_mesh, []( index_t ) {
-                    return true;
-                } );
         }
 
         // Adds the issue found by the check on the unique vertex, if any.

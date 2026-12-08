@@ -167,6 +167,26 @@ namespace
             result.string() );
     }
 
+    void check_unlinked_interior_vertex()
+    {
+        auto wire = wire_fixtures::valid_wire();
+        geode::WireBuilder builder{ wire };
+        const auto& line = *wire.lines().begin();
+        // The vertex 1 is inside the first Line
+        const geode::ComponentMeshVertex interior_vertex{ line.component_id(),
+            1 };
+        builder.unset_unique_vertex(
+            interior_vertex, wire.unique_vertex( interior_vertex ) );
+        const geode::WireTopologyInspector inspector{ wire };
+        const auto result = inspector.inspect_wire_topology();
+        geode::OpenGeodeInspectorInspectionException::test(
+            result.lines.lines_not_linked_to_a_unique_vertex.nb_issues() == 1
+                && !inspector.line_vertices_are_associated_to_unique_vertices(
+                    line )
+                && !inspector.wire_topology_is_valid(),
+            "[unlinked interior vertex] Wrong issues: ", result.string() );
+    }
+
     void check_empty_wire()
     {
         const geode::Wire wire;
@@ -189,6 +209,7 @@ int main()
         check_corner_without_relationship();
         check_branching_topology();
         check_disconnected_topology();
+        check_unlinked_interior_vertex();
         check_empty_wire();
 
         geode::Logger::info( "TEST SUCCESS" );

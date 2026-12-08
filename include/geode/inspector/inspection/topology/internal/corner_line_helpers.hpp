@@ -318,12 +318,8 @@ namespace geode
 
         // Fills the checks on the Lines meshes shared by the Lines topology
         // results of the models having Corners and Lines.
-        // The is_required argument is a callable taking a Line and a vertex
-        // index, telling if this mesh vertex has to be linked to a unique
-        // vertex.
-        template < typename Model, typename Result, typename Required >
-        void inspect_lines_meshes(
-            const Model& model, Result& result, const Required& is_required )
+        template < typename Model, typename Result >
+        void inspect_lines_meshes( const Model& model, Result& result )
         {
             for( const auto& line : model.active_lines() )
             {
@@ -337,10 +333,7 @@ namespace geode
                 }
                 auto line_result =
                     model_component_vertices_not_associated_to_unique_vertices(
-                        model, line.component_id(), line.mesh(),
-                        [&line, &is_required]( index_t vertex ) {
-                            return is_required( line, vertex );
-                        } );
+                        model, line.component_id(), line.mesh() );
                 if( line_result.nb_issues() != 0 )
                 {
                     line_result.set_description( absl::StrCat( "Line ",
@@ -351,15 +344,6 @@ namespace geode
                             line.id(), std::move( line_result ) );
                 }
             }
-        }
-
-        template < typename Model, typename Result >
-        void inspect_lines_meshes( const Model& model, Result& result )
-        {
-            inspect_lines_meshes(
-                model, result, []( const auto& /*line*/, index_t /*vertex*/ ) {
-                    return true;
-                } );
         }
     } // namespace internal
 } // namespace geode

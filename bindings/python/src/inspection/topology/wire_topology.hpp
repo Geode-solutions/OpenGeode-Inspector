@@ -84,9 +84,7 @@ namespace geode
             WireLinesTopologyInspectionResult,
             lines_not_linked_to_a_unique_vertex,
             "InspectionIssuesMapIndex: the vertices of the Line meshes that "
-            "are not linked to a unique vertex, by Line (the vertices inside "
-            "a chain, with two edges around them, are not required to be "
-            "linked)" );
+            "are not linked to a unique vertex, by Line" );
         INSPECTION_RESULT_MEMBER( lines_result,
             WireLinesTopologyInspectionResult,
             unique_vertices_linked_to_a_single_and_invalid_line,
@@ -257,8 +255,7 @@ namespace geode
                     &WireLinesTopology::
                         line_vertices_are_associated_to_unique_vertices ),
                 pybind11::arg( "line" ),
-                "Return True if every vertex of the mesh of the Line that "
-                "needs one (the ends, not the vertices inside the chain) is "
+                "Return True if every vertex of the mesh of the Line is "
                 "linked to a unique vertex. Raise ValueError if the Line is "
                 "not a component of the inspected model" )
             .def( "vertex_is_part_of_invalid_single_line",

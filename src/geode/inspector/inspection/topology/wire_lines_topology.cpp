@@ -32,18 +32,6 @@
 #include <geode/inspector/inspection/topology/internal/corner_line_helpers.hpp>
 #include <geode/inspector/inspection/topology/internal/topology_helpers.hpp>
 
-namespace
-{
-    // Only the Line ends, and the vertices that are not a plain chain vertex
-    // (two edges around), carry the topology of a Wire: the other vertices
-    // need no unique vertex.
-    bool line_vertex_needs_unique_vertex(
-        const geode::Line1D& line, geode::index_t vertex )
-    {
-        return line.mesh().edges_around_vertex( vertex ).size() != 2;
-    }
-} // namespace
-
 namespace geode
 {
     index_t WireLinesTopologyInspectionResult::nb_issues() const
@@ -121,10 +109,8 @@ namespace geode
         const Line1D& line ) const
     {
         return internal::
-            model_component_vertices_are_associated_to_unique_vertices( wire_,
-                line.component_id(), line.mesh(), [&line]( index_t vertex ) {
-                    return line_vertex_needs_unique_vertex( line, vertex );
-                } );
+            model_component_vertices_are_associated_to_unique_vertices(
+                wire_, line.component_id(), line.mesh() );
     }
 
     std::optional< std::string >
@@ -181,10 +167,7 @@ namespace geode
         WireLinesTopology::inspect_lines_topology() const
     {
         WireLinesTopologyInspectionResult result;
-        internal::inspect_lines_meshes(
-            wire_, result, []( const Line1D& line, index_t vertex ) {
-                return line_vertex_needs_unique_vertex( line, vertex );
-            } );
+        internal::inspect_lines_meshes( wire_, result );
         for( const auto unique_vertex_id : Range{ wire_.nb_unique_vertices() } )
         {
             internal::add_unique_vertex_issue(

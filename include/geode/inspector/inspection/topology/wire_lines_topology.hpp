@@ -83,8 +83,6 @@ namespace geode
          * If the vertex is an end of a line, it is also a corner.
          * If the vertex is part of multiple lines, it is also a corner.
          * The vertex is not shared by more than two Line edges.
-         * The Line vertices with exactly two edges around them (inside the
-         * chain) are not required to be linked to a unique vertex.
          */
         [[nodiscard]] bool wire_lines_topology_is_valid(
             index_t unique_vertex_index ) const;
