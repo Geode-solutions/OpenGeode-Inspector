@@ -25,6 +25,7 @@ add_geode_python_binding(
         "criterion/adjacency/solid_adjacency.hpp"
         "criterion/adjacency/brep_meshes_adjacency.hpp"
         "criterion/adjacency/section_meshes_adjacency.hpp"
+        "criterion/branching/edgedcurve_branching.hpp"
         "criterion/colocation/edgedcurve_colocation.hpp"
         "criterion/colocation/pointset_colocation.hpp"
         "criterion/colocation/surface_colocation.hpp"

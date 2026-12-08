@@ -24,6 +24,7 @@
 #pragma once
 
 #include <geode/inspector/inspection/common.hpp>
+#include <geode/inspector/inspection/criterion/branching/edgedcurve_branching.hpp>
 #include <geode/inspector/inspection/criterion/colocation/edgedcurve_colocation.hpp>
 #include <geode/inspector/inspection/criterion/degeneration/edgedcurve_degeneration.hpp>
 #include <geode/inspector/inspection/criterion/isolation/edgedcurve_isolation.hpp>
@@ -42,6 +43,9 @@ namespace geode
         InspectionIssues< index_t > isolated_vertices{
             "Isolation of vertices not tested"
         };
+        InspectionIssues< index_t > branching_vertices{
+            "Branching of vertices not tested"
+        };
 
         [[nodiscard]] index_t nb_issues() const;
 
@@ -55,12 +59,14 @@ namespace geode
      * @extends EdgedCurveColocation
      * @extends EdgedCurveDegeneration
      * @extends EdgedCurveIsolation
+     * @extends EdgedCurveBranching
      */
     template < index_t dimension >
     class EdgedCurveInspector : public AddInspectors< EdgedCurve< dimension >,
                                     EdgedCurveColocation< dimension >,
                                     EdgedCurveDegeneration< dimension >,
-                                    EdgedCurveIsolation< dimension > >
+                                    EdgedCurveIsolation< dimension >,
+                                    EdgedCurveBranching< dimension > >
     {
         OPENGEODE_DISABLE_COPY( EdgedCurveInspector );
 
@@ -69,5 +75,5 @@ namespace geode
 
         [[nodiscard]] EdgedCurveInspectionResult inspect_edged_curve() const;
     };
-    ALIAS_2D_AND_3D( EdgedCurveInspector );
+    ALIAS_1D_AND_2D_AND_3D( EdgedCurveInspector );
 } // namespace geode

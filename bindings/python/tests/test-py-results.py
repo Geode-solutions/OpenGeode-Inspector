@@ -44,6 +44,7 @@ MEMBERS = {
         "colocated_points_groups",
         "degenerated_edges",
         "isolated_vertices",
+        "branching_vertices",
     ],
     "SurfaceInspectionResult": [
         "polygon_edges_with_wrong_adjacency",

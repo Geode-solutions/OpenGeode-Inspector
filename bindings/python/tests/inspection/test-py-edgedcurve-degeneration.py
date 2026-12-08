@@ -26,6 +26,28 @@ import opengeode as geode
 import opengeode_inspector_py_inspection as inspector
 
 
+def check_degeneration1D():
+    curve = geode.EdgedCurve1D.create()
+    builder = geode.EdgedCurveBuilder1D.create(curve)
+    builder.create_vertices(3)
+    for vertex, value in enumerate([0.0, 2.0, 4.0]):
+        builder.set_point(vertex, geode.Point1D([value]))
+    builder.create_edge_with_vertices(0, 1)
+    builder.create_edge_with_vertices(1, 2)
+
+    degeneration_inspector = inspector.EdgedCurveDegeneration1D(curve)
+    if degeneration_inspector.is_mesh_degenerated():
+        raise ValueError("[Test] 1D EdgedCurve is shown degenerated whereas it is not.")
+
+    builder.set_point(2, geode.Point1D([2.0 + geode.GLOBAL_EPSILON / 2]))
+    degeneration_inspector = inspector.EdgedCurveDegeneration1D(curve)
+    if not degeneration_inspector.is_mesh_degenerated():
+        raise ValueError("[Test] 1D EdgedCurve is not shown degenerated.")
+    issues = degeneration_inspector.degenerated_edges()
+    if not issues.nb_issues() == 1 or not issues.issues()[0] == 1:
+        raise ValueError("[Test] 1D EdgedCurve has wrong degenerated edges.")
+
+
 def check_non_degeneration2D():
     curve = geode.EdgedCurve2D.create()
     builder = geode.EdgedCurveBuilder2D.create(curve)
@@ -119,6 +141,7 @@ def check_degeneration_by_colocalisation3D():
 
 if __name__ == "__main__":
     inspector.OpenGeodeInspectorInspectionLibrary.initialize()
+    check_degeneration1D()
     check_non_degeneration2D()
     check_degeneration_by_colocalisation2D()
     check_non_degeneration3D()

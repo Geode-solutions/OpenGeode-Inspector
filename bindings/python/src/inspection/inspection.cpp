@@ -34,6 +34,7 @@
 #include "criterion/adjacency/solid_adjacency.hpp"
 #include "criterion/adjacency/surface_adjacency.hpp"
 
+#include "criterion/branching/edgedcurve_branching.hpp"
 #include "criterion/colocation/component_meshes_colocation.hpp"
 #include "criterion/colocation/edgedcurve_colocation.hpp"
 #include "criterion/colocation/pointset_colocation.hpp"
@@ -107,6 +108,7 @@ PYBIND11_MODULE( opengeode_inspector_py_inspection, module )
     geode::define_solid_adjacency( module );
     geode::define_section_meshes_adjacency( module );
     geode::define_brep_meshes_adjacency( module );
+    geode::define_edged_curve_branching( module );
     geode::define_edged_curve_colocation( module );
     geode::define_point_set_colocation( module );
     geode::define_surface_colocation( module );

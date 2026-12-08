@@ -44,6 +44,8 @@ def data_dir():
 
 
 def point(dimension, x, y):
+    if dimension == 1:
+        return opengeode.Point1D([x])
     if dimension == 2:
         return opengeode.Point2D([x, y])
     return opengeode.Point3D([x, y, 0.0])
@@ -97,6 +99,15 @@ def create_point_set(dimension):
 
 def mesh_inspectors():
     """(inspector class name, mesh creator) of every inspector built on a mesh"""
+    for dimension in [1, 2, 3]:
+        for prefix in [
+            "EdgedCurveColocation",
+            "EdgedCurveDegeneration",
+            "EdgedCurveIsolation",
+            "EdgedCurveBranching",
+            "EdgedCurveInspector",
+        ]:
+            yield f"{prefix}{dimension}D", lambda d=dimension: create_edged_curve(d)
     for dimension in [2, 3]:
         for prefix in [
             "SurfaceMeshAdjacency",
@@ -110,13 +121,6 @@ def mesh_inspectors():
             "SurfaceMeshInspector",
         ]:
             yield f"{prefix}{dimension}D", lambda d=dimension: create_surface(d)
-        for prefix in [
-            "EdgedCurveColocation",
-            "EdgedCurveDegeneration",
-            "EdgedCurveIsolation",
-            "EdgedCurveInspector",
-        ]:
-            yield f"{prefix}{dimension}D", lambda d=dimension: create_edged_curve(d)
         for prefix in ["PointSetColocation", "PointSetInspector"]:
             yield f"{prefix}{dimension}D", lambda d=dimension: create_point_set(d)
     for prefix in [
@@ -174,7 +178,7 @@ def test_mesh_inspectors():
     for name, create in mesh_inspectors():
         check_keeps_alive(name, create)
         count += 1
-    check(count == 2 * (9 + 4 + 2) + 9, f"{count} mesh inspectors checked")
+    check(count == 2 * (9 + 5 + 2) + 5 + 9, f"{count} mesh inspectors checked")
 
 
 def load_model(model):

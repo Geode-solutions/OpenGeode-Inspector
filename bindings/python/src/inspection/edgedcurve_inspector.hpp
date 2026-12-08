@@ -40,11 +40,13 @@ namespace geode
         pybind11::class_< EdgedCurveInspector,
             EdgedCurveColocation< dimension >,
             EdgedCurveDegeneration< dimension >,
-            EdgedCurveIsolation< dimension > >( module, name.c_str(),
+            EdgedCurveIsolation< dimension >,
+            EdgedCurveBranching< dimension > >( module, name.c_str(),
             "Complete inspection of an EdgedCurve: the colocation, the "
-            "degeneration and the isolation of its vertices and edges "
-            "(EdgedCurveColocation, EdgedCurveDegeneration and "
-            "EdgedCurveIsolation, whose methods it also has)" )
+            "degeneration, the isolation and the branching of its vertices and "
+            "edges (EdgedCurveColocation, EdgedCurveDegeneration, "
+            "EdgedCurveIsolation and EdgedCurveBranching, whose methods it "
+            "also has)" )
             .def( pybind11::init< const EdgedCurve& >(),
                 pybind11::arg( "mesh" ), pybind11::keep_alive< 1, 2 >(),
                 "Create the inspector of this mesh. The inspector keeps the "
@@ -52,7 +54,9 @@ namespace geode
             .def( "inspect_edged_curve",
                 &EdgedCurveInspector::inspect_edged_curve, ReleaseGil(),
                 "Return the EdgedCurveInspectionResult: the colocated "
-                "vertices, the degenerated edges and the isolated vertices" );
+                "vertices, the degenerated edges, the isolated vertices and "
+                "the "
+                "branching vertices" );
 
         const auto inspect_function_name =
             absl::StrCat( "inspect_edged_curve", dimension, "D" );
@@ -82,7 +86,12 @@ namespace geode
             isolated_vertices,
             "InspectionIssuesIndex: the indices of the vertices that are in "
             "no edge" );
+        INSPECTION_RESULT_MEMBER( result, EdgedCurveInspectionResult,
+            branching_vertices,
+            "InspectionIssuesIndex: the indices of the vertices that are in "
+            "more than two edges" );
 
+        do_define_edged_curve_inspector< 1 >( module );
         do_define_edged_curve_inspector< 2 >( module );
         do_define_edged_curve_inspector< 3 >( module );
     }

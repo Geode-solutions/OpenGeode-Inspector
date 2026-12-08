@@ -55,6 +55,7 @@ namespace geode
 
     void define_edged_curve_isolation( pybind11::module& module )
     {
+        do_define_edged_curve_isolation< 1 >( module );
         do_define_edged_curve_isolation< 2 >( module );
         do_define_edged_curve_isolation< 3 >( module );
     }

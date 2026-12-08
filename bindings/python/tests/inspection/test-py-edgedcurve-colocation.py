@@ -26,6 +26,34 @@ import opengeode as geode
 import opengeode_inspector_py_inspection as inspector
 
 
+def check_colocation1D():
+    curve = geode.EdgedCurve1D.create()
+    builder = geode.EdgedCurveBuilder1D.create(curve)
+    builder.create_vertices(4)
+    for vertex, value in enumerate([0.0, 1.0, 1.0, 3.0]):
+        builder.set_point(vertex, geode.Point1D([value]))
+
+    colocation_inspector = inspector.EdgedCurveColocation1D(curve)
+    if not colocation_inspector.mesh_has_colocated_points():
+        raise ValueError(
+            "[Test] 1D EdgedCurve doesn't have colocated points whereas it should."
+        )
+    issues = colocation_inspector.colocated_points_groups()
+    if not issues.nb_issues() == 1:
+        raise ValueError(
+            "[Test] 1D EdgedCurve has wrong number of colocated points groups."
+        )
+    if not sorted(issues.issues()[0]) == [1, 2]:
+        raise ValueError("[Test] 1D EdgedCurve has wrong colocated points group.")
+
+    builder.set_point(2, geode.Point1D([2.0]))
+    colocation_inspector = inspector.EdgedCurveColocation1D(curve)
+    if colocation_inspector.mesh_has_colocated_points():
+        raise ValueError(
+            "[Test] 1D EdgedCurve has colocated points when it should have none."
+        )
+
+
 def check_non_colocation2D():
     curve = geode.EdgedCurve2D.create()
     builder = geode.EdgedCurveBuilder2D.create(curve)
@@ -144,6 +172,7 @@ def check_colocation3D():
 
 if __name__ == "__main__":
     inspector.OpenGeodeInspectorInspectionLibrary.initialize()
+    check_colocation1D()
     check_non_colocation2D()
     check_colocation2D()
     check_non_colocation3D()

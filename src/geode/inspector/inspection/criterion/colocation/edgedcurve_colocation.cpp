@@ -66,6 +66,7 @@ namespace geode
         return impl_->colocated_points_groups();
     }
 
+    template class opengeode_inspector_inspection_api EdgedCurveColocation< 1 >;
     template class opengeode_inspector_inspection_api EdgedCurveColocation< 2 >;
     template class opengeode_inspector_inspection_api EdgedCurveColocation< 3 >;
 } // namespace geode

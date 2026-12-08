@@ -67,6 +67,7 @@ The available checks for each mesh type are:
   - Colocation of vertices
   - Degeneration of edges
   - Isolation of vertices
+  - Branching of vertices (more than two edges)
 - SurfaceMesh:
   - Adjacency of polygons
   - Colocation of vertices

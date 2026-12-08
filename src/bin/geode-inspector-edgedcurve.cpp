@@ -81,6 +81,13 @@ int main( int argc, char* argv[] )
                 inspect_edged_curve( *mesh );
             }
         }
+        else if( geode::EdgedCurveInputFactory1D::has_creator( ext ) )
+        {
+            for( const auto& mesh : geode::load_edged_curve< 1 >( filename ) )
+            {
+                inspect_edged_curve( *mesh );
+            }
+        }
         else
         {
             throw geode::OpenGeodeInspectorInspectionException{ nullptr,
