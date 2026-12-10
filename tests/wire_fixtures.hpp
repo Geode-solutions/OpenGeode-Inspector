@@ -214,6 +214,30 @@ namespace wire_fixtures
         return wire;
     }
 
+    // Two Corners A (unique vertex 0) and B (unique vertex 1), Line 1 from A to
+    // B and Line 2 from B back to A: a closed chain of two Lines
+    inline geode::Wire closed_loop_wire_two_lines()
+    {
+        geode::Wire wire;
+        geode::WireBuilder builder{ wire };
+        builder.create_unique_vertices( 2 );
+        const auto& corner_a = add_corner( wire, builder, 0, 0. );
+        const auto& corner_b = add_corner( wire, builder, 1, 1. );
+        const std::array< geode::index_t, 2 > forward{ 0, 1 };
+        const std::array< double, 2 > forward_abscissas{ 0., 1. };
+        const auto& line1 =
+            add_line( wire, builder, forward, forward_abscissas );
+        builder.add_corner_line_boundary_relationship( corner_a, line1 );
+        builder.add_corner_line_boundary_relationship( corner_b, line1 );
+        const std::array< geode::index_t, 2 > backward{ 1, 0 };
+        const std::array< double, 2 > backward_abscissas{ 1., 0. };
+        const auto& line2 =
+            add_line( wire, builder, backward, backward_abscissas );
+        builder.add_corner_line_boundary_relationship( corner_b, line2 );
+        builder.add_corner_line_boundary_relationship( corner_a, line2 );
+        return wire;
+    }
+
     // One Line of three vertices between two Corners, with a third Corner
     // embedded in the Line on its middle vertex
     inline geode::Wire embedded_corner_wire()

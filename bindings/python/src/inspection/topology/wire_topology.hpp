@@ -133,6 +133,10 @@ namespace geode
             "InspectionIssuesUUID: the uuids of the Lines that are not in "
             "the first chain of Lines (a Wire is a single connected chain); "
             "each message names the chain of the Line" );
+        INSPECTION_RESULT_MEMBER( topology_result, WireTopologyInspectionResult,
+            closed_chains,
+            "InspectionIssuesUUID: the uuids of the first Line of each closed "
+            "chain of Lines (a Wire must be open)" );
 
         pybind11::class_< WireCornersTopology >( module, "WireCornersTopology",
             pybind11::dynamic_attr(),
@@ -302,7 +306,9 @@ namespace geode
                 "vertices are bijectively linked to existing component mesh "
                 "vertices, the unique vertices are valid Corners and Lines "
                 "vertices, no active Corner is incident to more than two "
-                "active Lines, and the Lines form a single connected chain" )
+                "active Lines, and the Lines form a single connected chain "
+                "which is "
+                "open (a closed loop of Lines is not valid)" )
             .def( "wire_unique_vertices_are_bijectively_linked_to_an_"
                   "existing_component_vertex",
                 &WireTopologyInspector::
@@ -317,6 +323,12 @@ namespace geode
                 "Return True if the active Lines of the Wire form at most one "
                 "connected chain (Lines are connected through the unique "
                 "vertices they share)" )
+            .def( "wire_is_open", &WireTopologyInspector::wire_is_open,
+                ReleaseGil(),
+                "Return True if every chain of active Lines has at least one "
+                "end, i.e. a unique vertex shared by exactly one Line edge. A "
+                "chain without such a vertex is closed and a Wire must be "
+                "open. A Wire without Lines is open" )
             .def( "inspect_wire_topology",
                 &WireTopologyInspector::inspect_wire_topology, ReleaseGil(),
                 "Return the WireTopologyInspectionResult. When a unique vertex "

@@ -26,6 +26,7 @@
 #include <numeric>
 
 #include <absl/container/flat_hash_map.h>
+#include <absl/container/flat_hash_set.h>
 
 #include <async++.h>
 
@@ -135,7 +136,7 @@ namespace geode
                + unique_vertices_not_linked_to_any_component.nb_issues()
                + unique_vertices_linked_to_inexistant_cmv.nb_issues()
                + unique_vertices_nonbijectively_linked_to_cmv.nb_issues()
-               + disconnected_chains.nb_issues();
+               + disconnected_chains.nb_issues() + closed_chains.nb_issues();
     }
 
     std::string WireTopologyInspectionResult::string() const
@@ -144,7 +145,7 @@ namespace geode
             unique_vertices_not_linked_to_any_component.string(),
             unique_vertices_linked_to_inexistant_cmv.string(),
             unique_vertices_nonbijectively_linked_to_cmv.string(),
-            disconnected_chains.string() );
+            disconnected_chains.string(), closed_chains.string() );
     }
 
     std::string WireTopologyInspectionResult::inspection_type() const
@@ -196,6 +197,11 @@ namespace geode
             return LinesChains{ wire_ }.chains().size() < 2;
         }
 
+        bool wire_is_open() const
+        {
+            return closed_chains().empty();
+        }
+
         void add_unique_vertices_with_wrong_cmv_link(
             WireTopologyInspectionResult& wire_issues ) const
         {
@@ -227,6 +233,22 @@ namespace geode
                             "connected to the first chain (chain 0): a Wire is "
                             "a single connected chain" ) );
                 }
+            }
+        }
+
+        void add_closed_chains( InspectionIssues< uuid >& issues ) const
+        {
+            for( const auto& chain : closed_chains() )
+            {
+                const auto& line_id = chain.front();
+                issues.add_issue( line_id,
+                    absl::StrCat( "Line ",
+                        wire_.line( line_id ).name().value_or(
+                            line_id.string() ),
+                        " (", line_id.string(), ") is in a closed chain of ",
+                        chain.size(),
+                        " Line(s) without any end (no unique vertex shared "
+                        "by exactly one Line edge): a Wire must be open" ) );
             }
         }
 
@@ -273,7 +295,7 @@ namespace geode
                     return false;
                 }
             }
-            return wire_is_connected();
+            return wire_is_connected() && wire_is_open();
         }
 
         WireTopologyInspectionResult inspect_wire_topology(
@@ -300,11 +322,76 @@ namespace geode
                 },
                 [&result, this] {
                     add_disconnected_chains( result.disconnected_chains );
+                },
+                [&result, this] {
+                    add_closed_chains( result.closed_chains );
                 } );
             return result;
         }
 
     private:
+        // Chains of Lines without any end, each chain being the list of its
+        // Lines uuids. A chain without any Line edge is not closed.
+        std::vector< std::vector< geode::uuid > > closed_chains() const
+        {
+            absl::flat_hash_map< index_t, index_t > nb_edges_per_vertex;
+            absl::flat_hash_set< uuid > lines_with_end;
+            for( const auto& line : wire_.active_lines() )
+            {
+                const auto& mesh = line.mesh();
+                for( const auto edge_id : Range{ mesh.nb_edges() } )
+                {
+                    for( const auto edge_vertex : LRange{ 2 } )
+                    {
+                        const auto unique_vertex = wire_.unique_vertex(
+                            { line.component_id(), mesh.edge_vertex( { edge_id,
+                                                       edge_vertex } ) } );
+                        if( unique_vertex == NO_ID )
+                        {
+                            // Reported by the links inspection
+                            lines_with_end.insert( line.id() );
+                            continue;
+                        }
+                        nb_edges_per_vertex[unique_vertex]++;
+                    }
+                }
+            }
+            for( const auto& line : wire_.active_lines() )
+            {
+                const auto& mesh = line.mesh();
+                for( const auto edge_id : Range{ mesh.nb_edges() } )
+                {
+                    for( const auto edge_vertex : LRange{ 2 } )
+                    {
+                        const auto unique_vertex = wire_.unique_vertex(
+                            { line.component_id(), mesh.edge_vertex( { edge_id,
+                                                       edge_vertex } ) } );
+                        if( unique_vertex != NO_ID
+                            && nb_edges_per_vertex.at( unique_vertex ) == 1 )
+                        {
+                            lines_with_end.insert( line.id() );
+                        }
+                    }
+                }
+            }
+            std::vector< std::vector< geode::uuid > > result;
+            for( auto& chain : LinesChains{ wire_ }.chains() )
+            {
+                bool has_edge{ false };
+                bool has_end{ false };
+                for( const auto& line_id : chain )
+                {
+                    has_edge |= wire_.line( line_id ).mesh().nb_edges() != 0;
+                    has_end |= lines_with_end.contains( line_id );
+                }
+                if( has_edge && !has_end )
+                {
+                    result.push_back( std::move( chain ) );
+                }
+            }
+            return result;
+        }
+
         bool wire_meshed_components_are_linked_to_unique_vertices(
             const WireTopologyInspector& topology_inspector ) const
         {
@@ -358,6 +445,11 @@ namespace geode
     bool WireTopologyInspector::wire_is_connected() const
     {
         return impl_->wire_is_connected();
+    }
+
+    bool WireTopologyInspector::wire_is_open() const
+    {
+        return impl_->wire_is_open();
     }
 
     WireTopologyInspectionResult

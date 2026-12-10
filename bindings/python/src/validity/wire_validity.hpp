@@ -39,6 +39,7 @@ namespace geode
             "Inspect the Wire (meshes and topology, as WireInspector does) "
             "and return an ObjectValidity with the report of every "
             "inspection that found issues. A Wire is a single connected "
-            "chain of Lines: branching and disconnected chains are reported" );
+            "open chain of Lines: branching, disconnected chains and closed "
+            "chains are reported" );
     }
 } // namespace geode

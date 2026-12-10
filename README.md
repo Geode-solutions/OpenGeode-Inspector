@@ -92,8 +92,8 @@ The available checks for each mesh type are:
   - Checks on each component mesh: all the previous mesh checks depending on the component mesh type
   - Checks on the validity of the unique vertices (linking to vertices, colocation of unique vertices points, un-colocation of points with same unique vertices)
   - Intersection of the component mesh surfaces between each other
-- Wire (a single connected chain of Lines between Corners, without branching):
-  - Validity of the topology, including the linearity (no Corner incident to more than two Lines, no unique vertex shared by more than two Line edges, a single connected chain of Lines)
+- Wire (a single open connected chain of Lines between Corners, without branching):
+  - Validity of the topology, including the linearity (no Corner incident to more than two Lines, no unique vertex shared by more than two Line edges, a single connected chain of Lines, which must be open: a closed loop is invalid)
   - Checks on each Line mesh: colocation, degeneration of edges and branching vertices
   - A branching vertex is counted by each inspection that sees it (Corner incidence, Line edges sharing a unique vertex, Line mesh branching), so one branching gives several issues
   - Checks on the validity of the unique vertices (linking to vertices, colocation of unique vertices points, un-colocation of points with same unique vertices)

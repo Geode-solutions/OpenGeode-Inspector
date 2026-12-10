@@ -57,11 +57,10 @@ namespace
     void check_valid_wire()
     {
         for( const auto& wire : { wire_fixtures::closed_loop_wire_one_vertex(),
-                 wire_fixtures::closed_loop_wire_two_vertices() } )
+                 wire_fixtures::closed_loop_wire_two_vertices(),
+                 wire_fixtures::closed_loop_wire_two_lines() } )
         {
-            geode::OpenGeodeInspectorValidityException::test(
-                geode::is_wire_valid( wire ).nb_issues() == 0,
-                "A closed loop Wire should be valid." );
+            check_invalid( "closed loop", wire, "a Wire must be open" );
         }
         // No unique vertex: no issue reported, as for Section
         geode::OpenGeodeInspectorValidityException::test(

@@ -55,6 +55,9 @@ namespace geode
         InspectionIssues< uuid > disconnected_chains{
             "Lines disconnected from the first chain of Lines"
         };
+        InspectionIssues< uuid > closed_chains{
+            "Closed chains of Lines (a Wire must be open)"
+        };
 
         [[nodiscard]] index_t nb_issues() const;
 
@@ -80,7 +83,8 @@ namespace geode
         /*!
          * Checks if the wire is topologically valid through the unique
          * vertices, that no Corner is incident to more than two Lines, and
-         * that the Lines form a single connected chain.
+         * that the Lines form a single connected chain which is open (a Wire
+         * must be open, a closed loop of Lines is not valid).
          */
         [[nodiscard]] bool wire_topology_is_valid() const;
 
@@ -93,6 +97,14 @@ namespace geode
          * (Lines are connected through shared unique vertices).
          */
         [[nodiscard]] bool wire_is_connected() const;
+
+        /*!
+         * Checks that the Wire is open: every chain of Lines has at least one
+         * end, i.e. a unique vertex shared by exactly one Line edge over all
+         * the active Lines. A chain without such a vertex is closed. A Wire
+         * without Lines is open.
+         */
+        [[nodiscard]] bool wire_is_open() const;
 
         [[nodiscard]] WireTopologyInspectionResult
             inspect_wire_topology() const;

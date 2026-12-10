@@ -62,6 +62,27 @@ def disconnected_wire():
     return wire
 
 
+def closed_wire():
+    # One closed Line of three edges, ends on the unique vertex of one Corner
+    wire = geode.Wire()
+    builder = geode.WireBuilder(wire)
+    builder.create_unique_vertices(3)
+    line = wire.line(builder.add_line())
+    line_builder = builder.line_mesh_builder(line)
+    for vertex, unique_vertex in enumerate([0, 1, 2, 0]):
+        line_builder.create_point(geode.Point1D([float(vertex)]))
+        builder.set_unique_vertex(
+            geode.ComponentMeshVertex(line.component_id(), vertex), unique_vertex
+        )
+        if vertex != 0:
+            line_builder.create_edge_with_vertices(vertex - 1, vertex)
+    corner = wire.corner(builder.add_corner())
+    builder.corner_mesh_builder(corner).create_point(geode.Point1D([0.0]))
+    builder.set_unique_vertex(geode.ComponentMeshVertex(corner.component_id(), 0), 0)
+    builder.add_corner_line_boundary_relationship(corner, line)
+    return wire
+
+
 def check_wire():
     result = validity.is_wire_valid(valid_wire())
     if result.nb_issues() != 0:
@@ -69,6 +90,9 @@ def check_wire():
     result = validity.is_wire_valid(disconnected_wire())
     if result.nb_issues() == 0:
         raise ValueError("[Test] A disconnected Wire should be invalid.")
+    result = validity.is_wire_valid(closed_wire())
+    if result.nb_issues() == 0:
+        raise ValueError("[Test] A closed Wire should be invalid.")
 
 
 if __name__ == "__main__":

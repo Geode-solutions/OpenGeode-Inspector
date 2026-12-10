@@ -230,6 +230,7 @@ MEMBERS = {
         "unique_vertices_linked_to_inexistant_cmv",
         "unique_vertices_nonbijectively_linked_to_cmv",
         "disconnected_chains",
+        "closed_chains",
     ],
     "BRepInspectionResult": ["meshes", "topology"],
     "SectionInspectionResult": ["meshes", "topology"],

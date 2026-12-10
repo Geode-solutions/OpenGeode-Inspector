@@ -97,6 +97,22 @@ def disconnected_wire():
     return wire
 
 
+def closed_wire():
+    # Two Lines A to B and B to A
+    wire = geode.Wire()
+    builder = geode.WireBuilder(wire)
+    builder.create_unique_vertices(2)
+    corner_a = add_corner(wire, builder, 0, 0.0)
+    corner_b = add_corner(wire, builder, 1, 1.0)
+    forward = add_line(wire, builder, [0, 1], [0.0, 1.0])
+    builder.add_corner_line_boundary_relationship(corner_a, forward)
+    builder.add_corner_line_boundary_relationship(corner_b, forward)
+    backward = add_line(wire, builder, [1, 0], [1.0, 0.0])
+    builder.add_corner_line_boundary_relationship(corner_b, backward)
+    builder.add_corner_line_boundary_relationship(corner_a, backward)
+    return wire
+
+
 def degenerated_edge_wire():
     wire = geode.Wire()
     builder = geode.WireBuilder(wire)
@@ -172,6 +188,23 @@ def check_disconnected_wire():
     check(not topology_inspector.wire_topology_is_valid(), "not valid")
 
 
+def check_closed_wire():
+    wire = closed_wire()
+    topology_inspector = inspector.WireTopologyInspector(wire)
+    result = topology_inspector.inspect_wire_topology()
+    check(result.closed_chains.nb_issues() == 1, "one closed chain")
+    check(
+        "a Wire must be open" in result.closed_chains.string(),
+        "the message says a Wire must be open",
+    )
+    check(not topology_inspector.wire_is_open(), "a closed Wire is not open")
+    check(not topology_inspector.wire_topology_is_valid(), "not valid")
+    check(
+        inspector.WireTopologyInspector(valid_wire()).wire_is_open(),
+        "the valid Wire is open",
+    )
+
+
 def check_meshes():
     result = inspector.WireMeshesInspector(degenerated_edge_wire()).inspect_wire_meshes()
     check(
@@ -242,6 +275,7 @@ if __name__ == "__main__":
     check_valid_wire()
     check_branching_wire()
     check_disconnected_wire()
+    check_closed_wire()
     check_meshes()
     check_branching_line_mesh()
     check_component_arguments()

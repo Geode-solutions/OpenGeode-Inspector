@@ -94,6 +94,7 @@ namespace
         add_invalidity(
             inspection.unique_vertices_nonbijectively_linked_to_cmv, validity );
         add_invalidity( inspection.disconnected_chains, validity );
+        add_invalidity( inspection.closed_chains, validity );
     }
 } // namespace
 

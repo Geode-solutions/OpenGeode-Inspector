@@ -61,7 +61,7 @@ namespace
         const auto result = inspector.inspect_wire_topology();
         geode::OpenGeodeInspectorInspectionException::test(
             result.nb_issues() == 0 && inspector.wire_topology_is_valid()
-                && inspector.wire_is_connected(),
+                && inspector.wire_is_connected() && inspector.wire_is_open(),
             "[valid topology] Wrong issues: ", result.string() );
     }
 
@@ -300,10 +300,34 @@ namespace
         geode::WireBuilder builder{ wire };
         wire_fixtures::add_single_line_chain( wire, builder );
         check_valid_topology_of( "single line", wire );
-        check_valid_topology_of( "closed loop, one vertex",
+        const geode::WireTopologyInspector inspector{ wire };
+        geode::OpenGeodeInspectorInspectionException::test(
+            inspector.wire_is_open(), "[single line] The Wire is open." );
+    }
+
+    void check_closed_wire( std::string_view label, const geode::Wire& wire )
+    {
+        const geode::WireTopologyInspector inspector{ wire };
+        const auto result = inspector.inspect_wire_topology();
+        const auto& issues = result.closed_chains;
+        geode::OpenGeodeInspectorInspectionException::test(
+            issues.nb_issues() == 1 && result.nb_issues() == 1
+                && has_message( issues, "a Wire must be open" )
+                && has_message( issues, issues.issues()[0].string() )
+                && !inspector.wire_is_open()
+                && !inspector.wire_topology_is_valid(),
+            "[", label,
+            "] The closed chain should be reported: ", result.string() );
+    }
+
+    void check_closed_loops()
+    {
+        check_closed_wire( "closed loop, one vertex",
             wire_fixtures::closed_loop_wire_one_vertex() );
-        check_valid_topology_of( "closed loop, two vertices",
+        check_closed_wire( "closed loop, two vertices",
             wire_fixtures::closed_loop_wire_two_vertices() );
+        check_closed_wire( "closed loop, two Lines",
+            wire_fixtures::closed_loop_wire_two_lines() );
     }
 
     void check_embedded_corner()
@@ -343,8 +367,8 @@ namespace
         // As for Section: no unique vertex is not a valid topology, whereas
         // the inspection finds no issue
         geode::OpenGeodeInspectorInspectionException::test(
-            !inspector.wire_topology_is_valid()
-                && inspector.wire_is_connected(),
+            !inspector.wire_topology_is_valid() && inspector.wire_is_connected()
+                && inspector.wire_is_open(),
             "[empty wire] Wrong validity of an empty Wire." );
     }
 } // namespace
@@ -364,6 +388,7 @@ int main()
         check_corner_incident_to_three_lines();
         check_unlinked_interior_vertex();
         check_single_line_and_loops();
+        check_closed_loops();
         check_embedded_corner();
         check_empty_wire();
 
