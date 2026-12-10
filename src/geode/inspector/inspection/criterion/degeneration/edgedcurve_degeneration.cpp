@@ -110,6 +110,8 @@ namespace geode
     }
 
     template class opengeode_inspector_inspection_api
+        EdgedCurveDegeneration< 1 >;
+    template class opengeode_inspector_inspection_api
         EdgedCurveDegeneration< 2 >;
     template class opengeode_inspector_inspection_api
         EdgedCurveDegeneration< 3 >;

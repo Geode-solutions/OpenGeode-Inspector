@@ -38,10 +38,11 @@ namespace geode
 {
     FORWARD_DECLARATION_DIMENSION_CLASS( Corner );
     FORWARD_DECLARATION_DIMENSION_CLASS( Line );
-    ALIAS_2D_AND_3D( Corner );
-    ALIAS_2D_AND_3D( Line );
+    ALIAS_1D_AND_2D_AND_3D( Corner );
+    ALIAS_1D_AND_2D_AND_3D( Line );
     class BRep;
     class Section;
+    class Wire;
     struct uuid;
     struct ComponentMeshVertex;
     struct ComponentID;
@@ -66,6 +67,10 @@ namespace geode
                 const Section& section, index_t unique_vertex_index );
 
         [[nodiscard]] std::optional< std::string >
+            line_end_not_a_corner_message(
+                const Wire& wire, index_t unique_vertex_index );
+
+        [[nodiscard]] std::optional< std::string >
             wrong_nb_boundary_corner_line_cmvs_message( const BRep& brep,
                 index_t unique_vertex_index,
                 const Corner3D& corner,
@@ -77,6 +82,13 @@ namespace geode
                 index_t unique_vertex_index,
                 const Corner2D& corner,
                 const Line2D& line,
+                index_t nb_line_cmvs );
+
+        [[nodiscard]] std::optional< std::string >
+            wrong_nb_boundary_corner_line_cmvs_message( const Wire& wire,
+                index_t unique_vertex_index,
+                const Corner1D& corner,
+                const Line1D& line,
                 index_t nb_line_cmvs );
 
         template < typename Model >

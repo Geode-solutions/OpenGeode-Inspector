@@ -74,6 +74,7 @@ namespace geode
         return impl_->isolated_vertices();
     }
 
+    template class opengeode_inspector_inspection_api EdgedCurveIsolation< 1 >;
     template class opengeode_inspector_inspection_api EdgedCurveIsolation< 2 >;
     template class opengeode_inspector_inspection_api EdgedCurveIsolation< 3 >;
 } // namespace geode

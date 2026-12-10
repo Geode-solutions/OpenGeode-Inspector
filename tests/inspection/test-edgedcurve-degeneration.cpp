@@ -30,6 +30,35 @@
 
 #include <geode/inspector/inspection/criterion/degeneration/edgedcurve_degeneration.hpp>
 
+void check_degeneration1D()
+{
+    auto curve = geode::EdgedCurve1D::create();
+    auto builder = geode::EdgedCurveBuilder1D::create( *curve );
+    builder->create_vertices( 3 );
+    builder->set_point( 0, geode::Point1D{ { 0. } } );
+    builder->set_point( 1, geode::Point1D{ { 2. } } );
+    builder->set_point( 2, geode::Point1D{ { 4. } } );
+    builder->create_edge( 0, 1 );
+    builder->create_edge( 1, 2 );
+
+    const geode::EdgedCurveDegeneration1D degeneration_inspector{ *curve };
+    geode::OpenGeodeInspectorInspectionException::test(
+        !degeneration_inspector.is_mesh_degenerated()
+            && degeneration_inspector.degenerated_edges().nb_issues() == 0,
+        "1D EdgedCurve is shown degenerated whereas it is not." );
+
+    builder->set_point(
+        2, geode::Point1D{ { 2. + geode::GLOBAL_EPSILON / 2 } } );
+    const geode::EdgedCurveDegeneration1D degenerated_inspector{ *curve };
+    geode::OpenGeodeInspectorInspectionException::test(
+        degenerated_inspector.is_mesh_degenerated(),
+        "1D EdgedCurve is not shown degenerated whereas it is." );
+    const auto issues = degenerated_inspector.degenerated_edges();
+    geode::OpenGeodeInspectorInspectionException::test(
+        issues.nb_issues() == 1 && issues.issues()[0] == 1,
+        "1D EdgedCurve has wrong degenerated edges." );
+}
+
 void check_non_degeneration2D()
 {
     auto curve = geode::EdgedCurve2D::create();
@@ -131,6 +160,7 @@ int main()
     try
     {
         geode::OpenGeodeInspectorInspectionLibrary::initialize();
+        check_degeneration1D();
         check_non_degeneration2D();
         check_degeneration_by_colocalisation2D();
         check_non_degeneration3D();

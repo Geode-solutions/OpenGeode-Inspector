@@ -39,20 +39,32 @@
 
 namespace
 {
+    // NNSearch only exists in 2D and 3D: the points of a 1D mesh are searched
+    // in 2D, with a null second coordinate, which leaves distances unchanged.
+    template < geode::index_t dimension >
+    constexpr geode::index_t search_dimension = dimension == 1 ? 2 : dimension;
+
     template < geode::index_t dimension, typename Mesh >
-    geode::NNSearch< dimension > mesh_points_search( const Mesh& mesh )
+    geode::NNSearch< search_dimension< dimension > > mesh_points_search(
+        const Mesh& mesh )
     {
-        std::vector< geode::Point< dimension > > mesh_points(
+        constexpr auto search_dim = search_dimension< dimension >;
+        std::vector< geode::Point< search_dim > > mesh_points(
             mesh.nb_vertices() );
         for( const auto point_index : geode::Range{ mesh.nb_vertices() } )
         {
-            mesh_points[point_index] = mesh.point( point_index );
+            const auto& point = mesh.point( point_index );
+            for( const auto coord : geode::LRange{ dimension } )
+            {
+                mesh_points[point_index].set_value(
+                    coord, point.value( coord ) );
+            }
         }
-        return geode::NNSearch< dimension >{ std::move( mesh_points ) };
+        return geode::NNSearch< search_dim >{ std::move( mesh_points ) };
     }
 
     template < geode::index_t dimension, typename Mesh >
-    typename geode::NNSearch< dimension >::ColocatedInfo
+    typename geode::NNSearch< search_dimension< dimension > >::ColocatedInfo
         mesh_points_colocated_info(
             const Mesh& mesh, double colocation_distance )
     {
@@ -101,6 +113,13 @@ namespace
             groups_of_colocated_points{ "groups of colocated points" };
         for( const auto& colocated_points_group : colocated_points_indices )
         {
+            const auto& unique_point =
+                mesh_colocation_info.unique_points[mesh_colocation_info
+                        .colocated_mapping[colocated_points_group[0]]];
+            const auto position =
+                dimension == 1
+                    ? mesh.point( colocated_points_group[0] ).string()
+                    : unique_point.string();
             std::string point_group_string;
             for( const auto point_index : colocated_points_group )
             {
@@ -108,12 +127,7 @@ namespace
             }
             groups_of_colocated_points.add_issue( colocated_points_group,
                 absl::StrCat( "vertices", point_group_string,
-                    " are colocated at the position [",
-                    mesh_colocation_info
-                        .unique_points[mesh_colocation_info
-                                .colocated_mapping[colocated_points_group[0]]]
-                        .string(),
-                    "]" ) );
+                    " are colocated at the position [", position, "]" ) );
         }
         return groups_of_colocated_points;
     }
@@ -169,9 +183,13 @@ namespace geode
         }
 
         template class opengeode_inspector_inspection_api
+            ColocationImpl< 1, PointSet1D >;
+        template class opengeode_inspector_inspection_api
             ColocationImpl< 2, PointSet2D >;
         template class opengeode_inspector_inspection_api
             ColocationImpl< 3, PointSet3D >;
+        template class opengeode_inspector_inspection_api
+            ColocationImpl< 1, EdgedCurve1D >;
         template class opengeode_inspector_inspection_api
             ColocationImpl< 2, EdgedCurve2D >;
         template class opengeode_inspector_inspection_api

@@ -34,6 +34,8 @@
 #include "criterion/adjacency/solid_adjacency.hpp"
 #include "criterion/adjacency/surface_adjacency.hpp"
 
+#include "criterion/branching/edgedcurve_branching.hpp"
+#include "criterion/branching/wire_meshes_branching.hpp"
 #include "criterion/colocation/component_meshes_colocation.hpp"
 #include "criterion/colocation/edgedcurve_colocation.hpp"
 #include "criterion/colocation/pointset_colocation.hpp"
@@ -46,6 +48,7 @@
 #include "criterion/degeneration/section_meshes_degeneration.hpp"
 #include "criterion/degeneration/solid_degeneration.hpp"
 #include "criterion/degeneration/surface_degeneration.hpp"
+#include "criterion/degeneration/wire_meshes_degeneration.hpp"
 
 #include "criterion/intersections/model_intersections.hpp"
 #include "criterion/intersections/surface_curve_intersections.hpp"
@@ -70,9 +73,11 @@
 
 #include "criterion/brep_meshes_inspector.hpp"
 #include "criterion/section_meshes_inspector.hpp"
+#include "criterion/wire_meshes_inspector.hpp"
 
 #include "topology/brep_topology.hpp"
 #include "topology/section_topology.hpp"
+#include "topology/wire_topology.hpp"
 
 #include "brep_inspector.hpp"
 #include "edgedcurve_inspector.hpp"
@@ -81,6 +86,7 @@
 #include "section_inspector.hpp"
 #include "solid_inspector.hpp"
 #include "surface_inspector.hpp"
+#include "wire_inspector.hpp"
 
 PYBIND11_MODULE( opengeode_inspector_py_inspection, module )
 {
@@ -107,6 +113,8 @@ PYBIND11_MODULE( opengeode_inspector_py_inspection, module )
     geode::define_solid_adjacency( module );
     geode::define_section_meshes_adjacency( module );
     geode::define_brep_meshes_adjacency( module );
+    geode::define_edged_curve_branching( module );
+    geode::define_wire_meshes_branching( module );
     geode::define_edged_curve_colocation( module );
     geode::define_point_set_colocation( module );
     geode::define_surface_colocation( module );
@@ -118,6 +126,7 @@ PYBIND11_MODULE( opengeode_inspector_py_inspection, module )
     geode::define_surface_degeneration( module );
     geode::define_brep_meshes_degeneration( module );
     geode::define_section_meshes_degeneration( module );
+    geode::define_wire_meshes_degeneration( module );
     geode::define_surface_intersections( module );
     geode::define_surface_curve_intersections( module );
     geode::define_model_intersections( module );
@@ -137,10 +146,13 @@ PYBIND11_MODULE( opengeode_inspector_py_inspection, module )
     geode::define_section_meshes_negative_elements( module );
     geode::define_brep_topology_inspector( module );
     geode::define_section_topology_inspector( module );
+    geode::define_wire_topology_inspector( module );
     geode::define_brep_meshes_inspector( module );
     geode::define_section_meshes_inspector( module );
+    geode::define_wire_meshes_inspector( module );
     geode::define_brep_inspector( module );
     geode::define_section_inspector( module );
+    geode::define_wire_inspector( module );
     geode::define_point_set_inspector( module );
     geode::define_edged_curve_inspector( module );
     geode::define_surface_inspector( module );

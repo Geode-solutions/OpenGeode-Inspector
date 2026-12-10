@@ -44,6 +44,7 @@
 #include <geode/model/mixin/core/surface.hpp>
 #include <geode/model/representation/core/brep.hpp>
 #include <geode/model/representation/core/section.hpp>
+#include <geode/model/representation/core/wire.hpp>
 
 #include <geode/inspector/inspection/criterion/colocation/pointset_colocation.hpp>
 
@@ -73,18 +74,24 @@ namespace
             return active_component_point< Model::dim >(
                 model.line( id ), cmv.vertex );
         }
-        if( type == geode::Surface< Model::dim >::component_type_static() )
-        {
-            return active_component_point< Model::dim >(
-                model.surface( id ), cmv.vertex );
-        }
         return active_component_point< Model::dim >(
             model.corner( id ), cmv.vertex );
+    }
+
+    std::optional< geode::Point1D > active_cmv_point(
+        const geode::Wire& model, const geode::ComponentMeshVertex& cmv )
+    {
+        return active_cmv_point_base( model, cmv );
     }
 
     std::optional< geode::Point2D > active_cmv_point(
         const geode::Section& model, const geode::ComponentMeshVertex& cmv )
     {
+        if( cmv.component_id.type == geode::Surface2D::component_type_static() )
+        {
+            return active_component_point< 2 >(
+                model.surface( cmv.component_id.id ), cmv.vertex );
+        }
         return active_cmv_point_base( model, cmv );
     }
 
@@ -95,6 +102,11 @@ namespace
         {
             return active_component_point< 3 >(
                 model.block( cmv.component_id.id ), cmv.vertex );
+        }
+        if( cmv.component_id.type == geode::Surface3D::component_type_static() )
+        {
+            return active_component_point< 3 >(
+                model.surface( cmv.component_id.id ), cmv.vertex );
         }
         return active_cmv_point_base( model, cmv );
     }
@@ -330,6 +342,8 @@ namespace geode
         return result;
     }
 
+    template class opengeode_inspector_inspection_api
+        UniqueVerticesColocation< Wire >;
     template class opengeode_inspector_inspection_api
         UniqueVerticesColocation< Section >;
     template class opengeode_inspector_inspection_api

@@ -56,5 +56,5 @@ namespace geode
     private:
         IMPLEMENTATION_MEMBER( impl_ );
     };
-    ALIAS_2D_AND_3D( EdgedCurveColocation );
+    ALIAS_1D_AND_2D_AND_3D( EdgedCurveColocation );
 } // namespace geode

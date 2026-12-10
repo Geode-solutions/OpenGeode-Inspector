@@ -99,6 +99,15 @@ add_geode_test(
 )
 
 add_geode_test(
+    SOURCE "test-edgedcurve-branching.cpp"
+    DEPENDENCIES
+        OpenGeode::basic
+        OpenGeode::geometry
+        OpenGeode::mesh
+        ${PROJECT_NAME}::inspection
+)
+
+add_geode_test(
     SOURCE "test-edgedcurve-isolation.cpp"
     DEPENDENCIES
         OpenGeode::basic
@@ -251,6 +260,25 @@ add_geode_test(
 
 add_geode_test(
     SOURCE "test-section-topology.cpp"
+    DEPENDENCIES
+        OpenGeode::basic
+        OpenGeode::geometry
+        OpenGeode::mesh
+        OpenGeode::model
+        ${PROJECT_NAME}::inspection
+)
+add_geode_test(
+    SOURCE "test-wire.cpp"
+    DEPENDENCIES
+        OpenGeode::basic
+        OpenGeode::geometry
+        OpenGeode::mesh
+        OpenGeode::model
+        ${PROJECT_NAME}::inspection
+)
+
+add_geode_test(
+    SOURCE "test-wire-topology.cpp"
     DEPENDENCIES
         OpenGeode::basic
         OpenGeode::geometry

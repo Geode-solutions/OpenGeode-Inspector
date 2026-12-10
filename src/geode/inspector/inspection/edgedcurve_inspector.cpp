@@ -32,13 +32,15 @@ namespace geode
     index_t EdgedCurveInspectionResult::nb_issues() const
     {
         return colocated_points_groups.nb_issues()
-               + degenerated_edges.nb_issues() + isolated_vertices.nb_issues();
+               + degenerated_edges.nb_issues() + isolated_vertices.nb_issues()
+               + branching_vertices.nb_issues();
     }
 
     std::string EdgedCurveInspectionResult::string() const
     {
         return absl::StrCat( colocated_points_groups.string(),
-            degenerated_edges.string(), isolated_vertices.string() );
+            degenerated_edges.string(), isolated_vertices.string(),
+            branching_vertices.string() );
     }
 
     std::string EdgedCurveInspectionResult::inspection_type() const
@@ -52,7 +54,8 @@ namespace geode
         : AddInspectors< EdgedCurve< dimension >,
               EdgedCurveColocation< dimension >,
               EdgedCurveDegeneration< dimension >,
-              EdgedCurveIsolation< dimension > >{ mesh }
+              EdgedCurveIsolation< dimension >,
+              EdgedCurveBranching< dimension > >{ mesh }
     {
     }
 
@@ -71,10 +74,14 @@ namespace geode
             },
             [&result, this] {
                 result.isolated_vertices = this->isolated_vertices();
+            },
+            [&result, this] {
+                result.branching_vertices = this->branching_vertices();
             } );
         return result;
     }
 
+    template class opengeode_inspector_inspection_api EdgedCurveInspector< 1 >;
     template class opengeode_inspector_inspection_api EdgedCurveInspector< 2 >;
     template class opengeode_inspector_inspection_api EdgedCurveInspector< 3 >;
 } // namespace geode

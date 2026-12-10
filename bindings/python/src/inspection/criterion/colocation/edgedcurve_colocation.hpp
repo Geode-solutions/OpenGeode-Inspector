@@ -57,6 +57,7 @@ namespace geode
 
     void define_edged_curve_colocation( pybind11::module& module )
     {
+        do_define_edged_curve_colocation< 1 >( module );
         do_define_edged_curve_colocation< 2 >( module );
         do_define_edged_curve_colocation< 3 >( module );
     }

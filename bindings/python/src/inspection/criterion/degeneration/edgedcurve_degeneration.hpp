@@ -59,6 +59,7 @@ namespace geode
 
     void define_edged_curve_degeneration( pybind11::module& module )
     {
+        do_define_edged_curve_degeneration< 1 >( module );
         do_define_edged_curve_degeneration< 2 >( module );
         do_define_edged_curve_degeneration< 3 >( module );
     }

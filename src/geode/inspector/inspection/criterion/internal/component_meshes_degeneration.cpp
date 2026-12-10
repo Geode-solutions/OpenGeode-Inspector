@@ -33,6 +33,7 @@
 #include <geode/model/mixin/core/surface.hpp>
 #include <geode/model/representation/core/brep.hpp>
 #include <geode/model/representation/core/section.hpp>
+#include <geode/model/representation/core/wire.hpp>
 
 #include <geode/inspector/inspection/criterion/degeneration/edgedcurve_degeneration.hpp>
 #include <geode/inspector/inspection/criterion/degeneration/surface_degeneration.hpp>
@@ -42,30 +43,15 @@ namespace geode
     namespace internal
     {
         template < typename Model >
-        ComponentMeshesDegeneration< Model >::ComponentMeshesDegeneration(
-            const Model& model )
-            : model_( model )
-        {
-        }
-        template < typename Model >
-        ComponentMeshesDegeneration< Model >::~ComponentMeshesDegeneration()
-        {
-            for( const auto& surface_id : enabled_edges_surfaces_ )
-            {
-                model_.surface( surface_id ).mesh().disable_edges();
-            }
-        }
-
-        template < typename Model >
-        void ComponentMeshesDegeneration< Model >::add_small_edges(
+        void add_lines_small_edges( const Model& model,
             InspectionIssuesMap< index_t >& components_small_edges,
-            double threshold ) const
+            double threshold )
         {
             std::vector<
                 async::task< std::pair< uuid, InspectionIssues< index_t > > > >
                 line_tasks;
-            line_tasks.reserve( model_.nb_active_lines() );
-            for( const auto& line : model_.active_lines() )
+            line_tasks.reserve( model.nb_active_lines() );
+            for( const auto& line : model.active_lines() )
             {
                 line_tasks.emplace_back( async::spawn( [&threshold, &line] {
                     const EdgedCurveDegeneration< Model::dim > inspector{
@@ -88,6 +74,29 @@ namespace geode
                 components_small_edges.add_issues_to_map(
                     line_id, std::move( issues ) );
             }
+        }
+
+        template < typename Model >
+        ComponentMeshesDegeneration< Model >::ComponentMeshesDegeneration(
+            const Model& model )
+            : model_( model )
+        {
+        }
+        template < typename Model >
+        ComponentMeshesDegeneration< Model >::~ComponentMeshesDegeneration()
+        {
+            for( const auto& surface_id : enabled_edges_surfaces_ )
+            {
+                model_.surface( surface_id ).mesh().disable_edges();
+            }
+        }
+
+        template < typename Model >
+        void ComponentMeshesDegeneration< Model >::add_small_edges(
+            InspectionIssuesMap< index_t >& components_small_edges,
+            double threshold ) const
+        {
+            add_lines_small_edges( model_, components_small_edges, threshold );
             std::vector< async::task<
                 std::tuple< uuid, InspectionIssues< index_t >, bool > > >
                 surface_tasks;
@@ -187,6 +196,15 @@ namespace geode
             return model_;
         }
 
+        template void opengeode_inspector_inspection_api
+            add_lines_small_edges< Wire >(
+                const Wire&, InspectionIssuesMap< index_t >&, double );
+        template void opengeode_inspector_inspection_api
+            add_lines_small_edges< Section >(
+                const Section&, InspectionIssuesMap< index_t >&, double );
+        template void opengeode_inspector_inspection_api
+            add_lines_small_edges< BRep >(
+                const BRep&, InspectionIssuesMap< index_t >&, double );
         template class opengeode_inspector_inspection_api
             ComponentMeshesDegeneration< Section >;
         template class opengeode_inspector_inspection_api

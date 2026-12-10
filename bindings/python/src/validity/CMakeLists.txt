@@ -28,6 +28,7 @@ add_geode_python_binding(
         "section_validity.hpp"
         "solid_validity.hpp"
         "surface_validity.hpp"
+        "wire_validity.hpp"
         "validity.cpp"
     DEPENDENCIES
         ${PROJECT_NAME}::validity

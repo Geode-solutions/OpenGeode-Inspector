@@ -23,6 +23,8 @@
 
 #include <geode/inspector/inspection/topology/section_topology.hpp>
 
+#include <functional>
+
 #include <async++.h>
 
 #include <geode/basic/logger.hpp>
@@ -36,6 +38,8 @@
 #include <geode/model/mixin/core/line.hpp>
 #include <geode/model/mixin/core/surface.hpp>
 #include <geode/model/representation/core/section.hpp>
+
+#include <geode/inspector/inspection/topology/internal/unique_vertices_links.hpp>
 
 namespace geode
 {
@@ -66,104 +70,23 @@ namespace geode
     public:
         Impl( const Section& section ) : section_( section ) {}
 
-        // Unique vertex linked to the component mesh vertex, std::nullopt if
-        // the component is not registered in the unique vertices
-        std::optional< index_t > linked_unique_vertex_of(
-            const ComponentMeshVertex& cmv ) const
-        {
-            try
-            {
-                return section_.unique_vertex( cmv );
-            }
-            catch( const std::exception& )
-            {
-                return std::nullopt;
-            }
-        }
-
         bool
             section_unique_vertices_are_bijectively_linked_to_an_existing_component_vertex()
                 const
         {
-            for( const auto uv_id : Range{ section_.nb_unique_vertices() } )
-            {
-                const auto& unique_vertex_cmvs =
-                    section_.component_mesh_vertices( uv_id );
-                if( unique_vertex_cmvs.empty() )
-                {
-                    return false;
-                }
-                for( const auto& cmv : unique_vertex_cmvs )
-                {
-                    if( !cmv_exists_in_section( cmv ) )
-                    {
-                        return false;
-                    }
-                    if( section_.component( cmv.component_id.id ).is_active()
-                        && linked_unique_vertex_of( cmv ) != uv_id )
-                    {
-                        return false;
-                    }
-                }
-            }
-            return true;
+            return internal::
+                unique_vertices_are_bijectively_linked_to_an_existing_component_vertex(
+                    section_, nb_vertices_getter() );
         }
 
         void add_unique_vertices_with_wrong_cmv_link(
             SectionTopologyInspectionResult& section_issues ) const
         {
-            auto& not_linked_result =
-                section_issues.unique_vertices_not_linked_to_any_component;
-            auto& linked_to_inexistant_result =
-                section_issues.unique_vertices_linked_to_inexistant_cmv;
-            auto& linked_to_nonbijective_result =
-                section_issues.unique_vertices_nonbijectively_linked_to_cmv;
-            for( const auto uv_id : Range{ section_.nb_unique_vertices() } )
-            {
-                const auto& unique_vertex_cmvs =
-                    section_.component_mesh_vertices( uv_id );
-                if( unique_vertex_cmvs.empty() )
-                {
-                    not_linked_result.add_issue(
-                        uv_id, absl::StrCat( "unique vertex ", uv_id,
-                                   " is not linked to any mesh vertex." ) );
-                    continue;
-                }
-                for( const auto& cmv : unique_vertex_cmvs )
-                {
-                    if( !cmv_exists_in_section( cmv ) )
-                    {
-                        linked_to_inexistant_result.add_issue(
-                            uv_id, absl::StrCat( "unique vertex ", uv_id,
-                                       " is linked to inexistant mesh vertex [",
-                                       cmv.string(), "]." ) );
-                        continue;
-                    }
-                    if( !section_.component( cmv.component_id.id ).is_active() )
-                    {
-                        continue;
-                    }
-                    const auto linked_unique_vertex =
-                        linked_unique_vertex_of( cmv );
-                    if( !linked_unique_vertex )
-                    {
-                        linked_to_inexistant_result.add_issue(
-                            uv_id, absl::StrCat( "unique vertex ", uv_id,
-                                       " is linked to inexistant mesh vertex [",
-                                       cmv.string(), "]." ) );
-                        continue;
-                    }
-                    if( linked_unique_vertex.value() != uv_id )
-                    {
-                        linked_to_nonbijective_result.add_issue( uv_id,
-                            absl::StrCat( "unique vertex ", uv_id,
-                                " is linked to mesh vertex [", cmv.string(),
-                                "], but this mesh vertex is linked to "
-                                "unique vertex ",
-                                linked_unique_vertex.value(), "." ) );
-                    }
-                }
-            }
+            internal::add_unique_vertices_with_wrong_cmv_link( section_,
+                nb_vertices_getter(),
+                section_issues.unique_vertices_not_linked_to_any_component,
+                section_issues.unique_vertices_linked_to_inexistant_cmv,
+                section_issues.unique_vertices_nonbijectively_linked_to_cmv );
         }
 
         bool section_topology_is_valid(
@@ -261,26 +184,16 @@ namespace geode
 
         bool has_link_beyond_component_mesh() const
         {
-            for( const auto uv_id : Range{ section_.nb_unique_vertices() } )
-            {
-                for( const auto& cmv :
-                    section_.component_mesh_vertices( uv_id ) )
-                {
-                    const auto nb_vertices =
-                        component_nb_vertices( cmv.component_id );
-                    if( nb_vertices && cmv.vertex >= nb_vertices.value() )
-                    {
-                        return true;
-                    }
-                }
-            }
-            return false;
+            return internal::has_link_beyond_component_mesh(
+                section_, nb_vertices_getter() );
         }
 
-        bool cmv_exists_in_section( const ComponentMeshVertex& cmv ) const
+        std::function< std::optional< index_t >( const ComponentID& ) >
+            nb_vertices_getter() const
         {
-            const auto nb_vertices = component_nb_vertices( cmv.component_id );
-            return nb_vertices && cmv.vertex < nb_vertices.value();
+            return [this]( const ComponentID& component_id ) {
+                return component_nb_vertices( component_id );
+            };
         }
 
         bool section_meshed_components_are_linked_to_unique_vertices(

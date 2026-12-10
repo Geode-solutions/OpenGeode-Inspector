@@ -30,6 +30,7 @@ add_geode_library(
         "section_validity.cpp"
         "solid_validity.cpp"
         "surface_validity.cpp"
+        "wire_validity.cpp"
     PUBLIC_HEADERS
         "brep_validity.hpp"
         "common.hpp"
@@ -39,6 +40,7 @@ add_geode_library(
         "section_validity.hpp"
         "solid_validity.hpp"
         "surface_validity.hpp"
+        "wire_validity.hpp"
     PUBLIC_DEPENDENCIES
         OpenGeode::basic
     PRIVATE_DEPENDENCIES

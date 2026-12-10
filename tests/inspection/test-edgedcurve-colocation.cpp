@@ -30,6 +30,36 @@
 
 #include <geode/inspector/inspection/criterion/colocation/edgedcurve_colocation.hpp>
 
+void check_colocation1D()
+{
+    auto curve = geode::EdgedCurve1D::create();
+    auto builder = geode::EdgedCurveBuilder1D::create( *curve );
+    builder->create_vertices( 4 );
+    builder->set_point( 0, geode::Point1D{ { 0. } } );
+    builder->set_point( 1, geode::Point1D{ { 1. } } );
+    builder->set_point( 2, geode::Point1D{ { 1. } } );
+    builder->set_point( 3, geode::Point1D{ { 3. } } );
+
+    const geode::EdgedCurveColocation1D colocation_inspector{ *curve };
+    geode::OpenGeodeInspectorInspectionException::test(
+        colocation_inspector.mesh_has_colocated_points(),
+        "1D EdgedCurve doesn't have colocated points whereas it should." );
+    const auto issues = colocation_inspector.colocated_points_groups();
+    geode::OpenGeodeInspectorInspectionException::test( issues.nb_issues() == 1,
+        "1D EdgedCurve has wrong number of colocated points groups." );
+    geode::OpenGeodeInspectorInspectionException::test(
+        issues.issues()[0] == std::vector< geode::index_t >{ 1, 2 },
+        "1D EdgedCurve has wrong colocated points group." );
+
+    builder->set_point( 2, geode::Point1D{ { 2. } } );
+    const geode::EdgedCurveColocation1D no_colocation_inspector{ *curve };
+    geode::OpenGeodeInspectorInspectionException::test(
+        !no_colocation_inspector.mesh_has_colocated_points()
+            && no_colocation_inspector.colocated_points_groups().nb_issues()
+                   == 0,
+        "1D EdgedCurve has colocated points when it should have none." );
+}
+
 void check_non_colocation2D()
 {
     auto curve = geode::EdgedCurve2D::create();
@@ -169,6 +199,7 @@ int main()
     try
     {
         geode::OpenGeodeInspectorInspectionLibrary::initialize();
+        check_colocation1D();
         check_non_colocation2D();
         check_colocation2D();
         check_non_colocation3D();

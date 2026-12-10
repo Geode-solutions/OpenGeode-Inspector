@@ -32,6 +32,7 @@
 
 namespace geode
 {
+    class Wire;
     class Section;
     class BRep;
 } // namespace geode
@@ -72,6 +73,7 @@ namespace geode
         IMPLEMENTATION_MEMBER( impl_ );
     };
 
+    using WireComponentMeshesColocation = ComponentMeshesColocation< Wire >;
     using SectionComponentMeshesColocation =
         ComponentMeshesColocation< Section >;
     using BRepComponentMeshesColocation = ComponentMeshesColocation< BRep >;

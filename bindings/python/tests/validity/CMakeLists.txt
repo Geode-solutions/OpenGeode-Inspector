@@ -43,6 +43,12 @@
  )
 
  add_geode_python_test(
+     SOURCE "test-py-wire-validity.py"
+     DEPENDENCIES 
+         ${PROJECT_NAME}::py_validity
+ )
+
+ add_geode_python_test(
      SOURCE "test-py-solid-validity.py"
      DEPENDENCIES 
          ${PROJECT_NAME}::py_validity

@@ -24,6 +24,7 @@
 
 #include <geode/model/representation/core/brep.hpp>
 #include <geode/model/representation/core/section.hpp>
+#include <geode/model/representation/core/wire.hpp>
 
 #include <geode/inspector/inspection/criterion/colocation/unique_vertices_colocation.hpp>
 
@@ -88,6 +89,7 @@ namespace geode
             "InspectionIssuesIndex: the unique vertices linked to mesh "
             "vertices at different positions" );
 
+        do_define_unique_vertices_colocation< Wire >( module, "Wire" );
         do_define_unique_vertices_colocation< Section >( module, "Section" );
         do_define_unique_vertices_colocation< BRep >( module, "BRep" );
     }
