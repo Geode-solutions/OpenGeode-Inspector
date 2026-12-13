@@ -867,40 +867,63 @@ namespace geode
         using IntersectionResult =
             std::pair< ComponentMeshElement, ComponentMeshElement >;
         using IntersectionsResult = std::vector< IntersectionResult >;
-        template < typename Action >
-        [[nodiscard]] std::vector<
-            std::pair< ComponentMeshElement, ComponentMeshElement > >
-            intersecting_polygons() const
+        // Not one task per job: a thread waiting in the AABB queries of a job
+        // runs other queued tasks on its own stack, and thousands of queued
+        // jobs overflow it (1 MB on Windows). parallel_for bounds this nesting
+        // to a few ranges per thread. Results are kept in the job order.
+        template < typename Job >
+        [[nodiscard]] static IntersectionsResult parallel_results(
+            index_t nb_jobs, const Job& job )
         {
-            IntersectionsResult component_intersections;
-            using Task = async::task< IntersectionsResult >;
-            std::vector< Task > tasks;
-            for( const auto tree_id : Indices{ surfaces_model_tree_.uuids_ } )
+            std::vector< IntersectionsResult > results( nb_jobs );
+            async::parallel_for( async::irange( index_t{ 0 }, nb_jobs ),
+                [&results, &job]( index_t job_id ) {
+                    results[job_id] = job( job_id );
+                } );
+            IntersectionsResult intersections;
+            for( auto& result : results )
             {
-                tasks.emplace_back( async::spawn( [this, tree_id] {
-                    const auto& surface_uuid =
-                        surfaces_model_tree_.uuids_[tree_id];
-                    const Action surfaces_intersection_action{ model_,
-                        surface_uuid, surface_uuid,
-                        surfaces_unique_vertices_[tree_id],
-                        surfaces_unique_vertices_[tree_id] };
-                    const auto intersecting_elements =
-                        surfaces_model_tree_.mesh_trees_[tree_id]
-                            .compute_self_element_bbox_intersections(
-                                surfaces_intersection_action );
-                    IntersectionsResult result;
-                    const auto surface_id =
-                        model_.surface( surface_uuid ).component_id();
-                    for( const auto& [polygon1, polygon2] :
-                        intersecting_elements )
-                    {
-                        result.emplace_back(
-                            ComponentMeshElement{ surface_id, polygon1 },
-                            ComponentMeshElement{ surface_id, polygon2 } );
-                    }
-                    return result;
-                } ) );
+                absl::c_move( result, std::back_inserter( intersections ) );
             }
+            return intersections;
+        }
+
+        template < typename Action >
+        [[nodiscard]] IntersectionsResult surfaces_intersections(
+            const std::pair< index_t, index_t >& tree_ids ) const
+        {
+            const auto [tree_id1, tree_id2] = tree_ids;
+            const auto& surface_uuid1 = surfaces_model_tree_.uuids_[tree_id1];
+            const auto& surface_uuid2 = surfaces_model_tree_.uuids_[tree_id2];
+            const Action surfaces_intersection_action{ model_, surface_uuid1,
+                surface_uuid2, surfaces_unique_vertices_[tree_id1],
+                surfaces_unique_vertices_[tree_id2] };
+            const auto& surface_tree1 =
+                surfaces_model_tree_.mesh_trees_[tree_id1];
+            const auto intersecting_elements =
+                tree_id1 == tree_id2
+                    ? surface_tree1.compute_self_element_bbox_intersections(
+                          surfaces_intersection_action )
+                    : surface_tree1.compute_other_element_bbox_intersections(
+                          surfaces_model_tree_.mesh_trees_[tree_id2],
+                          surfaces_intersection_action );
+            IntersectionsResult result;
+            const auto component_id1 =
+                model_.surface( surface_uuid1 ).component_id();
+            const auto component_id2 =
+                model_.surface( surface_uuid2 ).component_id();
+            for( const auto& [polygon1, polygon2] : intersecting_elements )
+            {
+                result.emplace_back(
+                    ComponentMeshElement{ component_id1, polygon1 },
+                    ComponentMeshElement{ component_id2, polygon2 } );
+            }
+            return result;
+        }
+
+        template < typename Action >
+        [[nodiscard]] IntersectionsResult intersecting_polygons() const
+        {
             // Self intersections only: polygons of different surfaces are
             // never tested
             std::vector< std::pair< index_t, index_t > > surfaces_overlap;
@@ -910,129 +933,73 @@ namespace geode
                 surfaces_overlap = surfaces_model_tree_.components_tree_
                                        .compute_self_element_bbox_intersections(
                                            ComponentOverlap{} );
-                for( const auto& components : surfaces_overlap )
-                {
-                    tasks.emplace_back( async::spawn( [this, &components] {
-                        const auto surface_uuid1 =
-                            surfaces_model_tree_.uuids_[components.first];
-                        const auto surface_uuid2 =
-                            surfaces_model_tree_.uuids_[components.second];
-                        const Action surfaces_intersection_action{ model_,
-                            surface_uuid1, surface_uuid2,
-                            surfaces_unique_vertices_[components.first],
-                            surfaces_unique_vertices_[components.second] };
-                        const auto intersecting_elements =
-                            surfaces_model_tree_.mesh_trees_[components.first]
-                                .compute_other_element_bbox_intersections(
-                                    surfaces_model_tree_
-                                        .mesh_trees_[components.second],
-                                    surfaces_intersection_action );
-                        IntersectionsResult result;
-                        const auto component_id1 =
-                            model_.surface( surface_uuid1 ).component_id();
-                        const auto component_id2 =
-                            model_.surface( surface_uuid2 ).component_id();
-                        for( const auto& [polygon1, polygon2] :
-                            intersecting_elements )
-                        {
-                            result.emplace_back(
-                                ComponentMeshElement{ component_id1, polygon1 },
-                                ComponentMeshElement{
-                                    component_id2, polygon2 } );
-                        }
-                        return result;
-                    } ) );
-                }
             }
-            for( auto& task : async::when_all( tasks ).get() )
-            {
-                absl::c_move(
-                    task.get(), std::back_inserter( component_intersections ) );
-            }
-            return component_intersections;
+            const auto nb_surfaces =
+                static_cast< index_t >( surfaces_model_tree_.uuids_.size() );
+            return parallel_results(
+                nb_surfaces + static_cast< index_t >( surfaces_overlap.size() ),
+                [this, &surfaces_overlap, nb_surfaces]( index_t job_id ) {
+                    if( job_id < nb_surfaces )
+                    {
+                        return surfaces_intersections< Action >(
+                            { job_id, job_id } );
+                    }
+                    return surfaces_intersections< Action >(
+                        surfaces_overlap[job_id - nb_surfaces] );
+                } );
         }
 
-        [[nodiscard]] std::vector<
-            std::pair< ComponentMeshElement, ComponentMeshElement > >
-            intersecting_lines() const
+        [[nodiscard]] IntersectionsResult lines_intersections(
+            const std::pair< index_t, index_t >& tree_ids ) const
         {
-            std::vector<
-                std::pair< ComponentMeshElement, ComponentMeshElement > >
-                component_intersections;
-            using Task = async::task< IntersectionsResult >;
-            std::vector< Task > tasks;
-            for( const auto tree_id : Indices{ lines_model_tree_.uuids_ } )
+            const auto [tree_id1, tree_id2] = tree_ids;
+            const auto& line_uuid1 = lines_model_tree_.uuids_[tree_id1];
+            const auto& line_uuid2 = lines_model_tree_.uuids_[tree_id2];
+            const LineLineIntersection lines_intersection_action{ model_,
+                line_uuid1, line_uuid2 };
+            const auto& line_tree1 = lines_model_tree_.mesh_trees_[tree_id1];
+            const auto intersecting_elements =
+                tree_id1 == tree_id2
+                    ? line_tree1.compute_self_element_bbox_intersections(
+                          lines_intersection_action )
+                    : line_tree1.compute_other_element_bbox_intersections(
+                          lines_model_tree_.mesh_trees_[tree_id2],
+                          lines_intersection_action );
+            IntersectionsResult result;
+            const auto component_id1 = model_.line( line_uuid1 ).component_id();
+            const auto component_id2 = model_.line( line_uuid2 ).component_id();
+            for( const auto& [edge1, edge2] : intersecting_elements )
             {
-                tasks.emplace_back( async::spawn( [this, tree_id] {
-                    const auto& line_uuid = lines_model_tree_.uuids_[tree_id];
-                    const LineLineIntersection lines_intersection_action{
-                        model_, line_uuid, line_uuid
-                    };
-                    const auto intersecting_elements =
-                        lines_model_tree_.mesh_trees_[tree_id]
-                            .compute_self_element_bbox_intersections(
-                                lines_intersection_action );
-                    IntersectionsResult result;
-                    const auto line_id =
-                        model_.line( line_uuid ).component_id();
-                    for( const auto& [edge1, edge2] : intersecting_elements )
-                    {
-                        result.emplace_back(
-                            ComponentMeshElement{ line_id, edge1 },
-                            ComponentMeshElement{ line_id, edge2 } );
-                    }
-                    return result;
-                } ) );
+                result.emplace_back(
+                    ComponentMeshElement{ component_id1, edge1 },
+                    ComponentMeshElement{ component_id2, edge2 } );
             }
+            return result;
+        }
+
+        [[nodiscard]] IntersectionsResult intersecting_lines() const
+        {
             const auto lines_overlap =
                 lines_model_tree_.components_tree_
                     .compute_self_element_bbox_intersections(
                         ComponentOverlap{} );
-            for( const auto& components : lines_overlap )
-            {
-                tasks.emplace_back( async::spawn( [this, &components] {
-                    const auto line_uuid1 =
-                        lines_model_tree_.uuids_[components.first];
-                    const auto line_uuid2 =
-                        lines_model_tree_.uuids_[components.second];
-                    const LineLineIntersection lines_intersection_action{
-                        model_, line_uuid1, line_uuid2
-                    };
-                    const auto intersecting_elements =
-                        lines_model_tree_.mesh_trees_[components.first]
-                            .compute_other_element_bbox_intersections(
-                                lines_model_tree_
-                                    .mesh_trees_[components.second],
-                                lines_intersection_action );
-                    IntersectionsResult result;
-                    const auto component_id1 =
-                        model_.line( line_uuid1 ).component_id();
-                    const auto component_id2 =
-                        model_.line( line_uuid2 ).component_id();
-                    for( const auto& [edge1, edge2] : intersecting_elements )
+            const auto nb_lines =
+                static_cast< index_t >( lines_model_tree_.uuids_.size() );
+            return parallel_results(
+                nb_lines + static_cast< index_t >( lines_overlap.size() ),
+                [this, &lines_overlap, nb_lines]( index_t job_id ) {
+                    if( job_id < nb_lines )
                     {
-                        result.emplace_back(
-                            ComponentMeshElement{ component_id1, edge1 },
-                            ComponentMeshElement{ component_id2, edge2 } );
+                        return lines_intersections( { job_id, job_id } );
                     }
-                    return result;
-                } ) );
-            }
-            for( auto& task : async::when_all( tasks ).get() )
-            {
-                absl::c_move(
-                    task.get(), std::back_inserter( component_intersections ) );
-            }
-            return component_intersections;
+                    return lines_intersections(
+                        lines_overlap[job_id - nb_lines] );
+                } );
         }
 
-        [[nodiscard]] std::vector<
-            std::pair< ComponentMeshElement, ComponentMeshElement > >
-            intersecting_lines_surfaces( const BRep& brep ) const
+        [[nodiscard]] IntersectionsResult intersecting_lines_surfaces(
+            const BRep& brep ) const
         {
-            std::vector<
-                std::pair< ComponentMeshElement, ComponentMeshElement > >
-                component_intersections;
             std::vector< bool > embedded_lines(
                 lines_model_tree_.uuids_.size() );
             for( const auto line_tree_id : Indices{ lines_model_tree_.uuids_ } )
@@ -1048,47 +1015,41 @@ namespace geode
                         lines_model_tree_.components_tree_,
                         ComponentOverlap{} );
             absl::c_sort( overlapping_components );
-            using Task = async::task< IntersectionsResult >;
-            std::vector< Task > tasks;
-            tasks.reserve( overlapping_components.size() );
+            std::vector< std::pair< index_t, index_t > > embedded_overlaps;
+            embedded_overlaps.reserve( overlapping_components.size() );
             for( const auto& components : overlapping_components )
             {
-                const auto surface_tree_id = components.first;
-                const auto line_tree_id = components.second;
-                if( !embedded_lines[line_tree_id] )
+                if( embedded_lines[components.second] )
                 {
-                    continue;
+                    embedded_overlaps.push_back( components );
                 }
-                tasks.emplace_back(
-                    async::spawn( [this, &brep, surface_tree_id, line_tree_id] {
-                        const auto& surface = brep.surface(
-                            surfaces_model_tree_.uuids_[surface_tree_id] );
-                        const auto& line =
-                            brep.line( lines_model_tree_.uuids_[line_tree_id] );
-                        const BRepLineSurfacesIntersection action{ brep,
-                            surface.id(), line.id() };
-                        IntersectionsResult result;
-                        for( const auto& element_pair :
-                            surfaces_model_tree_.mesh_trees_[surface_tree_id]
-                                .compute_other_element_bbox_intersections(
-                                    lines_model_tree_.mesh_trees_[line_tree_id],
-                                    action ) )
-                        {
-                            result.emplace_back(
-                                ComponentMeshElement{ surface.component_id(),
-                                    element_pair.first },
-                                ComponentMeshElement{ line.component_id(),
-                                    element_pair.second } );
-                        }
-                        return result;
-                    } ) );
             }
-            for( auto& task : async::when_all( tasks ).get() )
-            {
-                absl::c_move(
-                    task.get(), std::back_inserter( component_intersections ) );
-            }
-            return component_intersections;
+            return parallel_results(
+                static_cast< index_t >( embedded_overlaps.size() ),
+                [this, &brep, &embedded_overlaps]( index_t job_id ) {
+                    const auto& [surface_tree_id, line_tree_id] =
+                        embedded_overlaps[job_id];
+                    const auto& surface = brep.surface(
+                        surfaces_model_tree_.uuids_[surface_tree_id] );
+                    const auto& line =
+                        brep.line( lines_model_tree_.uuids_[line_tree_id] );
+                    const BRepLineSurfacesIntersection action{ brep,
+                        surface.id(), line.id() };
+                    IntersectionsResult result;
+                    for( const auto& element_pair :
+                        surfaces_model_tree_.mesh_trees_[surface_tree_id]
+                            .compute_other_element_bbox_intersections(
+                                lines_model_tree_.mesh_trees_[line_tree_id],
+                                action ) )
+                    {
+                        result.emplace_back(
+                            ComponentMeshElement{
+                                surface.component_id(), element_pair.first },
+                            ComponentMeshElement{
+                                line.component_id(), element_pair.second } );
+                    }
+                    return result;
+                } );
         }
 
     private:
