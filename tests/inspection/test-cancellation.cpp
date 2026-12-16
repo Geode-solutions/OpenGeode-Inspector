@@ -38,6 +38,7 @@
 #include <geode/model/representation/io/brep_input.hpp>
 
 #include <geode/inspector/inspection/brep_inspector.hpp>
+#include <geode/inspector/inspection/criterion/colocation/unique_vertices_colocation.hpp>
 
 namespace
 {
@@ -119,6 +120,35 @@ void test_cancelled_inspection( const geode::BRep& brep )
         cancelled, "[Test] BRep inspection should have been cancelled" );
 }
 
+void test_cancelled_unique_vertices_inspection( const geode::BRep& brep )
+{
+    const auto expected_nb_issues =
+        geode::UniqueVerticesColocation< geode::BRep >{ brep }
+            .inspect_unique_vertices()
+            .nb_issues();
+    // The unique vertices point set is built on first use: a cancelled
+    // build keeps nothing and the next call builds it again
+    const geode::UniqueVerticesColocation< geode::BRep > inspector{ brep };
+    bool cancelled{ false };
+    try
+    {
+        const geode::CancellationScope scope;
+        geode::Cancellation::request();
+        [[maybe_unused]] const auto result =
+            inspector.inspect_unique_vertices();
+    }
+    catch( const geode::OperationCancelled& )
+    {
+        cancelled = true;
+    }
+    geode::OpenGeodeInspectorInspectionException::test( cancelled,
+        "[Test] Unique vertices inspection should have been cancelled" );
+    geode::OpenGeodeInspectorInspectionException::test(
+        inspector.inspect_unique_vertices().nb_issues() == expected_nb_issues,
+        "[Test] Unique vertices inspection should succeed after a "
+        "cancelled one, with the same issues" );
+}
+
 int main()
 {
     try
@@ -129,6 +159,7 @@ int main()
         const auto brep = load_model_with_empty_surface();
         test_inspection_without_request( brep );
         test_cancelled_inspection( brep );
+        test_cancelled_unique_vertices_inspection( brep );
 
         geode::Logger::info( "TEST SUCCESS" );
         return 0;
