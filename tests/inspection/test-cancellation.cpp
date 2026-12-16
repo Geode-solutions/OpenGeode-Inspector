@@ -122,10 +122,13 @@ void test_cancelled_inspection( const geode::BRep& brep )
 
 void test_cancelled_unique_vertices_inspection( const geode::BRep& brep )
 {
-    const auto expected_nb_issues =
-        geode::UniqueVerticesColocation< geode::BRep >{ brep }
-            .inspect_unique_vertices()
-            .nb_issues();
+    const auto expected = geode::UniqueVerticesColocation< geode::BRep >{ brep }
+                              .inspect_unique_vertices();
+    // The colocated groups come from the unique vertices point set: an
+    // empty point set kept after a cancelled build would lose them
+    geode::OpenGeodeInspectorInspectionException::test(
+        expected.colocated_unique_vertices_groups.nb_issues() > 0,
+        "[Test] The model should have colocated unique vertices" );
     // The unique vertices point set is built on first use: a cancelled
     // build keeps nothing and the next call builds it again
     const geode::UniqueVerticesColocation< geode::BRep > inspector{ brep };
@@ -143,8 +146,13 @@ void test_cancelled_unique_vertices_inspection( const geode::BRep& brep )
     }
     geode::OpenGeodeInspectorInspectionException::test( cancelled,
         "[Test] Unique vertices inspection should have been cancelled" );
+    const auto result = inspector.inspect_unique_vertices();
     geode::OpenGeodeInspectorInspectionException::test(
-        inspector.inspect_unique_vertices().nb_issues() == expected_nb_issues,
+        result.colocated_unique_vertices_groups.issues()
+                == expected.colocated_unique_vertices_groups.issues()
+            && result.unique_vertices_linked_to_different_points.issues()
+                   == expected.unique_vertices_linked_to_different_points
+                       .issues(),
         "[Test] Unique vertices inspection should succeed after a "
         "cancelled one, with the same issues" );
 }
