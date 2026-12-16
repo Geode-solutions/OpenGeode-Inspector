@@ -29,9 +29,9 @@
 #include <absl/container/flat_hash_map.h>
 #include <absl/strings/str_join.h>
 
+#include <geode/basic/algorithm.hpp>
 #include <geode/basic/cancellation.hpp>
 
-#include <geode/basic/algorithm.hpp>
 #include <geode/geometry/point.hpp>
 
 #include <geode/mesh/core/point_set.hpp>

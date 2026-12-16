@@ -21,12 +21,13 @@
  *
  */
 
-#include <geode/basic/cancellation.hpp>
 #include <geode/inspector/inspection/topology/brep_corners_topology.hpp>
 
 #include <geode/inspector/inspection/topology/internal/topology_helpers.hpp>
 
 #include <optional>
+
+#include <geode/basic/cancellation.hpp>
 
 #include <geode/mesh/core/point_set.hpp>
 
