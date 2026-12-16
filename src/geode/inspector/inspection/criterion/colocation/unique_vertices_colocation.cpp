@@ -223,21 +223,50 @@ namespace geode
             }
         }
 
+        // Builds the active unique vertices point set, if not done yet
+        void initialize() const
+        {
+            [[maybe_unused]] const auto& pointset = active_uv_pointset();
+        }
+
     private:
-        // Computed once, on first use. Not with absl::call_once, which never
-        // completes for the other callers if the initialization throws: here
-        // the next caller retries the initialization.
+        struct ActiveUniqueVertices
+        {
+            std::unique_ptr< PointSet< Model::dim > > pointset;
+            std::vector< index_t > uv_to_active_uv;
+            std::vector< index_t > active_uv_to_uv;
+        };
+
+        // Computed once, on first use. No lock is held while it is computed:
+        // it runs an async::parallel_for, and a thread waiting in it may run
+        // a sibling task calling this function on the same thread. Concurrent
+        // first callers may both compute it, the first result is kept. If the
+        // computation throws, nothing is kept and the next caller retries.
         const PointSet< Model::dim >& active_uv_pointset() const
         {
+            {
+                const std::lock_guard< std::mutex > lock{ mutex_ };
+                if( active_uv_pointset_ )
+                {
+                    return *active_uv_pointset_;
+                }
+            }
+            auto active_unique_vertices = compute_active_unique_vertices();
             const std::lock_guard< std::mutex > lock{ mutex_ };
             if( !active_uv_pointset_ )
             {
-                initialize();
+                // Set last, as the initialization marker
+                uv_to_active_uv_ =
+                    std::move( active_unique_vertices.uv_to_active_uv );
+                active_uv_to_uv_ =
+                    std::move( active_unique_vertices.active_uv_to_uv );
+                active_uv_pointset_ =
+                    std::move( active_unique_vertices.pointset );
             }
             return *active_uv_pointset_;
         }
 
-        void initialize() const
+        ActiveUniqueVertices compute_active_unique_vertices() const
         {
             const auto nb_unique_vertices = model_.nb_unique_vertices();
             std::vector< std::optional< Point< Model::dim > > > points(
@@ -263,10 +292,8 @@ namespace geode
                     active_uv_to_uv.push_back( unique_vertex_id );
                 }
             }
-            // Set last, as the initialization marker
-            uv_to_active_uv_ = std::move( uv_to_active_uv );
-            active_uv_to_uv_ = std::move( active_uv_to_uv );
-            active_uv_pointset_ = std::move( pointset );
+            return { std::move( pointset ), std::move( uv_to_active_uv ),
+                std::move( active_uv_to_uv ) };
         }
 
         std::vector< index_t >
@@ -341,6 +368,8 @@ namespace geode
         UniqueVerticesColocation< Model >::inspect_unique_vertices() const
     {
         UniqueVerticesInspectionResult result;
+        // Built once before the two passes, which both use it
+        impl_->initialize();
         async::parallel_invoke(
             [&result, this] {
                 Cancellation::check();
