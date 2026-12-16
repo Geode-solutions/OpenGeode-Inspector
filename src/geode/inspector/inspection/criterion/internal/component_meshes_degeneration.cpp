@@ -23,6 +23,8 @@
 
 #include <geode/inspector/inspection/criterion/internal/component_meshes_degeneration.hpp>
 
+#include <exception>
+
 #include <async++.h>
 
 #include <geode/basic/logger.hpp>
@@ -127,17 +129,34 @@ namespace geode
                     return result;
                 } ) );
             }
+            // Every successful task is recorded before rethrowing the first
+            // exception, so that the edges it enabled are disabled later
+            std::exception_ptr first_exception;
             for( auto& task :
                 async::when_all( surface_tasks.begin(), surface_tasks.end() )
                     .get() )
             {
-                auto [surface_id, issues, edges_enabled] = task.get();
-                if( edges_enabled )
+                try
                 {
-                    enabled_edges_surfaces_.emplace( surface_id );
+                    auto [surface_id, issues, edges_enabled] = task.get();
+                    if( edges_enabled )
+                    {
+                        enabled_edges_surfaces_.emplace( surface_id );
+                    }
+                    components_small_edges.add_issues_to_map(
+                        surface_id, std::move( issues ) );
                 }
-                components_small_edges.add_issues_to_map(
-                    surface_id, std::move( issues ) );
+                catch( ... )
+                {
+                    if( !first_exception )
+                    {
+                        first_exception = std::current_exception();
+                    }
+                }
+            }
+            if( first_exception )
+            {
+                std::rethrow_exception( first_exception );
             }
         }
 

@@ -23,7 +23,7 @@
 
 #include <geode/inspector/inspection/criterion/colocation/unique_vertices_colocation.hpp>
 
-#include <absl/base/call_once.h>
+#include <mutex>
 
 #include <async++.h>
 
@@ -223,12 +223,16 @@ namespace geode
         }
 
     private:
-        // Computed once, on first use
+        // Computed once, on first use. Not with absl::call_once, which never
+        // completes for the other callers if the initialization throws: here
+        // the next caller retries the initialization.
         const PointSet< Model::dim >& active_uv_pointset() const
         {
-            absl::call_once( once_, [this] {
+            const std::lock_guard< std::mutex > lock{ mutex_ };
+            if( !active_uv_pointset_ )
+            {
                 initialize();
-            } );
+            }
             return *active_uv_pointset_;
         }
 
@@ -244,19 +248,23 @@ namespace geode
                         model_,
                         model_.component_mesh_vertices( unique_vertex_id ) );
                 } );
-            active_uv_pointset_ = PointSet< Model::dim >::create();
-            auto builder =
-                PointSetBuilder< Model::dim >::create( *active_uv_pointset_ );
-            uv_to_active_uv_.resize( nb_unique_vertices, NO_ID );
+            auto pointset = PointSet< Model::dim >::create();
+            auto builder = PointSetBuilder< Model::dim >::create( *pointset );
+            std::vector< index_t > uv_to_active_uv( nb_unique_vertices, NO_ID );
+            std::vector< index_t > active_uv_to_uv;
             for( const auto unique_vertex_id : Range{ nb_unique_vertices } )
             {
                 if( const auto& point = points[unique_vertex_id] )
                 {
-                    uv_to_active_uv_[unique_vertex_id] =
+                    uv_to_active_uv[unique_vertex_id] =
                         builder->create_point( point.value() );
-                    active_uv_to_uv_.push_back( unique_vertex_id );
+                    active_uv_to_uv.push_back( unique_vertex_id );
                 }
             }
+            // Set last, as the initialization marker
+            uv_to_active_uv_ = std::move( uv_to_active_uv );
+            active_uv_to_uv_ = std::move( active_uv_to_uv );
+            active_uv_pointset_ = std::move( pointset );
         }
 
         std::vector< index_t >
@@ -294,7 +302,7 @@ namespace geode
 
     private:
         const Model& model_;
-        mutable absl::once_flag once_;
+        mutable std::mutex mutex_;
         mutable std::unique_ptr< PointSet< Model::dim > > active_uv_pointset_;
         mutable std::vector< index_t > uv_to_active_uv_;
         mutable std::vector< index_t > active_uv_to_uv_;
