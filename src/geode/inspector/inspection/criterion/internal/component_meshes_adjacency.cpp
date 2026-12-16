@@ -25,6 +25,7 @@
 
 #include <async++.h>
 
+#include <geode/basic/cancellation.hpp>
 #include <geode/basic/logger.hpp>
 
 #include <geode/geometry/point.hpp>
@@ -100,6 +101,7 @@ namespace
         }
         for( const auto polygon_id : geode::Range{ mesh.nb_polygons() } )
         {
+            geode::Cancellation::check();
             for( const auto edge_id :
                 geode::LRange{ mesh.nb_polygon_edges( polygon_id ) } )
             {

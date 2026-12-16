@@ -25,6 +25,8 @@
 
 #include <async++.h>
 
+#include <geode/basic/cancellation.hpp>
+
 namespace geode
 {
     index_t WireMeshesInspectionResult::nb_issues() const
@@ -60,15 +62,19 @@ namespace geode
         WireMeshesInspectionResult result;
         async::parallel_invoke(
             [&result, this] {
+                Cancellation::check();
                 result.unique_vertices_colocation = inspect_unique_vertices();
             },
             [&result, this] {
+                Cancellation::check();
                 result.meshes_colocation = inspect_meshes_point_colocations();
             },
             [&result, this] {
+                Cancellation::check();
                 result.meshes_degenerations = inspect_elements_degeneration();
             },
             [&result, this] {
+                Cancellation::check();
                 result.meshes_branching = inspect_branching_vertices();
             } );
         return result;

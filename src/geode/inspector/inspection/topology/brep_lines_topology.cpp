@@ -28,6 +28,8 @@
 #include <absl/algorithm/container.h>
 #include <absl/strings/str_join.h>
 
+#include <geode/basic/cancellation.hpp>
+
 #include <geode/mesh/core/edged_curve.hpp>
 #include <geode/mesh/core/solid_mesh.hpp>
 
@@ -617,6 +619,7 @@ namespace geode
         BRepLinesTopologyInspectionResult result;
         for( const auto& line : brep_.active_lines() )
         {
+            Cancellation::check();
             if( !line_is_meshed( brep_.line( line.id() ) ) )
             {
                 result.lines_not_meshed.add_issue( line.id(),
@@ -658,6 +661,7 @@ namespace geode
                 line.id().string(), ")" ) };
             for( const auto edge_id : Range{ line.mesh().nb_edges() } )
             {
+                Cancellation::check();
                 if( const auto problem_message =
                         line_edge_has_wrong_component_edges_around(
                             line, edge_id ) )
@@ -675,6 +679,7 @@ namespace geode
         }
         for( const auto unique_vertex_id : Range{ brep_.nb_unique_vertices() } )
         {
+            Cancellation::check();
             internal::add_unique_vertex_issue(
                 result.unique_vertices_linked_to_a_line_with_invalid_embeddings,
                 unique_vertex_id, [&] {

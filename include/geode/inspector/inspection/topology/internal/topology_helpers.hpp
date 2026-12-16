@@ -29,6 +29,7 @@
 #include <absl/types/span.h>
 
 #include <geode/basic/algorithm.hpp>
+#include <geode/basic/cancellation.hpp>
 #include <geode/model/mixin/core/component_type.hpp>
 
 #include <geode/inspector/inspection/common.hpp>
@@ -118,6 +119,7 @@ namespace geode
             for( const auto component_vertex :
                 Range{ component_mesh.nb_vertices() } )
             {
+                Cancellation::check();
                 if( model.unique_vertex( { component_id, component_vertex } )
                     == NO_ID )
                 {
@@ -137,6 +139,7 @@ namespace geode
             InspectionIssues< index_t > result;
             for( const auto vertex_id : Range{ component_mesh.nb_vertices() } )
             {
+                Cancellation::check();
                 ComponentMeshVertex component_mesh_vertex{ component_id,
                     vertex_id };
                 if( model.unique_vertex( component_mesh_vertex ) == NO_ID )

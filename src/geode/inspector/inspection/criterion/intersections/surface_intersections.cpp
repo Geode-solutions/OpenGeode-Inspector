@@ -25,6 +25,7 @@
 
 #include <absl/algorithm/container.h>
 
+#include <geode/basic/cancellation.hpp>
 #include <geode/basic/logger.hpp>
 #include <geode/basic/pimpl_impl.hpp>
 
@@ -50,6 +51,7 @@ namespace
         [[nodiscard]] bool operator()(
             geode::index_t p1_id, geode::index_t p2_id ) const
         {
+            geode::Cancellation::check();
             if( p1_id == p2_id )
             {
                 return false;

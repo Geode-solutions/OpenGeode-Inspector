@@ -27,6 +27,7 @@
 
 #include <async++.h>
 
+#include <geode/basic/cancellation.hpp>
 #include <geode/basic/logger.hpp>
 
 #include <geode/mesh/core/edged_curve.hpp>
@@ -152,6 +153,7 @@ namespace geode
             async::parallel_for(
                 async::irange( index_t{ 0 }, nnsearch.nb_points() ),
                 [&nnsearch, &has_colocated_points]( index_t point_index ) {
+                    Cancellation::check();
                     if( has_colocated_points )
                     {
                         return;

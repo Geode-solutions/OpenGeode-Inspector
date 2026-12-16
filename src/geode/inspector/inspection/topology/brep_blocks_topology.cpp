@@ -33,6 +33,7 @@
 
 #include <geode/basic/algorithm.hpp>
 #include <geode/basic/attribute_manager.hpp>
+#include <geode/basic/cancellation.hpp>
 #include <geode/basic/logger.hpp>
 
 #include <geode/geometry/aabb.hpp>
@@ -255,6 +256,7 @@ namespace
         geode::BRepRayTracing ray_tracing{ brep };
         for( const auto& surface_id : not_boundary_surfaces )
         {
+            geode::Cancellation::check();
             const auto& surface_mesh = brep.surface( surface_id ).mesh();
             if( surface_mesh.nb_polygons() == 0 )
             {
@@ -1437,6 +1439,7 @@ namespace geode
         }
         for( const auto unique_vertex_id : Range{ brep_.nb_unique_vertices() } )
         {
+            Cancellation::check();
             internal::add_unique_vertex_issue(
                 result
                     .unique_vertices_part_of_two_blocks_and_no_boundary_surface,
@@ -1473,6 +1476,7 @@ namespace geode
         }
         for( const auto& block : brep_.active_blocks() )
         {
+            Cancellation::check();
             const auto block_open_lines = block_boundary_free_lines( block );
             if( !block_open_lines.empty() )
             {

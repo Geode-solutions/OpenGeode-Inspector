@@ -25,6 +25,7 @@
 
 #include <absl/algorithm/container.h>
 
+#include <geode/basic/cancellation.hpp>
 #include <geode/basic/logger.hpp>
 #include <geode/basic/pimpl_impl.hpp>
 
@@ -56,6 +57,7 @@ namespace
         [[nodiscard]] bool operator()(
             geode::index_t triangle_id, geode::index_t edge_id ) const
         {
+            geode::Cancellation::check();
             return edge_intersects_triangle( triangle_id, edge_id );
         }
 

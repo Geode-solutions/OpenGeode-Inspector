@@ -27,6 +27,7 @@
 
 #include <absl/algorithm/container.h>
 
+#include <geode/basic/cancellation.hpp>
 #include <geode/basic/logger.hpp>
 #include <geode/basic/pimpl_impl.hpp>
 
@@ -109,6 +110,7 @@ namespace
         [[nodiscard]] bool operator()(
             geode::index_t polygon_id, geode::index_t edge_id ) const
         {
+            geode::Cancellation::check();
             return polygon_edge_intersect( polygon_id, edge_id );
         }
 
@@ -352,6 +354,7 @@ namespace
         [[nodiscard]] bool operator()(
             geode::index_t p1_id, geode::index_t p2_id ) const
         {
+            geode::Cancellation::check();
             if( same_surface_ && p1_id == p2_id )
             {
                 return false;
@@ -385,6 +388,7 @@ namespace
         [[nodiscard]] bool operator()(
             geode::index_t p1_id, geode::index_t p2_id ) const
         {
+            geode::Cancellation::check();
             if( !same_surface_ || p1_id == p2_id )
             {
                 return false;
@@ -655,6 +659,7 @@ namespace
         [[nodiscard]] bool operator()(
             geode::index_t p1_id, geode::index_t p2_id ) const
         {
+            geode::Cancellation::check();
             if( same_line_ && p1_id == p2_id )
             {
                 return false;
@@ -748,6 +753,7 @@ namespace geode
                                      static_cast< index_t >(
                                          surfaces_unique_vertices_.size() ) ),
                 [this]( index_t tree_id ) {
+                    Cancellation::check();
                     const auto& surface =
                         model_.surface( surfaces_model_tree_.uuids_[tree_id] );
                     const auto surface_id = surface.component_id();
@@ -878,6 +884,7 @@ namespace geode
             std::vector< IntersectionsResult > results( nb_jobs );
             async::parallel_for( async::irange( index_t{ 0 }, nb_jobs ),
                 [&results, &job]( index_t job_id ) {
+                    Cancellation::check();
                     results[job_id] = job( job_id );
                 } );
             IntersectionsResult intersections;

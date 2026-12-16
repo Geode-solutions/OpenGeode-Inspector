@@ -25,6 +25,8 @@
 
 #include <async++.h>
 
+#include <geode/basic/cancellation.hpp>
+
 #include <geode/mesh/core/solid_mesh.hpp>
 
 namespace geode
@@ -76,32 +78,41 @@ namespace geode
         SolidInspectionResult result;
         async::parallel_invoke(
             [&result, this] {
+                Cancellation::check();
                 result.polyhedron_facets_with_wrong_adjacency =
                     this->polyhedron_facets_with_wrong_adjacency();
             },
             [&result, this] {
+                Cancellation::check();
                 result.colocated_points_groups =
                     this->colocated_points_groups();
             },
             [&result, this] {
+                Cancellation::check();
                 result.degenerated_edges = this->degenerated_edges();
             },
             [&result, this] {
+                Cancellation::check();
                 result.degenerated_polyhedra = this->degenerated_polyhedra();
             },
             [&result, this] {
+                Cancellation::check();
                 result.non_manifold_vertices = this->non_manifold_vertices();
             },
             [&result, this] {
+                Cancellation::check();
                 result.non_manifold_edges = this->non_manifold_edges();
             },
             [&result, this] {
+                Cancellation::check();
                 result.non_manifold_facets = this->non_manifold_facets();
             },
             [&result, this] {
+                Cancellation::check();
                 result.negative_polyhedra = this->negative_polyhedra();
             },
             [&result, this] {
+                Cancellation::check();
                 result.isolated_vertices = this->isolated_vertices();
             } );
         return result;

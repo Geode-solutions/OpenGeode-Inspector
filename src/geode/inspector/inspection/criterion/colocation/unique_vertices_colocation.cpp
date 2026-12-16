@@ -27,6 +27,7 @@
 
 #include <async++.h>
 
+#include <geode/basic/cancellation.hpp>
 #include <geode/basic/logger.hpp>
 #include <geode/basic/pimpl_impl.hpp>
 
@@ -244,6 +245,7 @@ namespace geode
             async::parallel_for(
                 async::irange( index_t{ 0 }, nb_unique_vertices ),
                 [this, &points]( index_t unique_vertex_id ) {
+                    Cancellation::check();
                     points[unique_vertex_id] = model_unique_vertex_point(
                         model_,
                         model_.component_mesh_vertices( unique_vertex_id ) );
@@ -278,6 +280,7 @@ namespace geode
                 async::irange( index_t{ 0 }, nb_unique_vertices ),
                 [this, &pointset, &linked_to_different_points](
                     index_t unique_vertex_id ) {
+                    Cancellation::check();
                     const auto active_uv_id =
                         uv_to_active_uv_[unique_vertex_id];
                     if( active_uv_id == NO_ID )
@@ -340,10 +343,12 @@ namespace geode
         UniqueVerticesInspectionResult result;
         async::parallel_invoke(
             [&result, this] {
+                Cancellation::check();
                 impl_->add_colocated_unique_vertices_groups(
                     result.colocated_unique_vertices_groups );
             },
             [&result, this] {
+                Cancellation::check();
                 impl_->add_unique_vertices_linked_to_different_points(
                     result.unique_vertices_linked_to_different_points );
             } );

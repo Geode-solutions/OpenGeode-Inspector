@@ -27,6 +27,7 @@
 
 #include <async++.h>
 
+#include <geode/basic/cancellation.hpp>
 #include <geode/basic/logger.hpp>
 #include <geode/basic/pimpl_impl.hpp>
 
@@ -108,6 +109,7 @@ namespace geode
             for( const auto unique_vertex_id :
                 Range{ section_.nb_unique_vertices() } )
             {
+                Cancellation::check();
                 try
                 {
                     if( !section_topology_inspector
@@ -146,14 +148,17 @@ namespace geode
             }
             async::parallel_invoke(
                 [&result, &section_topology_inspector] {
+                    Cancellation::check();
                     result.corners =
                         section_topology_inspector.inspect_corners_topology();
                 },
                 [&result, &section_topology_inspector] {
+                    Cancellation::check();
                     result.lines =
                         section_topology_inspector.inspect_lines_topology();
                 },
                 [&result, &section_topology_inspector] {
+                    Cancellation::check();
                     result.surfaces =
                         section_topology_inspector.inspect_surfaces();
                 } );

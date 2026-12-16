@@ -28,6 +28,7 @@
 
 #include <async++.h>
 
+#include <geode/basic/cancellation.hpp>
 #include <geode/basic/pimpl_impl.hpp>
 
 #include <geode/geometry/point.hpp>
@@ -62,6 +63,7 @@ namespace
             mesh.nb_vertices() );
         for( const auto polygon_id : geode::Range{ mesh.nb_polygons() } )
         {
+            geode::Cancellation::check();
             for( const auto polygon_vertex_id :
                 geode::LRange{ mesh.nb_polygon_vertices( polygon_id ) } )
             {
@@ -204,6 +206,7 @@ namespace
             async::irange( geode::index_t{ 0 }, mesh.nb_vertices() ),
             [&mesh, &polygons_around_vertices_list, &status](
                 geode::index_t vertex_id ) {
+                geode::Cancellation::check();
                 status[vertex_id] = vertex_status(
                     mesh, polygons_around_vertices_list[vertex_id] );
             } );

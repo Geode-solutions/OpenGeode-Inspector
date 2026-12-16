@@ -23,6 +23,7 @@
 
 #include <geode/inspector/inspection/criterion/branching/edgedcurve_branching.hpp>
 
+#include <geode/basic/cancellation.hpp>
 #include <geode/basic/pimpl_impl.hpp>
 
 #include <geode/mesh/core/edged_curve.hpp>
@@ -39,6 +40,7 @@ namespace geode
         {
             for( const auto vertex_id : Range{ mesh_.nb_vertices() } )
             {
+                Cancellation::check();
                 if( is_branching( vertex_id ) )
                 {
                     return true;
@@ -52,6 +54,7 @@ namespace geode
             InspectionIssues< index_t > issues{ "branching vertices" };
             for( const auto vertex_id : Range{ mesh_.nb_vertices() } )
             {
+                Cancellation::check();
                 if( is_branching( vertex_id ) )
                 {
                     issues.add_issue( vertex_id,

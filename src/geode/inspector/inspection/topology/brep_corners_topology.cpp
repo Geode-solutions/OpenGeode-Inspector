@@ -21,7 +21,9 @@
  *
  */
 
+#include <geode/basic/cancellation.hpp>
 #include <geode/inspector/inspection/topology/brep_corners_topology.hpp>
+
 #include <geode/inspector/inspection/topology/internal/topology_helpers.hpp>
 
 #include <optional>
@@ -313,6 +315,7 @@ namespace geode
         BRepCornersTopologyInspectionResult result;
         for( const auto& corner : brep_.active_corners() )
         {
+            Cancellation::check();
             if( !corner_is_meshed( brep_.corner( corner.id() ) ) )
             {
                 result.corners_not_meshed.add_issue( corner.id(),
@@ -335,6 +338,7 @@ namespace geode
         }
         for( const auto unique_vertex_id : Range{ brep_.nb_unique_vertices() } )
         {
+            Cancellation::check();
             internal::add_unique_vertex_issue(
                 result.unique_vertices_linked_to_multiple_corners,
                 unique_vertex_id, [&] {

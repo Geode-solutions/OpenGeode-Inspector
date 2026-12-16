@@ -23,6 +23,7 @@
 
 #include <geode/inspector/inspection/criterion/adjacency/surface_adjacency.hpp>
 
+#include <geode/basic/cancellation.hpp>
 #include <geode/basic/pimpl_impl.hpp>
 #include <geode/basic/uuid.hpp>
 
@@ -40,6 +41,7 @@ namespace geode
         {
             for( const auto polygon_id : Range{ mesh_.nb_polygons() } )
             {
+                Cancellation::check();
                 for( const auto edge_id :
                     LRange{ mesh_.nb_polygon_edges( polygon_id ) } )
                 {
@@ -63,6 +65,7 @@ namespace geode
                 " polygon edges adjacencies issues" ) };
             for( const auto polygon_id : Range{ mesh_.nb_polygons() } )
             {
+                Cancellation::check();
                 for( const auto edge_id :
                     LRange{ mesh_.nb_polygon_edges( polygon_id ) } )
                 {

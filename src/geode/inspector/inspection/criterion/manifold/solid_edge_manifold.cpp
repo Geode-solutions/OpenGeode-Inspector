@@ -29,6 +29,7 @@
 
 #include <async++.h>
 
+#include <geode/basic/cancellation.hpp>
 #include <geode/basic/logger.hpp>
 #include <geode/basic/pimpl_impl.hpp>
 #include <geode/basic/uuid.hpp>
@@ -75,6 +76,7 @@ namespace
         edge_ids.reserve( 2 * mesh.nb_polyhedra() );
         for( const auto polyhedron_id : geode::Range{ mesh.nb_polyhedra() } )
         {
+            geode::Cancellation::check();
             for( const auto& polyhedron_edge_vertices :
                 mesh.polyhedron_edges_vertices( polyhedron_id ) )
             {
@@ -107,6 +109,7 @@ namespace
             async::irange( geode::index_t{ 0 },
                 static_cast< geode::index_t >( edges.size() ) ),
             [&mesh, &edges, &status]( geode::index_t edge_id ) {
+                geode::Cancellation::check();
                 const auto& edge = edges[edge_id];
                 try
                 {

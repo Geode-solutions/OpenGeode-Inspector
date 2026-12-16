@@ -25,6 +25,8 @@
 
 #include <async++.h>
 
+#include <geode/basic/cancellation.hpp>
+
 #include <geode/mesh/core/edged_curve.hpp>
 
 namespace geode
@@ -66,16 +68,20 @@ namespace geode
         EdgedCurveInspectionResult result;
         async::parallel_invoke(
             [&result, this] {
+                Cancellation::check();
                 result.colocated_points_groups =
                     this->colocated_points_groups();
             },
             [&result, this] {
+                Cancellation::check();
                 result.degenerated_edges = this->degenerated_edges();
             },
             [&result, this] {
+                Cancellation::check();
                 result.isolated_vertices = this->isolated_vertices();
             },
             [&result, this] {
+                Cancellation::check();
                 result.branching_vertices = this->branching_vertices();
             } );
         return result;

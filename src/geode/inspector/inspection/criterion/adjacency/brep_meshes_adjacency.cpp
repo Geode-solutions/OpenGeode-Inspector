@@ -28,6 +28,7 @@
 
 #include <async++.h>
 
+#include <geode/basic/cancellation.hpp>
 #include <geode/basic/logger.hpp>
 #include <geode/basic/pimpl_impl.hpp>
 #include <geode/basic/range.hpp>
@@ -143,6 +144,7 @@ namespace geode
                     surface_polygons.reserve( mesh.nb_polygons() );
                     for( const auto polygon_id : Range{ mesh.nb_polygons() } )
                     {
+                        Cancellation::check();
                         auto vertices = mesh.polygon_vertices( polygon_id );
                         for( auto& vertex : vertices )
                         {
@@ -186,6 +188,7 @@ namespace geode
                 block.component_id(), mesh.nb_vertices() );
             for( const auto polyhedron_id : Range{ mesh.nb_polyhedra() } )
             {
+                Cancellation::check();
                 for( const auto facet_id :
                     LRange{ mesh.nb_polyhedron_facets( polyhedron_id ) } )
                 {
@@ -234,10 +237,12 @@ namespace geode
         BRepMeshesAdjacencyInspectionResult result;
         async::parallel_invoke(
             [&result, this] {
+                Cancellation::check();
                 impl_->add_surfaces_edges_with_wrong_adjacencies(
                     result.surfaces_edges_with_wrong_adjacencies );
             },
             [&result, this] {
+                Cancellation::check();
                 impl_->add_blocks_facets_with_wrong_adjacencies(
                     result.blocks_facets_with_wrong_adjacencies );
             } );

@@ -25,6 +25,8 @@
 
 #include <async++.h>
 
+#include <geode/basic/cancellation.hpp>
+
 namespace geode
 {
     index_t BRepMeshesInspectionResult::nb_issues() const
@@ -66,24 +68,31 @@ namespace geode
         BRepMeshesInspectionResult result;
         async::parallel_invoke(
             [&result, this] {
+                Cancellation::check();
                 result.unique_vertices_colocation = inspect_unique_vertices();
             },
             [&result, this] {
+                Cancellation::check();
                 result.meshes_colocation = inspect_meshes_point_colocations();
             },
             [&result, this] {
+                Cancellation::check();
                 result.meshes_adjacencies = inspect_brep_meshes_adjacencies();
             },
             [&result, this] {
+                Cancellation::check();
                 result.meshes_degenerations = inspect_elements_degeneration();
             },
             [&result, this] {
+                Cancellation::check();
                 result.meshes_intersections = inspect_intersections();
             },
             [&result, this] {
+                Cancellation::check();
                 result.meshes_non_manifolds = inspect_brep_manifold();
             },
             [&result, this] {
+                Cancellation::check();
                 result.meshes_negative_elements = inspect_negative_elements();
             } );
         return result;

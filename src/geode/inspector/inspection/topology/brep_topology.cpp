@@ -25,6 +25,7 @@
 
 #include <async++.h>
 
+#include <geode/basic/cancellation.hpp>
 #include <geode/basic/logger.hpp>
 #include <geode/basic/pimpl_impl.hpp>
 
@@ -90,6 +91,7 @@ namespace geode
         {
             for( const auto uv_id : Range{ brep_.nb_unique_vertices() } )
             {
+                Cancellation::check();
                 const auto& unique_vertex_cmvs =
                     brep_.component_mesh_vertices( uv_id );
                 if( unique_vertex_cmvs.empty() )
@@ -123,6 +125,7 @@ namespace geode
                 brep_issues.unique_vertices_nonbijectively_linked_to_cmv;
             for( const auto uv_id : Range{ brep_.nb_unique_vertices() } )
             {
+                Cancellation::check();
                 const auto& unique_vertex_cmvs =
                     brep_.component_mesh_vertices( uv_id );
                 if( unique_vertex_cmvs.empty() )
@@ -188,6 +191,7 @@ namespace geode
             for( const auto unique_vertex_id :
                 Range{ brep_.nb_unique_vertices() } )
             {
+                Cancellation::check();
                 try
                 {
                     if( !brep_topology_inspector.brep_corner_topology_is_valid(
@@ -226,18 +230,22 @@ namespace geode
             }
             async::parallel_invoke(
                 [&result, &brep_topology_inspector] {
+                    Cancellation::check();
                     result.corners =
                         brep_topology_inspector.inspect_corners_topology();
                 },
                 [&result, &brep_topology_inspector] {
+                    Cancellation::check();
                     result.lines =
                         brep_topology_inspector.inspect_lines_topology();
                 },
                 [&result, &brep_topology_inspector] {
+                    Cancellation::check();
                     result.surfaces =
                         brep_topology_inspector.inspect_surfaces_topology();
                 },
                 [&result, &brep_topology_inspector] {
+                    Cancellation::check();
                     result.blocks = brep_topology_inspector.inspect_blocks();
                 } );
             return result;
@@ -274,6 +282,7 @@ namespace geode
         {
             for( const auto uv_id : Range{ brep_.nb_unique_vertices() } )
             {
+                Cancellation::check();
                 for( const auto& cmv : brep_.component_mesh_vertices( uv_id ) )
                 {
                     const auto nb_vertices =
