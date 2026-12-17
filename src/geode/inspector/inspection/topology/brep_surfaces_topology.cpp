@@ -30,6 +30,7 @@
 #include <absl/strings/str_join.h>
 
 #include <geode/basic/algorithm.hpp>
+#include <geode/basic/cancellation.hpp>
 
 #include <geode/geometry/point.hpp>
 
@@ -503,6 +504,7 @@ namespace geode
         const auto meshed_blocks = internal::brep_blocks_are_meshed( brep_ );
         for( const auto& surface : brep_.active_surfaces() )
         {
+            Cancellation::check();
             if( !surface_is_meshed( brep_.surface( surface.id() ) ) )
             {
                 result.surfaces_not_meshed.add_issue( surface.id(),
@@ -550,6 +552,7 @@ namespace geode
             SurfaceBlocksRelations relations;
             for( const auto facet_id : Range{ mesh.nb_polygons() } )
             {
+                Cancellation::check();
                 auto polygon_unique_vertices =
                     mesh.polygon_vertices( facet_id );
                 for( auto& vertex : polygon_unique_vertices )
@@ -574,6 +577,7 @@ namespace geode
         }
         for( const auto unique_vertex_id : Range{ brep_.nb_unique_vertices() } )
         {
+            Cancellation::check();
             internal::add_unique_vertex_issue(
                 result
                     .unique_vertices_linked_to_a_surface_with_invalid_embbedings,

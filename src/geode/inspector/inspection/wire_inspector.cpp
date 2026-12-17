@@ -25,6 +25,8 @@
 
 #include <async++.h>
 
+#include <geode/basic/cancellation.hpp>
+
 #include <geode/model/representation/core/wire.hpp>
 
 namespace geode
@@ -56,9 +58,11 @@ namespace geode
         WireInspectionResult result;
         async::parallel_invoke(
             [&result, this] {
+                Cancellation::check();
                 result.meshes = inspect_wire_meshes();
             },
             [&result, this] {
+                Cancellation::check();
                 result.topology = inspect_wire_topology();
             } );
         return result;

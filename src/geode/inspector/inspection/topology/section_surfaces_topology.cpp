@@ -26,6 +26,7 @@
 #include <optional>
 
 #include <geode/basic/algorithm.hpp>
+#include <geode/basic/cancellation.hpp>
 #include <geode/basic/logger.hpp>
 
 #include <geode/mesh/core/surface_mesh.hpp>
@@ -238,6 +239,7 @@ namespace geode
         for( const auto unique_vertex_id :
             Range{ section_.nb_unique_vertices() } )
         {
+            Cancellation::check();
             internal::add_unique_vertex_issue(
                 result
                     .unique_vertices_linked_to_a_surface_with_invalid_embbedings,

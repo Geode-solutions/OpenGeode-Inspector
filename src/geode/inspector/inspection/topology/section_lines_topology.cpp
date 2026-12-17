@@ -27,6 +27,8 @@
 
 #include <absl/algorithm/container.h>
 
+#include <geode/basic/cancellation.hpp>
+
 #include <geode/mesh/core/edged_curve.hpp>
 #include <geode/mesh/core/surface_mesh.hpp>
 
@@ -334,6 +336,7 @@ namespace geode
         for( const auto unique_vertex_id :
             Range{ section_.nb_unique_vertices() } )
         {
+            Cancellation::check();
             internal::add_unique_vertex_issue(
                 result
                     .unique_vertices_linked_to_line_with_wrong_relationship_to_surface,

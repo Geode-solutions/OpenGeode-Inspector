@@ -23,6 +23,8 @@
 
 #include <geode/inspector/inspection/topology/wire_lines_topology.hpp>
 
+#include <geode/basic/cancellation.hpp>
+
 #include <geode/mesh/core/edged_curve.hpp>
 
 #include <geode/model/mixin/core/corner.hpp>
@@ -170,6 +172,7 @@ namespace geode
         internal::inspect_lines_meshes( wire_, result );
         for( const auto unique_vertex_id : Range{ wire_.nb_unique_vertices() } )
         {
+            Cancellation::check();
             internal::add_unique_vertex_issue(
                 result.unique_vertices_linked_to_a_single_and_invalid_line,
                 unique_vertex_id, [this, unique_vertex_id] {

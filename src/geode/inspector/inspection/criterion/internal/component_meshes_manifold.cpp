@@ -26,6 +26,7 @@
 #include <absl/container/flat_hash_map.h>
 #include <absl/container/flat_hash_set.h>
 
+#include <geode/basic/cancellation.hpp>
 #include <geode/basic/logger.hpp>
 
 #include <geode/mesh/core/detail/vertex_cycle.hpp>
@@ -82,6 +83,7 @@ namespace
         absl::flat_hash_map< Edge, geode::index_t > nb_polygon_edges;
         for( const auto polygon_id : geode::Range{ mesh.nb_polygons() } )
         {
+            geode::Cancellation::check();
             for( const auto edge_id :
                 geode::LRange{ mesh.nb_polygon_edges( polygon_id ) } )
             {
@@ -95,6 +97,7 @@ namespace
         // Second pass in polygon order for a deterministic issue order
         for( const auto polygon_id : geode::Range{ mesh.nb_polygons() } )
         {
+            geode::Cancellation::check();
             for( const auto edge_id :
                 geode::LRange{ mesh.nb_polygon_edges( polygon_id ) } )
             {

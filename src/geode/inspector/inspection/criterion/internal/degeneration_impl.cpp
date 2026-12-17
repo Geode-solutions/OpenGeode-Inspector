@@ -26,6 +26,7 @@
 #include <absl/algorithm/container.h>
 #include <absl/container/flat_hash_set.h>
 
+#include <geode/basic/cancellation.hpp>
 #include <geode/basic/uuid.hpp>
 
 #include <geode/mesh/core/solid_edges.hpp>
@@ -47,6 +48,7 @@ namespace
     {
         for( const auto polygon_id : geode::Range{ mesh.nb_polygons() } )
         {
+            geode::Cancellation::check();
             for( const auto edge_id :
                 geode::LRange{ mesh.nb_polygon_edges( polygon_id ) } )
             {
@@ -66,6 +68,7 @@ namespace
     {
         for( const auto polyhedron_id : geode::Range{ mesh.nb_polyhedra() } )
         {
+            geode::Cancellation::check();
             for( const auto& edge_vertices :
                 mesh.polyhedron_edges_vertices( polyhedron_id ) )
             {

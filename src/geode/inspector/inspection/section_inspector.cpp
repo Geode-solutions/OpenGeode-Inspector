@@ -25,6 +25,8 @@
 
 #include <async++.h>
 
+#include <geode/basic/cancellation.hpp>
+
 #include <geode/model/representation/core/section.hpp>
 
 namespace geode
@@ -56,9 +58,11 @@ namespace geode
         SectionInspectionResult result;
         async::parallel_invoke(
             [&result, this] {
+                Cancellation::check();
                 result.meshes = inspect_section_meshes();
             },
             [&result, this] {
+                Cancellation::check();
                 result.topology = inspect_section_topology();
             } );
         return result;

@@ -30,6 +30,7 @@
 
 #include <async++.h>
 
+#include <geode/basic/cancellation.hpp>
 #include <geode/basic/logger.hpp>
 #include <geode/basic/pimpl_impl.hpp>
 
@@ -61,6 +62,7 @@ namespace
             for( const auto unique_vertex :
                 geode::Range{ wire.nb_unique_vertices() } )
             {
+                geode::Cancellation::check();
                 geode::index_t first_line{ geode::NO_ID };
                 for( const auto& cmv :
                     wire.component_mesh_vertices( unique_vertex ) )
@@ -271,6 +273,7 @@ namespace geode
             for( const auto unique_vertex_id :
                 Range{ wire_.nb_unique_vertices() } )
             {
+                Cancellation::check();
                 try
                 {
                     if( !topology_inspector.wire_corner_topology_is_valid(
@@ -314,16 +317,20 @@ namespace geode
             }
             async::parallel_invoke(
                 [&result, &topology_inspector] {
+                    Cancellation::check();
                     result.corners =
                         topology_inspector.inspect_corners_topology();
                 },
                 [&result, &topology_inspector] {
+                    Cancellation::check();
                     result.lines = topology_inspector.inspect_lines_topology();
                 },
                 [&result, this] {
+                    Cancellation::check();
                     add_disconnected_chains( result.disconnected_chains );
                 },
                 [&result, this] {
+                    Cancellation::check();
                     add_closed_chains( result.closed_chains );
                 } );
             return result;
@@ -341,6 +348,7 @@ namespace geode
                 const auto& mesh = line.mesh();
                 for( const auto edge_id : Range{ mesh.nb_edges() } )
                 {
+                    Cancellation::check();
                     for( const auto edge_vertex : LRange{ 2 } )
                     {
                         const auto unique_vertex = wire_.unique_vertex(
@@ -361,6 +369,7 @@ namespace geode
                 const auto& mesh = line.mesh();
                 for( const auto edge_id : Range{ mesh.nb_edges() } )
                 {
+                    Cancellation::check();
                     for( const auto edge_vertex : LRange{ 2 } )
                     {
                         const auto unique_vertex = wire_.unique_vertex(

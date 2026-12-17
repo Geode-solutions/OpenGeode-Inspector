@@ -25,6 +25,7 @@
 
 #include <absl/container/flat_hash_map.h>
 
+#include <geode/basic/cancellation.hpp>
 #include <geode/basic/pimpl_impl.hpp>
 #include <geode/basic/uuid.hpp>
 
@@ -44,6 +45,7 @@ namespace
             polygons_around_edges;
         for( const auto polygon_id : geode::Range{ mesh.nb_polygons() } )
         {
+            geode::Cancellation::check();
             for( const auto polygon_edge_id :
                 geode::LRange{ mesh.nb_polygon_edges( polygon_id ) } )
             {

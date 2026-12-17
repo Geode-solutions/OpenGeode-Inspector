@@ -28,6 +28,7 @@
 
 #include <async++.h>
 
+#include <geode/basic/cancellation.hpp>
 #include <geode/basic/pimpl_impl.hpp>
 
 #include <geode/geometry/point.hpp>
@@ -62,6 +63,7 @@ namespace
             polyhedra_around_vertices_list( mesh.nb_vertices() );
         for( const auto polyhedron_id : geode::Range{ mesh.nb_polyhedra() } )
         {
+            geode::Cancellation::check();
             for( const auto polyhedron_vertex_id :
                 geode::LRange{ mesh.nb_polyhedron_vertices( polyhedron_id ) } )
             {
@@ -143,6 +145,7 @@ namespace
             async::irange( geode::index_t{ 0 }, mesh.nb_vertices() ),
             [&mesh, &polyhedra_around_vertices_list, &non_manifold](
                 geode::index_t vertex_id ) {
+                geode::Cancellation::check();
                 non_manifold[vertex_id] = !vertex_is_manifold( mesh, vertex_id,
                     polyhedra_around_vertices_list[vertex_id] );
             } );

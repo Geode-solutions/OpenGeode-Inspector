@@ -27,6 +27,7 @@
 
 #include <async++.h>
 
+#include <geode/basic/cancellation.hpp>
 #include <geode/basic/logger.hpp>
 #include <geode/basic/pimpl_impl.hpp>
 #include <geode/basic/uuid.hpp>
@@ -140,6 +141,7 @@ namespace
         for( const auto& component : components )
         {
             tasks.emplace_back( async::spawn( [&model, &component] {
+                geode::Cancellation::check();
                 return std::pair{ component.id(),
                     component_colocated_points_groups< Inspector >(
                         model, component ) };

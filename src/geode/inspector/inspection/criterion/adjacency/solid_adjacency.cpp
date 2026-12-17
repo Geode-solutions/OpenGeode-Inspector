@@ -27,6 +27,7 @@
 
 #include <async++.h>
 
+#include <geode/basic/cancellation.hpp>
 #include <geode/basic/pimpl_impl.hpp>
 #include <geode/basic/uuid.hpp>
 
@@ -45,6 +46,7 @@ namespace geode
         {
             for( const auto polyhedron_id : Range{ mesh_.nb_polyhedra() } )
             {
+                Cancellation::check();
                 for( const auto facet_id :
                     LRange{ mesh_.nb_polyhedron_facets( polyhedron_id ) } )
                 {
@@ -93,6 +95,7 @@ namespace geode
             async::parallel_for(
                 async::irange( index_t{ 0 }, mesh_.nb_polyhedra() ),
                 [this, &wrong_facets]( index_t polyhedron_id ) {
+                    Cancellation::check();
                     for( const auto facet_id :
                         LRange{ mesh_.nb_polyhedron_facets( polyhedron_id ) } )
                     {

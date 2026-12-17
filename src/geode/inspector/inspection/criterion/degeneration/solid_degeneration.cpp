@@ -25,6 +25,7 @@
 
 #include <async++.h>
 
+#include <geode/basic/cancellation.hpp>
 #include <geode/basic/logger.hpp>
 #include <geode/basic/pimpl_impl.hpp>
 #include <geode/basic/uuid.hpp>
@@ -58,6 +59,7 @@ namespace geode
             for( const auto polyhedron_id :
                 Range{ this->mesh().nb_polyhedra() } )
             {
+                Cancellation::check();
                 if( this->mesh().is_polyhedron_degenerated( polyhedron_id ) )
                 {
                     return true;
@@ -76,6 +78,7 @@ namespace geode
             std::vector< char > is_small( nb_elements, false );
             async::parallel_for( async::irange( index_t{ 0 }, nb_elements ),
                 [this, threshold, &is_small]( index_t element_id ) {
+                    Cancellation::check();
                     is_small[element_id] =
                         this->mesh().polyhedron_minimum_height( element_id )
                         <= threshold;

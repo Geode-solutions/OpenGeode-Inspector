@@ -227,6 +227,15 @@ add_geode_test(
 )
 
 add_geode_test(
+    SOURCE "test-cancellation.cpp"
+    DEPENDENCIES
+        OpenGeode::basic
+        OpenGeode::model
+        ${PROJECT_NAME}::inspection
+    ESSENTIAL
+)
+
+add_geode_test(
     SOURCE "test-brep.cpp"
     DEPENDENCIES
         OpenGeode::basic

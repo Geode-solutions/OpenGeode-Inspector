@@ -25,6 +25,7 @@
 
 #include <async++.h>
 
+#include <geode/basic/cancellation.hpp>
 #include <geode/basic/logger.hpp>
 #include <geode/basic/pimpl_impl.hpp>
 
@@ -87,10 +88,12 @@ namespace geode
         SectionMeshesManifoldInspectionResult result;
         async::parallel_invoke(
             [this, &result] {
+                Cancellation::check();
                 impl_->add_surfaces_meshes_non_manifold_vertices(
                     result.meshes_non_manifold_vertices );
             },
             [this, &result] {
+                Cancellation::check();
                 impl_->add_surfaces_meshes_non_manifold_edges(
                     result.meshes_non_manifold_edges );
             } );

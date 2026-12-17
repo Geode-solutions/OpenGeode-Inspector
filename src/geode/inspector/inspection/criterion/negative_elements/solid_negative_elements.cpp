@@ -23,6 +23,7 @@
 
 #include <geode/inspector/inspection/criterion/negative_elements/solid_negative_elements.hpp>
 
+#include <geode/basic/cancellation.hpp>
 #include <geode/basic/logger.hpp>
 #include <geode/basic/pimpl_impl.hpp>
 #include <geode/basic/uuid.hpp>
@@ -45,6 +46,7 @@ namespace geode
         {
             for( const auto polyhedron_id : Range{ mesh_.nb_polyhedra() } )
             {
+                Cancellation::check();
                 if( polyhedron_has_negative_volume( polyhedron_id ) )
                 {
                     return true;
@@ -60,6 +62,7 @@ namespace geode
             };
             for( const auto polyhedron_id : Range{ mesh_.nb_polyhedra() } )
             {
+                Cancellation::check();
                 if( polyhedron_has_negative_volume( polyhedron_id ) )
                 {
                     wrong_polyhedra.add_issue( polyhedron_id,

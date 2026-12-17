@@ -25,6 +25,8 @@
 
 #include <async++.h>
 
+#include <geode/basic/cancellation.hpp>
+
 #include <geode/model/representation/core/brep.hpp>
 
 namespace geode
@@ -56,9 +58,11 @@ namespace geode
         BRepInspectionResult result;
         async::parallel_invoke(
             [&result, this] {
+                Cancellation::check();
                 result.meshes = inspect_brep_meshes();
             },
             [&result, this] {
+                Cancellation::check();
                 result.topology = inspect_brep_topology();
             } );
         return result;

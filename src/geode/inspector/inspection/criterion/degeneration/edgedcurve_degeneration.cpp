@@ -24,6 +24,7 @@
 #include <geode/inspector/inspection/criterion/degeneration/edgedcurve_degeneration.hpp>
 #include <geode/inspector/inspection/criterion/internal/degeneration_impl.hpp>
 
+#include <geode/basic/cancellation.hpp>
 #include <geode/basic/pimpl_impl.hpp>
 #include <geode/basic/uuid.hpp>
 
@@ -43,6 +44,7 @@ namespace geode
         {
             for( const auto edge_id : Range{ mesh_.nb_edges() } )
             {
+                Cancellation::check();
                 if( mesh_.is_edge_degenerated( edge_id ) )
                 {
                     return true;
@@ -58,6 +60,7 @@ namespace geode
             };
             for( const auto edge_id : Range{ mesh_.nb_edges() } )
             {
+                Cancellation::check();
                 if( mesh_.edge_length( edge_id ) <= threshold )
                 {
                     degenerated_edges_index.add_issue( edge_id,

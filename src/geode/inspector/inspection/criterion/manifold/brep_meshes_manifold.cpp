@@ -30,6 +30,7 @@
 #include <async++.h>
 
 #include <geode/basic/algorithm.hpp>
+#include <geode/basic/cancellation.hpp>
 #include <geode/basic/logger.hpp>
 #include <geode/basic/pimpl_impl.hpp>
 
@@ -180,6 +181,7 @@ namespace geode
                 }
                 for( const auto polygon_id : Range{ mesh.nb_polygons() } )
                 {
+                    Cancellation::check();
                     for( const auto edge_id :
                         LRange{ mesh.nb_polygon_edges( polygon_id ) } )
                     {
@@ -344,22 +346,27 @@ namespace geode
         BRepMeshesManifoldInspectionResult result;
         async::parallel_invoke(
             [this, &result] {
+                Cancellation::check();
                 impl_->add_component_meshes_non_manifold_vertices(
                     result.meshes_non_manifold_vertices );
             },
             [this, &result] {
+                Cancellation::check();
                 impl_->add_component_meshes_non_manifold_edges(
                     result.meshes_non_manifold_edges );
             },
             [this, &result] {
+                Cancellation::check();
                 impl_->add_component_meshes_non_manifold_facets(
                     result.meshes_non_manifold_facets );
             },
             [this, &result] {
+                Cancellation::check();
                 impl_->add_model_non_manifold_edges(
                     result.brep_non_manifold_edges );
             },
             [this, &result] {
+                Cancellation::check();
                 impl_->add_model_non_manifold_facets(
                     result.brep_non_manifold_facets );
             } );

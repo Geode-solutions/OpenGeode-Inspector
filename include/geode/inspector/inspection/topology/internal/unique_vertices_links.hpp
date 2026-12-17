@@ -28,6 +28,7 @@
 
 #include <absl/strings/str_cat.h>
 
+#include <geode/basic/cancellation.hpp>
 #include <geode/basic/range.hpp>
 
 #include <geode/model/mixin/core/vertex_identifier.hpp>
@@ -76,6 +77,7 @@ namespace geode
         {
             for( const auto uv_id : Range{ model.nb_unique_vertices() } )
             {
+                Cancellation::check();
                 const auto& unique_vertex_cmvs =
                     model.component_mesh_vertices( uv_id );
                 if( unique_vertex_cmvs.empty() )
@@ -107,6 +109,7 @@ namespace geode
         {
             for( const auto uv_id : Range{ model.nb_unique_vertices() } )
             {
+                Cancellation::check();
                 const auto& unique_vertex_cmvs =
                     model.component_mesh_vertices( uv_id );
                 if( unique_vertex_cmvs.empty() )
@@ -159,6 +162,7 @@ namespace geode
         {
             for( const auto uv_id : Range{ model.nb_unique_vertices() } )
             {
+                Cancellation::check();
                 for( const auto& cmv : model.component_mesh_vertices( uv_id ) )
                 {
                     const auto nb_vertices =
