@@ -59,8 +59,7 @@ namespace geode
     WireInspectionResult WireInspector::inspect_wire() const
     {
         WireInspectionResult result;
-        ProgressLogger progress{ ProgressLogger::root, Logger::LEVEL::info,
-            "Inspecting Wire", 2 };
+        ProgressLogger progress{ Logger::LEVEL::info, "Inspecting Wire", 2 };
         async::parallel_invoke( internal::inspection_task( progress, "Meshes",
                                     [&result, this] {
                                         result.meshes = inspect_wire_meshes();

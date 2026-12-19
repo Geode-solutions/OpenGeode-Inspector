@@ -59,8 +59,7 @@ namespace geode
     BRepInspectionResult BRepInspector::inspect_brep() const
     {
         BRepInspectionResult result;
-        ProgressLogger progress{ ProgressLogger::root, Logger::LEVEL::info,
-            "Inspecting BRep", 2 };
+        ProgressLogger progress{ Logger::LEVEL::info, "Inspecting BRep", 2 };
         async::parallel_invoke( internal::inspection_task( progress, "Meshes",
                                     [&result, this] {
                                         result.meshes = inspect_brep_meshes();

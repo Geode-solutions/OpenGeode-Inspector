@@ -59,8 +59,7 @@ namespace geode
     SectionInspectionResult SectionInspector::inspect_section() const
     {
         SectionInspectionResult result;
-        ProgressLogger progress{ ProgressLogger::root, Logger::LEVEL::info,
-            "Inspecting Section", 2 };
+        ProgressLogger progress{ Logger::LEVEL::info, "Inspecting Section", 2 };
         async::parallel_invoke( internal::inspection_task( progress, "Meshes",
                                     [&result, this] {
                                         result.meshes =

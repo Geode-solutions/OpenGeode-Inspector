@@ -70,7 +70,7 @@ namespace geode
         SectionMeshesInspector::inspect_section_meshes() const
     {
         SectionMeshesInspectionResult result;
-        ProgressLogger progress{ ProgressLogger::root, Logger::LEVEL::info,
+        ProgressLogger progress{ Logger::LEVEL::info,
             "Inspecting Section meshes", 7 };
         async::parallel_invoke(
             internal::inspection_task( progress, "Unique vertices colocation",

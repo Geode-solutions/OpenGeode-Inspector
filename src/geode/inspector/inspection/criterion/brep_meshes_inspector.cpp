@@ -69,8 +69,8 @@ namespace geode
     BRepMeshesInspectionResult BRepMeshesInspector::inspect_brep_meshes() const
     {
         BRepMeshesInspectionResult result;
-        ProgressLogger progress{ ProgressLogger::root, Logger::LEVEL::info,
-            "Inspecting BRep meshes", 7 };
+        ProgressLogger progress{ Logger::LEVEL::info, "Inspecting BRep meshes",
+            7 };
         async::parallel_invoke(
             internal::inspection_task( progress, "Unique vertices colocation",
                 [&result, this] {

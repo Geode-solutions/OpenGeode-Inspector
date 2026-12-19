@@ -310,7 +310,7 @@ namespace geode
             WireTopologyInspectionResult result;
             // One step for the unique vertices links, one per component
             // inspection
-            ProgressLogger progress{ ProgressLogger::root, Logger::LEVEL::info,
+            ProgressLogger progress{ Logger::LEVEL::info,
                 "Inspecting Wire topology", 5 };
             internal::inspection_step(
                 progress, "Unique vertices links", [this, &result] {

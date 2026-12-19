@@ -69,8 +69,8 @@ namespace geode
         EdgedCurveInspector< dimension >::inspect_edged_curve() const
     {
         EdgedCurveInspectionResult result;
-        ProgressLogger progress{ ProgressLogger::root, Logger::LEVEL::info,
-            "Inspecting edged curve", 4 };
+        ProgressLogger progress{ Logger::LEVEL::info, "Inspecting edged curve",
+            4 };
         async::parallel_invoke(
             internal::inspection_task( progress, "Colocated points groups",
                 [&result, this] {

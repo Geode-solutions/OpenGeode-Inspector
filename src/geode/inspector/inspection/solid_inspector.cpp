@@ -79,8 +79,7 @@ namespace geode
     SolidInspectionResult SolidMeshInspector< dimension >::inspect_solid() const
     {
         SolidInspectionResult result;
-        ProgressLogger progress{ ProgressLogger::root, Logger::LEVEL::info,
-            "Inspecting solid", 9 };
+        ProgressLogger progress{ Logger::LEVEL::info, "Inspecting solid", 9 };
         async::parallel_invoke(
             internal::inspection_task( progress,
                 "Polyhedron facets with wrong adjacency",
