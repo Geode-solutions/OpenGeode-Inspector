@@ -142,7 +142,7 @@ namespace geode
             SectionTopologyInspectionResult result;
             // One step for the unique vertices links, one per component
             // inspection
-            ProgressLogger progress{ Logger::LEVEL::info,
+            ProgressLogger progress{ Logger::LEVEL::debug,
                 "Inspecting Section topology", 4 };
             internal::inspection_step(
                 progress, "Unique vertices links", [this, &result] {

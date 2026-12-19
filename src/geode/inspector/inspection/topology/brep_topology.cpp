@@ -224,7 +224,7 @@ namespace geode
             BRepTopologyInspectionResult result;
             // One step for the unique vertices links, one per component
             // inspection
-            ProgressLogger progress{ Logger::LEVEL::info,
+            ProgressLogger progress{ Logger::LEVEL::debug,
                 "Inspecting BRep topology", 5 };
             internal::inspection_step(
                 progress, "Unique vertices links", [this, &result] {

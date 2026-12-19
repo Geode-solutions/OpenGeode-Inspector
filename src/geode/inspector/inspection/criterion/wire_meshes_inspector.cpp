@@ -63,7 +63,7 @@ namespace geode
     WireMeshesInspectionResult WireMeshesInspector::inspect_wire_meshes() const
     {
         WireMeshesInspectionResult result;
-        ProgressLogger progress{ Logger::LEVEL::info, "Inspecting Wire meshes",
+        ProgressLogger progress{ Logger::LEVEL::debug, "Inspecting Wire meshes",
             4 };
         async::parallel_invoke(
             internal::inspection_task( progress, "Unique vertices colocation",

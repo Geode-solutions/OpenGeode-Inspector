@@ -80,7 +80,8 @@ namespace geode
         SurfaceMeshInspector< dimension >::inspect_surface() const
     {
         SurfaceInspectionResult result;
-        ProgressLogger progress{ Logger::LEVEL::info, "Inspecting surface", 9 };
+        ProgressLogger progress{ Logger::LEVEL::debug, "Inspecting surface",
+            9 };
         async::parallel_invoke(
             internal::inspection_task( progress,
                 "Polygon edges with wrong adjacency",
