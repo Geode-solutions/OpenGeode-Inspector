@@ -25,7 +25,10 @@
 
 #include <async++.h>
 
-#include <geode/basic/cancellation.hpp>
+#include <geode/basic/logger.hpp>
+#include <geode/basic/progress_logger.hpp>
+
+#include <geode/inspector/inspection/internal/inspection_progress.hpp>
 
 namespace geode
 {
@@ -66,35 +69,42 @@ namespace geode
     BRepMeshesInspectionResult BRepMeshesInspector::inspect_brep_meshes() const
     {
         BRepMeshesInspectionResult result;
+        ProgressLogger progress{ ProgressLogger::root, Logger::LEVEL::info,
+            "Inspecting BRep meshes", 7 };
         async::parallel_invoke(
-            [&result, this] {
-                Cancellation::check();
-                result.unique_vertices_colocation = inspect_unique_vertices();
-            },
-            [&result, this] {
-                Cancellation::check();
-                result.meshes_colocation = inspect_meshes_point_colocations();
-            },
-            [&result, this] {
-                Cancellation::check();
-                result.meshes_adjacencies = inspect_brep_meshes_adjacencies();
-            },
-            [&result, this] {
-                Cancellation::check();
-                result.meshes_degenerations = inspect_elements_degeneration();
-            },
-            [&result, this] {
-                Cancellation::check();
-                result.meshes_intersections = inspect_intersections();
-            },
-            [&result, this] {
-                Cancellation::check();
-                result.meshes_non_manifolds = inspect_brep_manifold();
-            },
-            [&result, this] {
-                Cancellation::check();
-                result.meshes_negative_elements = inspect_negative_elements();
-            } );
+            internal::inspection_task( progress, "Unique vertices colocation",
+                [&result, this] {
+                    result.unique_vertices_colocation =
+                        inspect_unique_vertices();
+                } ),
+            internal::inspection_task( progress, "Meshes colocation",
+                [&result, this] {
+                    result.meshes_colocation =
+                        inspect_meshes_point_colocations();
+                } ),
+            internal::inspection_task( progress, "Meshes adjacencies",
+                [&result, this] {
+                    result.meshes_adjacencies =
+                        inspect_brep_meshes_adjacencies();
+                } ),
+            internal::inspection_task( progress, "Meshes degenerations",
+                [&result, this] {
+                    result.meshes_degenerations =
+                        inspect_elements_degeneration();
+                } ),
+            internal::inspection_task( progress, "Meshes intersections",
+                [&result, this] {
+                    result.meshes_intersections = inspect_intersections();
+                } ),
+            internal::inspection_task( progress, "Meshes non manifolds",
+                [&result, this] {
+                    result.meshes_non_manifolds = inspect_brep_manifold();
+                } ),
+            internal::inspection_task(
+                progress, "Meshes negative elements", [&result, this] {
+                    result.meshes_negative_elements =
+                        inspect_negative_elements();
+                } ) );
         return result;
     }
 } // namespace geode

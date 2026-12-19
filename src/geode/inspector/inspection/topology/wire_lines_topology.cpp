@@ -23,7 +23,8 @@
 
 #include <geode/inspector/inspection/topology/wire_lines_topology.hpp>
 
-#include <geode/basic/cancellation.hpp>
+#include <geode/basic/logger.hpp>
+#include <geode/basic/progress_logger.hpp>
 
 #include <geode/mesh/core/edged_curve.hpp>
 
@@ -170,9 +171,11 @@ namespace geode
     {
         WireLinesTopologyInspectionResult result;
         internal::inspect_lines_meshes( wire_, result );
+        ProgressLogger logger{ Logger::LEVEL::debug,
+            "Inspecting lines topology", wire_.nb_unique_vertices() };
         for( const auto unique_vertex_id : Range{ wire_.nb_unique_vertices() } )
         {
-            Cancellation::check();
+            logger.increment();
             internal::add_unique_vertex_issue(
                 result.unique_vertices_linked_to_a_single_and_invalid_line,
                 unique_vertex_id, [this, unique_vertex_id] {

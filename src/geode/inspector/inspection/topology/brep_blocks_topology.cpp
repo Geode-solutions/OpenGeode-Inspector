@@ -35,6 +35,7 @@
 #include <geode/basic/attribute_manager.hpp>
 #include <geode/basic/cancellation.hpp>
 #include <geode/basic/logger.hpp>
+#include <geode/basic/progress_logger.hpp>
 
 #include <geode/geometry/aabb.hpp>
 #include <geode/geometry/bounding_box.hpp>
@@ -1437,9 +1438,12 @@ namespace geode
                     0, "ModelBoundaries don't form a valid closed surface." );
             }
         }
+        ProgressLogger logger{ Logger::LEVEL::debug,
+            "Inspecting blocks topology",
+            brep_.nb_unique_vertices() + brep_.nb_active_blocks() };
         for( const auto unique_vertex_id : Range{ brep_.nb_unique_vertices() } )
         {
-            Cancellation::check();
+            logger.increment();
             internal::add_unique_vertex_issue(
                 result
                     .unique_vertices_part_of_two_blocks_and_no_boundary_surface,
@@ -1476,7 +1480,7 @@ namespace geode
         }
         for( const auto& block : brep_.active_blocks() )
         {
-            Cancellation::check();
+            logger.increment();
             const auto block_open_lines = block_boundary_free_lines( block );
             if( !block_open_lines.empty() )
             {

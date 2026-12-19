@@ -28,6 +28,7 @@
 #include <async++.h>
 
 #include <geode/basic/logger.hpp>
+#include <geode/basic/progress_logger.hpp>
 
 #include <geode/mesh/core/surface_mesh.hpp>
 
@@ -53,21 +54,25 @@ namespace geode
                 async::task< std::pair< uuid, InspectionIssues< index_t > > > >
                 line_tasks;
             line_tasks.reserve( model.nb_active_lines() );
+            ProgressLogger logger{ Logger::LEVEL::debug,
+                "Inspecting lines small edges", model.nb_active_lines() };
             for( const auto& line : model.active_lines() )
             {
-                line_tasks.emplace_back( async::spawn( [&threshold, &line] {
-                    const EdgedCurveDegeneration< Model::dim > inspector{
-                        line.mesh()
-                    };
-                    std::pair< uuid, InspectionIssues< index_t > > result;
-                    auto& [line_id, issues] = result;
-                    line_id = line.id();
-                    issues = inspector.small_edges( threshold );
-                    issues.set_description( absl::StrCat( "Line ",
-                        line.name().value_or( line.id().string() ), " (",
-                        line.id().string(), ") small edges" ) );
-                    return result;
-                } ) );
+                line_tasks.emplace_back(
+                    async::spawn( [&threshold, &line, &logger] {
+                        const EdgedCurveDegeneration< Model::dim > inspector{
+                            line.mesh()
+                        };
+                        std::pair< uuid, InspectionIssues< index_t > > result;
+                        auto& [line_id, issues] = result;
+                        line_id = line.id();
+                        issues = inspector.small_edges( threshold );
+                        issues.set_description( absl::StrCat( "Line ",
+                            line.name().value_or( line.id().string() ), " (",
+                            line.id().string(), ") small edges" ) );
+                        logger.increment();
+                        return result;
+                    } ) );
             }
             for( auto& task :
                 async::when_all( line_tasks.begin(), line_tasks.end() ).get() )
@@ -103,10 +108,13 @@ namespace geode
                 std::tuple< uuid, InspectionIssues< index_t >, bool > > >
                 surface_tasks;
             surface_tasks.reserve( model_.nb_active_surfaces() );
+            ProgressLogger logger{ Logger::LEVEL::debug,
+                "Inspecting surfaces small edges",
+                model_.nb_active_surfaces() };
             for( const auto& surface : model_.active_surfaces() )
             {
-                surface_tasks.emplace_back( async::spawn( [&threshold,
-                                                              &surface] {
+                surface_tasks.emplace_back( async::spawn( [&threshold, &surface,
+                                                              &logger] {
                     const auto& mesh = surface.mesh();
                     std::tuple< uuid, InspectionIssues< index_t >, bool >
                         result;
@@ -117,6 +125,9 @@ namespace geode
                             inspector{ mesh };
                         issues = inspector.small_edges( threshold );
                     }
+                    // Last cancellation point: the edges enabled below must
+                    // be recorded to be disabled later
+                    logger.increment();
                     // Keep the edges referenced by the issues
                     if( issues.nb_issues() != 0 && !mesh.are_edges_enabled() )
                     {
@@ -176,9 +187,13 @@ namespace geode
                 async::task< std::pair< uuid, InspectionIssues< index_t > > > >
                 tasks;
             tasks.reserve( model_.nb_active_surfaces() );
+            ProgressLogger logger{ Logger::LEVEL::debug,
+                "Inspecting surfaces small height polygons",
+                model_.nb_active_surfaces() };
             for( const auto& surface : model_.active_surfaces() )
             {
-                tasks.emplace_back( async::spawn( [&threshold, &surface] {
+                tasks.emplace_back( async::spawn( [&threshold, &surface,
+                                                      &logger] {
                     const geode::SurfaceMeshDegeneration< Model::dim >
                         inspector{ surface.mesh() };
                     std::pair< uuid, InspectionIssues< index_t > > result;
@@ -188,6 +203,7 @@ namespace geode
                     issues.set_description( absl::StrCat( "Surface ",
                         surface.name().value_or( surface.id().string() ), " (",
                         surface.id().string(), ") small height polygons" ) );
+                    logger.increment();
                     return result;
                 } ) );
             }

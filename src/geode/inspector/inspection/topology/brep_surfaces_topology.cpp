@@ -31,6 +31,8 @@
 
 #include <geode/basic/algorithm.hpp>
 #include <geode/basic/cancellation.hpp>
+#include <geode/basic/logger.hpp>
+#include <geode/basic/progress_logger.hpp>
 
 #include <geode/geometry/point.hpp>
 
@@ -502,9 +504,12 @@ namespace geode
     {
         BRepSurfacesTopologyInspectionResult result;
         const auto meshed_blocks = internal::brep_blocks_are_meshed( brep_ );
+        ProgressLogger logger{ Logger::LEVEL::debug,
+            "Inspecting surfaces topology",
+            brep_.nb_active_surfaces() + brep_.nb_unique_vertices() };
         for( const auto& surface : brep_.active_surfaces() )
         {
-            Cancellation::check();
+            logger.increment();
             if( !surface_is_meshed( brep_.surface( surface.id() ) ) )
             {
                 result.surfaces_not_meshed.add_issue( surface.id(),
@@ -577,7 +582,7 @@ namespace geode
         }
         for( const auto unique_vertex_id : Range{ brep_.nb_unique_vertices() } )
         {
-            Cancellation::check();
+            logger.increment();
             internal::add_unique_vertex_issue(
                 result
                     .unique_vertices_linked_to_a_surface_with_invalid_embbedings,

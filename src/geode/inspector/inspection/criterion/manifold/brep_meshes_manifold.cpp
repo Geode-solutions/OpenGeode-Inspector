@@ -33,6 +33,7 @@
 #include <geode/basic/cancellation.hpp>
 #include <geode/basic/logger.hpp>
 #include <geode/basic/pimpl_impl.hpp>
+#include <geode/basic/progress_logger.hpp>
 
 #include <geode/mesh/core/detail/vertex_cycle.hpp>
 #include <geode/mesh/core/edged_curve.hpp>
@@ -49,6 +50,8 @@
 #include <geode/inspector/inspection/criterion/manifold/solid_edge_manifold.hpp>
 #include <geode/inspector/inspection/criterion/manifold/solid_facet_manifold.hpp>
 #include <geode/inspector/inspection/criterion/manifold/solid_vertex_manifold.hpp>
+
+#include <geode/inspector/inspection/internal/inspection_progress.hpp>
 
 namespace geode
 {
@@ -344,32 +347,34 @@ namespace geode
         BRepComponentMeshesManifold::inspect_brep_manifold() const
     {
         BRepMeshesManifoldInspectionResult result;
+        ProgressLogger progress{ Logger::LEVEL::debug,
+            "Inspecting BRep meshes manifold", 5 };
         async::parallel_invoke(
-            [this, &result] {
-                Cancellation::check();
-                impl_->add_component_meshes_non_manifold_vertices(
-                    result.meshes_non_manifold_vertices );
-            },
-            [this, &result] {
-                Cancellation::check();
-                impl_->add_component_meshes_non_manifold_edges(
-                    result.meshes_non_manifold_edges );
-            },
-            [this, &result] {
-                Cancellation::check();
-                impl_->add_component_meshes_non_manifold_facets(
-                    result.meshes_non_manifold_facets );
-            },
-            [this, &result] {
-                Cancellation::check();
-                impl_->add_model_non_manifold_edges(
-                    result.brep_non_manifold_edges );
-            },
-            [this, &result] {
-                Cancellation::check();
-                impl_->add_model_non_manifold_facets(
-                    result.brep_non_manifold_facets );
-            } );
+            internal::inspection_task( progress, "Meshes non manifold vertices",
+                [this, &result] {
+                    impl_->add_component_meshes_non_manifold_vertices(
+                        result.meshes_non_manifold_vertices );
+                } ),
+            internal::inspection_task( progress, "Meshes non manifold edges",
+                [this, &result] {
+                    impl_->add_component_meshes_non_manifold_edges(
+                        result.meshes_non_manifold_edges );
+                } ),
+            internal::inspection_task( progress, "Meshes non manifold facets",
+                [this, &result] {
+                    impl_->add_component_meshes_non_manifold_facets(
+                        result.meshes_non_manifold_facets );
+                } ),
+            internal::inspection_task( progress, "Brep non manifold edges",
+                [this, &result] {
+                    impl_->add_model_non_manifold_edges(
+                        result.brep_non_manifold_edges );
+                } ),
+            internal::inspection_task(
+                progress, "Brep non manifold facets", [this, &result] {
+                    impl_->add_model_non_manifold_facets(
+                        result.brep_non_manifold_facets );
+                } ) );
         return result;
     }
 } // namespace geode

@@ -27,7 +27,8 @@
 
 #include <optional>
 
-#include <geode/basic/cancellation.hpp>
+#include <geode/basic/logger.hpp>
+#include <geode/basic/progress_logger.hpp>
 
 #include <geode/mesh/core/point_set.hpp>
 
@@ -314,9 +315,12 @@ namespace geode
         BRepCornersTopology::inspect_corners_topology() const
     {
         BRepCornersTopologyInspectionResult result;
+        ProgressLogger logger{ Logger::LEVEL::debug,
+            "Inspecting corners topology",
+            brep_.nb_active_corners() + brep_.nb_unique_vertices() };
         for( const auto& corner : brep_.active_corners() )
         {
-            Cancellation::check();
+            logger.increment();
             if( !corner_is_meshed( brep_.corner( corner.id() ) ) )
             {
                 result.corners_not_meshed.add_issue( corner.id(),
@@ -339,7 +343,7 @@ namespace geode
         }
         for( const auto unique_vertex_id : Range{ brep_.nb_unique_vertices() } )
         {
-            Cancellation::check();
+            logger.increment();
             internal::add_unique_vertex_issue(
                 result.unique_vertices_linked_to_multiple_corners,
                 unique_vertex_id, [&] {

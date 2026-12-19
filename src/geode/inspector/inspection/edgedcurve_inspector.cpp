@@ -25,9 +25,12 @@
 
 #include <async++.h>
 
-#include <geode/basic/cancellation.hpp>
+#include <geode/basic/logger.hpp>
+#include <geode/basic/progress_logger.hpp>
 
 #include <geode/mesh/core/edged_curve.hpp>
+
+#include <geode/inspector/inspection/internal/inspection_progress.hpp>
 
 namespace geode
 {
@@ -66,24 +69,26 @@ namespace geode
         EdgedCurveInspector< dimension >::inspect_edged_curve() const
     {
         EdgedCurveInspectionResult result;
+        ProgressLogger progress{ ProgressLogger::root, Logger::LEVEL::info,
+            "Inspecting edged curve", 4 };
         async::parallel_invoke(
-            [&result, this] {
-                Cancellation::check();
-                result.colocated_points_groups =
-                    this->colocated_points_groups();
-            },
-            [&result, this] {
-                Cancellation::check();
-                result.degenerated_edges = this->degenerated_edges();
-            },
-            [&result, this] {
-                Cancellation::check();
-                result.isolated_vertices = this->isolated_vertices();
-            },
-            [&result, this] {
-                Cancellation::check();
-                result.branching_vertices = this->branching_vertices();
-            } );
+            internal::inspection_task( progress, "Colocated points groups",
+                [&result, this] {
+                    result.colocated_points_groups =
+                        this->colocated_points_groups();
+                } ),
+            internal::inspection_task( progress, "Degenerated edges",
+                [&result, this] {
+                    result.degenerated_edges = this->degenerated_edges();
+                } ),
+            internal::inspection_task( progress, "Isolated vertices",
+                [&result, this] {
+                    result.isolated_vertices = this->isolated_vertices();
+                } ),
+            internal::inspection_task(
+                progress, "Branching vertices", [&result, this] {
+                    result.branching_vertices = this->branching_vertices();
+                } ) );
         return result;
     }
 

@@ -25,9 +25,12 @@
 
 #include <async++.h>
 
-#include <geode/basic/cancellation.hpp>
+#include <geode/basic/logger.hpp>
+#include <geode/basic/progress_logger.hpp>
 
 #include <geode/mesh/core/surface_mesh.hpp>
+
+#include <geode/inspector/inspection/internal/inspection_progress.hpp>
 
 namespace geode
 {
@@ -77,45 +80,50 @@ namespace geode
         SurfaceMeshInspector< dimension >::inspect_surface() const
     {
         SurfaceInspectionResult result;
+        ProgressLogger progress{ ProgressLogger::root, Logger::LEVEL::info,
+            "Inspecting surface", 9 };
         async::parallel_invoke(
-            [&result, this] {
-                Cancellation::check();
-                result.polygon_edges_with_wrong_adjacency =
-                    this->polygon_edges_with_wrong_adjacency();
-            },
-            [&result, this] {
-                Cancellation::check();
-                result.colocated_points_groups =
-                    this->colocated_points_groups();
-            },
-            [&result, this] {
-                Cancellation::check();
-                result.degenerated_edges = this->degenerated_edges();
-            },
-            [&result, this] {
-                Cancellation::check();
-                result.degenerated_polygons = this->degenerated_polygons();
-            },
-            [&result, this] {
-                Cancellation::check();
-                result.non_manifold_edges = this->non_manifold_edges();
-            },
-            [&result, this] {
-                Cancellation::check();
-                result.non_manifold_vertices = this->non_manifold_vertices();
-            },
-            [&result, this] {
-                Cancellation::check();
-                result.intersecting_elements = this->intersecting_elements();
-            },
-            [&result, this] {
-                Cancellation::check();
-                result.negative_polygons = this->negative_polygons();
-            },
-            [&result, this] {
-                Cancellation::check();
-                result.isolated_vertices = this->isolated_vertices();
-            } );
+            internal::inspection_task( progress,
+                "Polygon edges with wrong adjacency",
+                [&result, this] {
+                    result.polygon_edges_with_wrong_adjacency =
+                        this->polygon_edges_with_wrong_adjacency();
+                } ),
+            internal::inspection_task( progress, "Colocated points groups",
+                [&result, this] {
+                    result.colocated_points_groups =
+                        this->colocated_points_groups();
+                } ),
+            internal::inspection_task( progress, "Degenerated edges",
+                [&result, this] {
+                    result.degenerated_edges = this->degenerated_edges();
+                } ),
+            internal::inspection_task( progress, "Degenerated polygons",
+                [&result, this] {
+                    result.degenerated_polygons = this->degenerated_polygons();
+                } ),
+            internal::inspection_task( progress, "Non manifold edges",
+                [&result, this] {
+                    result.non_manifold_edges = this->non_manifold_edges();
+                } ),
+            internal::inspection_task( progress, "Non manifold vertices",
+                [&result, this] {
+                    result.non_manifold_vertices =
+                        this->non_manifold_vertices();
+                } ),
+            internal::inspection_task( progress, "Intersecting elements",
+                [&result, this] {
+                    result.intersecting_elements =
+                        this->intersecting_elements();
+                } ),
+            internal::inspection_task( progress, "Negative polygons",
+                [&result, this] {
+                    result.negative_polygons = this->negative_polygons();
+                } ),
+            internal::inspection_task(
+                progress, "Isolated vertices", [&result, this] {
+                    result.isolated_vertices = this->isolated_vertices();
+                } ) );
         return result;
     }
 

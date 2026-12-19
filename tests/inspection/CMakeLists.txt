@@ -236,6 +236,16 @@ add_geode_test(
 )
 
 add_geode_test(
+    SOURCE "test-progress.cpp"
+    DEPENDENCIES
+        OpenGeode::basic
+        OpenGeode::geometry
+        OpenGeode::mesh
+        OpenGeode::model
+        ${PROJECT_NAME}::inspection
+)
+
+add_geode_test(
     SOURCE "test-brep.cpp"
     DEPENDENCIES
         OpenGeode::basic

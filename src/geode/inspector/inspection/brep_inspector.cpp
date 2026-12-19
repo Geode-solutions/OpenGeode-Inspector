@@ -25,9 +25,12 @@
 
 #include <async++.h>
 
-#include <geode/basic/cancellation.hpp>
+#include <geode/basic/logger.hpp>
+#include <geode/basic/progress_logger.hpp>
 
 #include <geode/model/representation/core/brep.hpp>
+
+#include <geode/inspector/inspection/internal/inspection_progress.hpp>
 
 namespace geode
 {
@@ -56,15 +59,15 @@ namespace geode
     BRepInspectionResult BRepInspector::inspect_brep() const
     {
         BRepInspectionResult result;
-        async::parallel_invoke(
-            [&result, this] {
-                Cancellation::check();
-                result.meshes = inspect_brep_meshes();
-            },
-            [&result, this] {
-                Cancellation::check();
+        ProgressLogger progress{ ProgressLogger::root, Logger::LEVEL::info,
+            "Inspecting BRep", 2 };
+        async::parallel_invoke( internal::inspection_task( progress, "Meshes",
+                                    [&result, this] {
+                                        result.meshes = inspect_brep_meshes();
+                                    } ),
+            internal::inspection_task( progress, "Topology", [&result, this] {
                 result.topology = inspect_brep_topology();
-            } );
+            } ) );
         return result;
     }
 } // namespace geode

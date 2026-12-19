@@ -141,6 +141,7 @@ add_geode_library(
         "surface_inspector.hpp"
         "solid_inspector.hpp"
     INTERNAL_HEADERS
+        "internal/inspection_progress.hpp"
         "criterion/internal/colocation_impl.hpp"
         "criterion/internal/component_meshes_adjacency.hpp"
         "criterion/internal/component_meshes_degeneration.hpp"

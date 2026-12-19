@@ -30,6 +30,7 @@
 #include <geode/basic/cancellation.hpp>
 #include <geode/basic/logger.hpp>
 #include <geode/basic/pimpl_impl.hpp>
+#include <geode/basic/progress_logger.hpp>
 
 #include <geode/geometry/point.hpp>
 
@@ -48,6 +49,8 @@
 #include <geode/model/representation/core/wire.hpp>
 
 #include <geode/inspector/inspection/criterion/colocation/pointset_colocation.hpp>
+
+#include <geode/inspector/inspection/internal/inspection_progress.hpp>
 
 namespace
 {
@@ -368,19 +371,23 @@ namespace geode
         UniqueVerticesColocation< Model >::inspect_unique_vertices() const
     {
         UniqueVerticesInspectionResult result;
+        ProgressLogger progress{ Logger::LEVEL::debug,
+            "Inspecting unique vertices colocation", 3 };
         // Built once before the two passes, which both use it
         impl_->initialize();
+        progress.increment();
         async::parallel_invoke(
-            [&result, this] {
-                Cancellation::check();
-                impl_->add_colocated_unique_vertices_groups(
-                    result.colocated_unique_vertices_groups );
-            },
-            [&result, this] {
-                Cancellation::check();
-                impl_->add_unique_vertices_linked_to_different_points(
-                    result.unique_vertices_linked_to_different_points );
-            } );
+            internal::inspection_task( progress,
+                "Colocated unique vertices groups",
+                [&result, this] {
+                    impl_->add_colocated_unique_vertices_groups(
+                        result.colocated_unique_vertices_groups );
+                } ),
+            internal::inspection_task( progress,
+                "Unique vertices linked to different points", [&result, this] {
+                    impl_->add_unique_vertices_linked_to_different_points(
+                        result.unique_vertices_linked_to_different_points );
+                } ) );
         return result;
     }
 

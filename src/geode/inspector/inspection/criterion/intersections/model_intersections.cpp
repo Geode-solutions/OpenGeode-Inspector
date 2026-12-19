@@ -30,6 +30,7 @@
 #include <geode/basic/cancellation.hpp>
 #include <geode/basic/logger.hpp>
 #include <geode/basic/pimpl_impl.hpp>
+#include <geode/basic/progress_logger.hpp>
 
 #include <geode/geometry/aabb.hpp>
 #include <geode/geometry/basic_objects/segment.hpp>
@@ -879,13 +880,14 @@ namespace geode
         // to a few ranges per thread. Results are kept in the job order.
         template < typename Job >
         [[nodiscard]] static IntersectionsResult parallel_results(
-            index_t nb_jobs, const Job& job )
+            const std::string& message, index_t nb_jobs, const Job& job )
         {
+            ProgressLogger logger{ Logger::LEVEL::debug, message, nb_jobs };
             std::vector< IntersectionsResult > results( nb_jobs );
             async::parallel_for( async::irange( index_t{ 0 }, nb_jobs ),
-                [&results, &job]( index_t job_id ) {
-                    Cancellation::check();
+                [&results, &job, &logger]( index_t job_id ) {
                     results[job_id] = job( job_id );
+                    logger.increment();
                 } );
             IntersectionsResult intersections;
             for( auto& result : results )
@@ -943,7 +945,7 @@ namespace geode
             }
             const auto nb_surfaces =
                 static_cast< index_t >( surfaces_model_tree_.uuids_.size() );
-            return parallel_results(
+            return parallel_results( "Intersecting surfaces",
                 nb_surfaces + static_cast< index_t >( surfaces_overlap.size() ),
                 [this, &surfaces_overlap, nb_surfaces]( index_t job_id ) {
                     if( job_id < nb_surfaces )
@@ -992,7 +994,7 @@ namespace geode
                         ComponentOverlap{} );
             const auto nb_lines =
                 static_cast< index_t >( lines_model_tree_.uuids_.size() );
-            return parallel_results(
+            return parallel_results( "Intersecting lines",
                 nb_lines + static_cast< index_t >( lines_overlap.size() ),
                 [this, &lines_overlap, nb_lines]( index_t job_id ) {
                     if( job_id < nb_lines )
@@ -1031,7 +1033,7 @@ namespace geode
                     embedded_overlaps.push_back( components );
                 }
             }
-            return parallel_results(
+            return parallel_results( "Intersecting lines and surfaces",
                 static_cast< index_t >( embedded_overlaps.size() ),
                 [this, &brep, &embedded_overlaps]( index_t job_id ) {
                     const auto& [surface_tree_id, line_tree_id] =
