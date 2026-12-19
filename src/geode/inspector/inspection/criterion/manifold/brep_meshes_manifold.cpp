@@ -365,13 +365,13 @@ namespace geode
                     impl_->add_component_meshes_non_manifold_facets(
                         result.meshes_non_manifold_facets );
                 } ),
-            internal::inspection_task( progress, "Brep non manifold edges",
+            internal::inspection_task( progress, "BRep non manifold edges",
                 [this, &result] {
                     impl_->add_model_non_manifold_edges(
                         result.brep_non_manifold_edges );
                 } ),
             internal::inspection_task(
-                progress, "Brep non manifold facets", [this, &result] {
+                progress, "BRep non manifold facets", [this, &result] {
                     impl_->add_model_non_manifold_facets(
                         result.brep_non_manifold_facets );
                 } ) );

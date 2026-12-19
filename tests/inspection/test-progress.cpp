@@ -77,7 +77,21 @@ namespace
             return result;
         }
 
+        static std::vector< geode::uuid > take_failed()
+        {
+            const std::lock_guard< std::mutex > locking{ mutex() };
+            auto result = std::move( failed_loggers() );
+            failed_loggers().clear();
+            return result;
+        }
+
     private:
+        static std::vector< geode::uuid >& failed_loggers()
+        {
+            static std::vector< geode::uuid > loggers;
+            return loggers;
+        }
+
         static std::mutex& mutex()
         {
             static std::mutex mutex;
@@ -109,9 +123,11 @@ namespace
         {
         }
 
-        void failed( const geode::uuid& /*progress_logger_id*/,
+        void failed( const geode::uuid& progress_logger_id,
             geode::Logger::LEVEL /*level*/ ) override
         {
+            const std::lock_guard< std::mutex > locking{ mutex() };
+            failed_loggers().push_back( progress_logger_id );
         }
 
         void operation_update(
@@ -132,6 +148,7 @@ namespace
             geode::ProgressLoggerManager::set_operation_refresh_interval(
                 absl::ZeroDuration() );
             RecordingClient::take();
+            RecordingClient::take_failed();
         }
 
         ~EveryOperationEvent()
@@ -174,6 +191,10 @@ namespace
             operation.increment();
         }
         const auto operations = RecordingClient::take();
+        // Every logger of the inspection must reach its number of steps
+        geode::OpenGeodeInspectorInspectionException::test(
+            RecordingClient::take_failed().empty(), "[Test] Inspection ",
+            nested_messages.front(), " should not end any logger as failed" );
         std::optional< geode::uuid > operation_id;
         std::vector< bool > has_nested( nested_messages.size(), false );
         for( const auto& operation : operations )

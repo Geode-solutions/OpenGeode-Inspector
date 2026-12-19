@@ -243,6 +243,7 @@ add_geode_test(
         OpenGeode::mesh
         OpenGeode::model
         ${PROJECT_NAME}::inspection
+    ESSENTIAL
 )
 
 add_geode_test(
