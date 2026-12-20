@@ -329,7 +329,7 @@ void test_solid_progress()
         [&inspector] {
             [[maybe_unused]] const auto result = inspector.inspect_solid();
         },
-        { "Inspecting solid", "Degenerated polyhedra" } );
+        { "Inspecting solid" } );
 }
 
 void test_surface_progress()
@@ -345,7 +345,7 @@ void test_surface_progress()
         [&inspector] {
             [[maybe_unused]] const auto result = inspector.inspect_surface();
         },
-        { "Inspecting surface", "Intersecting elements" } );
+        { "Inspecting surface" } );
 }
 
 void test_edged_curve_progress()
@@ -361,7 +361,7 @@ void test_edged_curve_progress()
             [[maybe_unused]] const auto result =
                 inspector.inspect_edged_curve();
         },
-        { "Inspecting edged curve", "Branching vertices" } );
+        { "Inspecting edged curve" } );
 }
 
 int main()

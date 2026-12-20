@@ -81,47 +81,45 @@ namespace geode
         SolidInspectionResult result;
         ProgressLogger progress{ Logger::LEVEL::debug, "Inspecting solid", 9 };
         async::parallel_invoke(
-            internal::inspection_task( progress,
-                "Polyhedron facets with wrong adjacency",
+            internal::counted_inspection_task( progress,
                 [&result, this] {
                     result.polyhedron_facets_with_wrong_adjacency =
                         this->polyhedron_facets_with_wrong_adjacency();
                 } ),
-            internal::inspection_task( progress, "Colocated points groups",
+            internal::counted_inspection_task( progress,
                 [&result, this] {
                     result.colocated_points_groups =
                         this->colocated_points_groups();
                 } ),
-            internal::inspection_task( progress, "Degenerated edges",
+            internal::counted_inspection_task( progress,
                 [&result, this] {
                     result.degenerated_edges = this->degenerated_edges();
                 } ),
-            internal::inspection_task( progress, "Degenerated polyhedra",
+            internal::counted_inspection_task( progress,
                 [&result, this] {
                     result.degenerated_polyhedra =
                         this->degenerated_polyhedra();
                 } ),
-            internal::inspection_task( progress, "Non manifold vertices",
+            internal::counted_inspection_task( progress,
                 [&result, this] {
                     result.non_manifold_vertices =
                         this->non_manifold_vertices();
                 } ),
-            internal::inspection_task( progress, "Non manifold edges",
+            internal::counted_inspection_task( progress,
                 [&result, this] {
                     result.non_manifold_edges = this->non_manifold_edges();
                 } ),
-            internal::inspection_task( progress, "Non manifold facets",
+            internal::counted_inspection_task( progress,
                 [&result, this] {
                     result.non_manifold_facets = this->non_manifold_facets();
                 } ),
-            internal::inspection_task( progress, "Negative polyhedra",
+            internal::counted_inspection_task( progress,
                 [&result, this] {
                     result.negative_polyhedra = this->negative_polyhedra();
                 } ),
-            internal::inspection_task(
-                progress, "Isolated vertices", [&result, this] {
-                    result.isolated_vertices = this->isolated_vertices();
-                } ) );
+            internal::counted_inspection_task( progress, [&result, this] {
+                result.isolated_vertices = this->isolated_vertices();
+            } ) );
         return result;
     }
 

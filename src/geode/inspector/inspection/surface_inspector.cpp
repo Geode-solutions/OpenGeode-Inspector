@@ -83,47 +83,45 @@ namespace geode
         ProgressLogger progress{ Logger::LEVEL::debug, "Inspecting surface",
             9 };
         async::parallel_invoke(
-            internal::inspection_task( progress,
-                "Polygon edges with wrong adjacency",
+            internal::counted_inspection_task( progress,
                 [&result, this] {
                     result.polygon_edges_with_wrong_adjacency =
                         this->polygon_edges_with_wrong_adjacency();
                 } ),
-            internal::inspection_task( progress, "Colocated points groups",
+            internal::counted_inspection_task( progress,
                 [&result, this] {
                     result.colocated_points_groups =
                         this->colocated_points_groups();
                 } ),
-            internal::inspection_task( progress, "Degenerated edges",
+            internal::counted_inspection_task( progress,
                 [&result, this] {
                     result.degenerated_edges = this->degenerated_edges();
                 } ),
-            internal::inspection_task( progress, "Degenerated polygons",
+            internal::counted_inspection_task( progress,
                 [&result, this] {
                     result.degenerated_polygons = this->degenerated_polygons();
                 } ),
-            internal::inspection_task( progress, "Non manifold edges",
+            internal::counted_inspection_task( progress,
                 [&result, this] {
                     result.non_manifold_edges = this->non_manifold_edges();
                 } ),
-            internal::inspection_task( progress, "Non manifold vertices",
+            internal::counted_inspection_task( progress,
                 [&result, this] {
                     result.non_manifold_vertices =
                         this->non_manifold_vertices();
                 } ),
-            internal::inspection_task( progress, "Intersecting elements",
+            internal::counted_inspection_task( progress,
                 [&result, this] {
                     result.intersecting_elements =
                         this->intersecting_elements();
                 } ),
-            internal::inspection_task( progress, "Negative polygons",
+            internal::counted_inspection_task( progress,
                 [&result, this] {
                     result.negative_polygons = this->negative_polygons();
                 } ),
-            internal::inspection_task(
-                progress, "Isolated vertices", [&result, this] {
-                    result.isolated_vertices = this->isolated_vertices();
-                } ) );
+            internal::counted_inspection_task( progress, [&result, this] {
+                result.isolated_vertices = this->isolated_vertices();
+            } ) );
         return result;
     }
 

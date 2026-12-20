@@ -68,5 +68,22 @@ namespace geode
                 inspection_step( inspection, message, step );
             };
         }
+
+        /*!
+         * Task running a step without loggers of its own, for
+         * async::parallel_invoke: the inspection logger moves one step
+         * forward once the step is done. Use it for criteria that report no
+         * progress themselves (e.g. the criteria of a single mesh), instead
+         * of a step logger without children.
+         */
+        template < typename Step >
+        [[nodiscard]] auto counted_inspection_task(
+            ProgressLogger& inspection, Step step )
+        {
+            return [&inspection, step = std::move( step )] {
+                step();
+                inspection.increment();
+            };
+        }
     } // namespace internal
 } // namespace geode

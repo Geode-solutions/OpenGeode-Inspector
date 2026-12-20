@@ -241,7 +241,6 @@ namespace geode
         for( const auto unique_vertex_id :
             Range{ section_.nb_unique_vertices() } )
         {
-            logger.increment();
             internal::add_unique_vertex_issue(
                 result
                     .unique_vertices_linked_to_a_surface_with_invalid_embbedings,
@@ -256,6 +255,8 @@ namespace geode
                     return vertex_is_part_of_line_and_not_on_surface_border(
                         unique_vertex_id );
                 } );
+            internal::increment_unique_vertices_progress(
+                logger, unique_vertex_id, section_.nb_unique_vertices() );
         }
         return result;
     }

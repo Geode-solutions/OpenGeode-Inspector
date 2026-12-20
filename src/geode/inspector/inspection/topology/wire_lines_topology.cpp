@@ -175,7 +175,6 @@ namespace geode
             "Inspecting lines topology", wire_.nb_unique_vertices() };
         for( const auto unique_vertex_id : Range{ wire_.nb_unique_vertices() } )
         {
-            logger.increment();
             internal::add_unique_vertex_issue(
                 result.unique_vertices_linked_to_a_single_and_invalid_line,
                 unique_vertex_id, [this, unique_vertex_id] {
@@ -195,6 +194,8 @@ namespace geode
                     return vertex_is_shared_by_more_than_two_line_edges(
                         unique_vertex_id );
                 } );
+            internal::increment_unique_vertices_progress(
+                logger, unique_vertex_id, wire_.nb_unique_vertices() );
         }
         return result;
     }

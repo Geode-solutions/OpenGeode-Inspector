@@ -1443,7 +1443,6 @@ namespace geode
             brep_.nb_unique_vertices() + brep_.nb_active_blocks() };
         for( const auto unique_vertex_id : Range{ brep_.nb_unique_vertices() } )
         {
-            logger.increment();
             internal::add_unique_vertex_issue(
                 result
                     .unique_vertices_part_of_two_blocks_and_no_boundary_surface,
@@ -1477,6 +1476,8 @@ namespace geode
                     return vertex_is_part_of_invalid_multiple_surfaces(
                         unique_vertex_id );
                 } );
+            internal::increment_unique_vertices_progress(
+                logger, unique_vertex_id, brep_.nb_unique_vertices() );
         }
         for( const auto& block : brep_.active_blocks() )
         {

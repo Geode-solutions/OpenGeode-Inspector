@@ -71,24 +71,22 @@ namespace geode
         EdgedCurveInspectionResult result;
         ProgressLogger progress{ Logger::LEVEL::debug, "Inspecting edged curve",
             4 };
-        async::parallel_invoke(
-            internal::inspection_task( progress, "Colocated points groups",
-                [&result, this] {
-                    result.colocated_points_groups =
-                        this->colocated_points_groups();
-                } ),
-            internal::inspection_task( progress, "Degenerated edges",
+        async::parallel_invoke( internal::counted_inspection_task( progress,
+                                    [&result, this] {
+                                        result.colocated_points_groups =
+                                            this->colocated_points_groups();
+                                    } ),
+            internal::counted_inspection_task( progress,
                 [&result, this] {
                     result.degenerated_edges = this->degenerated_edges();
                 } ),
-            internal::inspection_task( progress, "Isolated vertices",
+            internal::counted_inspection_task( progress,
                 [&result, this] {
                     result.isolated_vertices = this->isolated_vertices();
                 } ),
-            internal::inspection_task(
-                progress, "Branching vertices", [&result, this] {
-                    result.branching_vertices = this->branching_vertices();
-                } ) );
+            internal::counted_inspection_task( progress, [&result, this] {
+                result.branching_vertices = this->branching_vertices();
+            } ) );
         return result;
     }
 

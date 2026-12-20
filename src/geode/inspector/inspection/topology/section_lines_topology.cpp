@@ -339,7 +339,6 @@ namespace geode
         for( const auto unique_vertex_id :
             Range{ section_.nb_unique_vertices() } )
         {
-            logger.increment();
             internal::add_unique_vertex_issue(
                 result
                     .unique_vertices_linked_to_line_with_wrong_relationship_to_surface,
@@ -366,6 +365,8 @@ namespace geode
                     return vertex_has_lines_but_is_not_a_corner(
                         unique_vertex_id );
                 } );
+            internal::increment_unique_vertices_progress(
+                logger, unique_vertex_id, section_.nb_unique_vertices() );
         }
         return result;
     }
