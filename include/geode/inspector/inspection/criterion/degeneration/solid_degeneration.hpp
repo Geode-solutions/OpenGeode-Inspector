@@ -36,7 +36,11 @@ namespace geode
 namespace geode
 {
     /*!
-     * Class for inspecting the degeneration of a SolidMesh
+     * Inspection of the degenerated edges and polyhedra of a SolidMesh. The
+     * edges of the mesh are enabled by the inspections returning edge indices,
+     * and disabled again when the inspector is destroyed (if they were not
+     * enabled): do not modify the mesh while an inspector exists, and do not
+     * inspect or use the same mesh or model from two threads at once
      */
     template < index_t dimension >
     class opengeode_inspector_inspection_api SolidMeshDegeneration
@@ -45,20 +49,44 @@ namespace geode
         OPENGEODE_TEMPLATE_ASSERT_3D( dimension );
 
     public:
+        /*!
+         * Create the inspector of the degenerated elements of this mesh
+         */
         explicit SolidMeshDegeneration( const SolidMesh< dimension >& mesh );
 
         ~SolidMeshDegeneration();
 
+        /*!
+         * Return true if a polyhedron edge is shorter than GLOBAL_EPSILON
+         * (1e-6), or a polyhedron is degenerated
+         */
         [[nodiscard]] bool is_mesh_degenerated() const;
 
+        /*!
+         * Return the InspectionIssues listing the indices of the edges of the
+         * mesh shorter than threshold (a positive length). The edges of the
+         * mesh are enabled, if they are not, when a small edge is found
+         */
         [[nodiscard]] InspectionIssues< index_t > small_edges(
             double threshold ) const;
 
+        /*!
+         * Return the InspectionIssues listing the indices of the edges shorter
+         * than GLOBAL_EPSILON (1e-6), as small_edges
+         */
         [[nodiscard]] InspectionIssues< index_t > degenerated_edges() const;
 
+        /*!
+         * Return the InspectionIssues listing the indices of the polyhedra
+         * whose minimum height is at most threshold
+         */
         [[nodiscard]] InspectionIssues< index_t > small_height_polyhedra(
             double threshold ) const;
 
+        /*!
+         * Return the InspectionIssues listing the indices of the polyhedra
+         * whose minimum height is at most GLOBAL_EPSILON (1e-6)
+         */
         [[nodiscard]] InspectionIssues< index_t > degenerated_polyhedra() const;
 
     private:

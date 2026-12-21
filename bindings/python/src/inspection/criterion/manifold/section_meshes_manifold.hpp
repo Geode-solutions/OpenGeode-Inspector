@@ -20,6 +20,9 @@
  * SOFTWARE.
  *
  */
+#include "../../../docstrings.hpp"
+#include <geode/bindings/python/doc.hpp>
+
 #include <geode/model/representation/core/section.hpp>
 
 #include <geode/inspector/inspection/criterion/manifold/section_meshes_manifold.hpp>
@@ -33,32 +36,28 @@ namespace geode
         auto result =
             define_inspection_result< SectionMeshesManifoldInspectionResult >(
                 module, "SectionMeshesManifoldInspectionResult",
-                "Result of the inspection of the manifold property of the "
-                "meshes of the Surfaces of a Section" );
+                DOC( SectionMeshesManifoldInspectionResult ) );
         INSPECTION_RESULT_MEMBER( result, SectionMeshesManifoldInspectionResult,
             meshes_non_manifold_vertices,
-            "InspectionIssuesMapIndex: the non manifold vertices of the "
-            "Surface meshes, by Surface" );
+            DOC( SectionMeshesManifoldInspectionResult,
+                meshes_non_manifold_vertices ) );
         INSPECTION_RESULT_MEMBER( result, SectionMeshesManifoldInspectionResult,
             meshes_non_manifold_edges,
-            "InspectionIssuesMapArrayIndex2: the non manifold edges of the "
-            "Surface meshes (pairs of vertex indices), by Surface" );
+            DOC( SectionMeshesManifoldInspectionResult,
+                meshes_non_manifold_edges ) );
 
         pybind11::class_< SectionComponentMeshesManifold >( module,
             "SectionComponentMeshesManifold",
-            "Inspection of the manifold property of the meshes of the active "
-            "Surfaces of a Section" )
+            DOC( SectionComponentMeshesManifold ) )
             .def( pybind11::init< const Section& >(),
                 pybind11::arg( "section" ), pybind11::keep_alive< 1, 2 >(),
-                "Create the inspector of the manifold property of the "
-                "meshes of this Section. The inspector keeps the Section "
-                "alive" )
+                DOC( SectionComponentMeshesManifold,
+                    SectionComponentMeshesManifold ) ". The inspector keeps "
+                                                     "the Section alive" )
             .def( "inspect_section_manifold",
                 &SectionComponentMeshesManifold::inspect_section_manifold,
                 ReleaseGil(),
-                "Return the SectionMeshesManifoldInspectionResult: the non "
-                "manifold vertices and edges of each Surface mesh, as "
-                "SurfaceMeshVertexManifold and SurfaceMeshEdgeManifold find "
-                "them" );
+                DOC( SectionComponentMeshesManifold,
+                    inspect_section_manifold ) );
     }
 } // namespace geode

@@ -36,8 +36,8 @@ namespace geode
 namespace geode
 {
     /*!
-     * Class for inspecting the vertices of a EdgedCurve that are not in any
-     * edge
+     * Inspection of the isolated vertices of an EdgedCurve: the vertices that
+     * are in no edge
      */
     template < index_t dimension >
     class opengeode_inspector_inspection_api EdgedCurveIsolation
@@ -45,12 +45,22 @@ namespace geode
         OPENGEODE_DISABLE_COPY( EdgedCurveIsolation );
 
     public:
+        /*!
+         * Create the inspector of the isolated vertices of this mesh
+         */
         explicit EdgedCurveIsolation( const EdgedCurve< dimension >& mesh );
 
         ~EdgedCurveIsolation();
 
+        /*!
+         * Return true if a vertex is in no edge
+         */
         [[nodiscard]] bool mesh_has_isolated_vertices() const;
 
+        /*!
+         * Return the InspectionIssues listing the indices of the vertices that
+         * are in no edge
+         */
         [[nodiscard]] InspectionIssues< index_t > isolated_vertices() const;
 
     private:

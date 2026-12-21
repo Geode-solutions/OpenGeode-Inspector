@@ -37,10 +37,22 @@ namespace geode
 
 namespace geode
 {
+    /*!
+     * Result of the inspection of the colocation of the unique vertices of a
+     * model
+     */
     struct opengeode_inspector_inspection_api UniqueVerticesInspectionResult
     {
+        /*!
+         * InspectionIssues: the groups of colocated unique vertices (lists of
+         * unique vertex indices)
+         */
         InspectionIssues< std::vector< index_t > >
             colocated_unique_vertices_groups{ "colocated unique vertices" };
+        /*!
+         * InspectionIssues: the unique vertices linked to mesh vertices at
+         * different positions
+         */
         InspectionIssues< index_t > unique_vertices_linked_to_different_points{
             "unique vertex refering multiple positions"
         };
@@ -53,8 +65,10 @@ namespace geode
     };
 
     /*!
-     * Class for inspecting the colocation of unique vertices in a Model (BRep,
-     * Section or Wire)
+     * Inspection of the colocation of the unique vertices of a model (BRep,
+     * Section or Wire). The positions of the unique vertices are computed at
+     * the first inspection and kept: create a new inspector after modifying
+     * the model
      */
     template < typename Model >
     class UniqueVerticesColocation
@@ -62,15 +76,31 @@ namespace geode
         OPENGEODE_DISABLE_COPY( UniqueVerticesColocation );
 
     public:
+        /*!
+         * Create the inspector of the unique vertices of this model
+         */
         explicit UniqueVerticesColocation( const Model& model );
 
         ~UniqueVerticesColocation();
 
+        /*!
+         * Return true if a unique vertex is linked to mesh vertices that are
+         * not colocated
+         */
         [[nodiscard]] bool
             model_has_unique_vertices_linked_to_different_points() const;
 
+        /*!
+         * Return true if two unique vertices are colocated (unique vertices
+         * linked to no mesh vertex are ignored)
+         */
         [[nodiscard]] bool model_has_colocated_unique_vertices() const;
 
+        /*!
+         * Return the UniqueVerticesInspectionResult: the groups of colocated
+         * unique vertices and the unique vertices linked to mesh vertices at
+         * different positions
+         */
         [[nodiscard]] UniqueVerticesInspectionResult
             inspect_unique_vertices() const;
 

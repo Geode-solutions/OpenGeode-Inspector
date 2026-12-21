@@ -36,33 +36,64 @@
 
 namespace geode
 {
+    /*!
+     * Result of the inspection of a SolidMesh
+     */
     struct opengeode_inspector_inspection_api SolidInspectionResult
     {
+        /*!
+         * InspectionIssues: the polyhedron facets with a wrong adjacency
+         */
         InspectionIssues< PolyhedronFacet >
             polyhedron_facets_with_wrong_adjacency{
                 "Adjacencies of facets not tested"
             };
+        /*!
+         * InspectionIssues: the groups of colocated vertices
+         */
         InspectionIssues< std::vector< index_t > > colocated_points_groups{
             "Colocation of vertices not tested"
         };
+        /*!
+         * InspectionIssues: the indices of the degenerated edges
+         */
         InspectionIssues< index_t > degenerated_edges{
             "Degeneration of edges not tested"
         };
+        /*!
+         * InspectionIssues: the indices of the degenerated polyhedra
+         */
         InspectionIssues< index_t > degenerated_polyhedra{
             "Degeneration of polyhedra not tested"
         };
+        /*!
+         * InspectionIssues: the indices of the non manifold vertices
+         */
         InspectionIssues< index_t > non_manifold_vertices{
             "Manifold of vertices not tested"
         };
+        /*!
+         * InspectionIssues: the non manifold edges (pairs of vertex indices)
+         */
         InspectionIssues< std::array< index_t, 2 > > non_manifold_edges{
             "Manifold of edges not tested"
         };
+        /*!
+         * InspectionIssues: the non manifold facets (lists of vertex indices)
+         */
         InspectionIssues< PolyhedronFacetVertices > non_manifold_facets{
             "Manifold of facets not tested"
         };
+        /*!
+         * InspectionIssues: the indices of the polyhedra with a negative volume
+         */
         InspectionIssues< index_t > negative_polyhedra{
             "Negative polyhedra not tested"
         };
+        /*!
+         * InspectionIssues: the indices of the vertices that are in no
+         * polyhedron
+         */
         InspectionIssues< index_t > isolated_vertices{
             "Isolation of vertices not tested"
         };
@@ -75,15 +106,11 @@ namespace geode
     };
 
     /*!
-     * Class for inspecting a SolidMesh
-     * @extends SolidMeshAdjacency
-     * @extends SolidMeshColocation
-     * @extends SolidMeshDegeneration
-     * @extends SolidMeshVertexManifold
-     * @extends SolidMeshEdgeManifold
-     * @extends SolidMeshFacetManifold
-     * @extends SolidMeshNegativeElements
-     * @extends SolidMeshIsolation
+     * Complete inspection of a SolidMesh: adjacency, colocation, degeneration,
+     * manifold property, negative polyhedra and isolation (SolidMeshAdjacency,
+     * SolidMeshColocation, ... whose methods it also has). The edges of the
+     * mesh are enabled by the inspections returning edge indices, and disabled
+     * again when the inspector is destroyed (if they were not enabled)
      */
     template < index_t dimension >
     class opengeode_inspector_inspection_api SolidMeshInspector
@@ -101,8 +128,15 @@ namespace geode
         OPENGEODE_TEMPLATE_ASSERT_3D( dimension );
 
     public:
+        /*!
+         * Create the inspector of this mesh
+         */
         explicit SolidMeshInspector( const SolidMesh< dimension >& mesh );
 
+        /*!
+         * Return the SolidInspectionResult: the result of every inspection of
+         * the mesh
+         */
         [[nodiscard]] SolidInspectionResult inspect_solid() const;
     };
     ALIAS_3D( SolidMeshInspector );

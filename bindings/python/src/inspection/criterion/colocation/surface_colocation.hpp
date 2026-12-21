@@ -20,6 +20,9 @@
  * SOFTWARE.
  *
  */
+#include "../../../docstrings.hpp"
+#include <geode/bindings/python/doc.hpp>
+
 #include <absl/strings/str_cat.h>
 
 #include <geode/mesh/core/surface_mesh.hpp>
@@ -37,22 +40,19 @@ namespace geode
         using SurfaceMeshColocation = SurfaceMeshColocation< dimension >;
         const auto name =
             absl::StrCat( "SurfaceMeshColocation", dimension, "D" );
-        pybind11::class_< SurfaceMeshColocation >( module, name.c_str(),
-            "Inspection of the colocation of the vertices of a SurfaceMesh" )
+        pybind11::class_< SurfaceMeshColocation >(
+            module, name.c_str(), DOC( SurfaceMeshColocation ) )
             .def( pybind11::init< const SurfaceMesh& >(),
                 pybind11::arg( "mesh" ), pybind11::keep_alive< 1, 2 >(),
-                "Create the inspector of the colocated vertices of this "
-                "mesh. The inspector keeps the mesh alive" )
+                DOC( SurfaceMeshColocation,
+                    SurfaceMeshColocation ) ". The inspector keeps the mesh "
+                                            "alive" )
             .def( "mesh_has_colocated_points",
                 &SurfaceMeshColocation::mesh_has_colocated_points, ReleaseGil(),
-                "Return True if at least two vertices are colocated: their "
-                "distance is at most GLOBAL_EPSILON (1e-6)" )
+                DOC( SurfaceMeshColocation, mesh_has_colocated_points ) )
             .def( "colocated_points_groups",
                 &SurfaceMeshColocation::colocated_points_groups, ReleaseGil(),
-                "Return the InspectionIssuesVectorIndex listing the groups of "
-                "colocated vertices: each issue is the list of the indices of "
-                "at least two vertices at the same position (a vertex is in "
-                "at most one group)" );
+                DOC( SurfaceMeshColocation, colocated_points_groups ) );
     }
 
     void define_surface_colocation( pybind11::module& module )

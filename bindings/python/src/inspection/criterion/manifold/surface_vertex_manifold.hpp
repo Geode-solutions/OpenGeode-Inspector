@@ -20,6 +20,9 @@
  * SOFTWARE.
  *
  */
+#include "../../../docstrings.hpp"
+#include <geode/bindings/python/doc.hpp>
+
 #include <absl/strings/str_cat.h>
 
 #include <geode/mesh/core/surface_mesh.hpp>
@@ -38,25 +41,20 @@ namespace geode
             SurfaceMeshVertexManifold< dimension >;
         const auto name =
             absl::StrCat( "SurfaceMeshVertexManifold", dimension, "D" );
-        pybind11::class_< SurfaceMeshVertexManifold >( module, name.c_str(),
-            "Inspection of the manifold property of the vertices of a "
-            "SurfaceMesh" )
+        pybind11::class_< SurfaceMeshVertexManifold >(
+            module, name.c_str(), DOC( SurfaceMeshVertexManifold ) )
             .def( pybind11::init< const SurfaceMesh& >(),
                 pybind11::arg( "mesh" ), pybind11::keep_alive< 1, 2 >(),
-                "Create the inspector of the manifold property of this mesh. "
-                "The inspector keeps the mesh alive" )
+                DOC( SurfaceMeshVertexManifold,
+                    SurfaceMeshVertexManifold ) ". The inspector keeps the "
+                                                "mesh alive" )
             .def( "mesh_vertices_are_manifold",
                 &SurfaceMeshVertexManifold::mesh_vertices_are_manifold,
                 ReleaseGil(),
-                "Return True if every vertex is manifold: the polygons around "
-                "it form a single fan, which is checked through the polygon "
-                "adjacencies" )
+                DOC( SurfaceMeshVertexManifold, mesh_vertices_are_manifold ) )
             .def( "non_manifold_vertices",
                 &SurfaceMeshVertexManifold::non_manifold_vertices, ReleaseGil(),
-                "Return the InspectionIssuesIndex listing the indices of the "
-                "non manifold vertices, and of the vertices that could not be "
-                "checked because of wrong polygon adjacencies (see "
-                "SurfaceMeshAdjacency)" );
+                DOC( SurfaceMeshVertexManifold, non_manifold_vertices ) );
     }
 
     void define_surface_vertex_manifold( pybind11::module& module )

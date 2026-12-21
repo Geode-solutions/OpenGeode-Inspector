@@ -36,7 +36,7 @@ namespace geode
 namespace geode
 {
     /*!
-     * Class for inspecting the manifold property of a SurfaceMesh
+     * Inspection of the manifold property of the vertices of a SurfaceMesh
      */
     template < index_t dimension >
     class opengeode_inspector_inspection_api SurfaceMeshVertexManifold
@@ -44,13 +44,25 @@ namespace geode
         OPENGEODE_DISABLE_COPY( SurfaceMeshVertexManifold );
 
     public:
+        /*!
+         * Create the inspector of the manifold property of this mesh
+         */
         explicit SurfaceMeshVertexManifold(
             const SurfaceMesh< dimension >& mesh );
 
         ~SurfaceMeshVertexManifold();
 
+        /*!
+         * Return true if every vertex is manifold: the polygons around it form
+         * a single fan, which is checked through the polygon adjacencies
+         */
         [[nodiscard]] bool mesh_vertices_are_manifold() const;
 
+        /*!
+         * Return the InspectionIssues listing the indices of the non manifold
+         * vertices, and of the vertices that could not be checked because of
+         * wrong polygon adjacencies (see SurfaceMeshAdjacency)
+         */
         [[nodiscard]] InspectionIssues< index_t > non_manifold_vertices() const;
 
     private:

@@ -41,13 +41,25 @@ namespace geode
 
 namespace geode
 {
+    /*!
+     * Result of the inspection of the adjacencies in the meshes of the Surfaces
+     * and Blocks of a BRep
+     */
     struct
         opengeode_inspector_inspection_api BRepMeshesAdjacencyInspectionResult
     {
+        /*!
+         * InspectionIssuesMap: the polygon edges with a wrong adjacency, by
+         * Surface
+         */
         InspectionIssuesMap< PolygonEdge >
             surfaces_edges_with_wrong_adjacencies{
                 "polygon edges adjacencies"
             };
+        /*!
+         * InspectionIssuesMap: the polyhedron facets with a wrong adjacency, by
+         * Block
+         */
         InspectionIssuesMap< PolyhedronFacet >
             blocks_facets_with_wrong_adjacencies{
                 "polyhedron facets adjacencies"
@@ -61,18 +73,29 @@ namespace geode
     };
 
     /*!
-     * Class for inspecting the adjacency of the surface edges and solid facets
-     * in the Component Meshes of a BRep.
+     * Inspection of the adjacencies between the elements of the meshes of the
+     * Surfaces (polygon edges) and of the Blocks (polyhedron facets) of a BRep
      */
     class opengeode_inspector_inspection_api BRepComponentMeshesAdjacency
     {
         OPENGEODE_DISABLE_COPY( BRepComponentMeshesAdjacency );
 
     public:
+        /*!
+         * Create the inspector of the adjacencies of the meshes of this BRep
+         */
         explicit BRepComponentMeshesAdjacency( const BRep& model );
 
         ~BRepComponentMeshesAdjacency();
 
+        /*!
+         * Return the BRepMeshesAdjacencyInspectionResult for the active
+         * Surfaces and Blocks: the wrong adjacencies of their meshes (as
+         * SurfaceMeshAdjacency and SolidMeshAdjacency find them), the polygon
+         * edges on the border of a Surface that are not part of a Line of the
+         * model, and the polyhedron facets on the border of a Block that are
+         * not a polygon of a Surface
+         */
         [[nodiscard]] BRepMeshesAdjacencyInspectionResult
             inspect_brep_meshes_adjacencies() const;
 

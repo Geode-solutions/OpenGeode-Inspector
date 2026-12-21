@@ -21,6 +21,9 @@
  *
  */
 
+#include "../docstrings.hpp"
+#include <geode/bindings/python/doc.hpp>
+
 #include <geode/model/representation/core/wire.hpp>
 
 #include <geode/inspector/inspection/wire_inspector.hpp>
@@ -31,28 +34,22 @@ namespace geode
 {
     void define_wire_inspector( pybind11::module& module )
     {
-        auto result = define_inspection_result< WireInspectionResult >( module,
-            "WireInspectionResult",
-            "Result of the inspection of a Wire: the inspection of its "
-            "meshes and of its topology" );
+        auto result = define_inspection_result< WireInspectionResult >(
+            module, "WireInspectionResult", DOC( WireInspectionResult ) );
         INSPECTION_RESULT_MEMBER( result, WireInspectionResult, meshes,
-            "WireMeshesInspectionResult: the inspection of the meshes" );
+            DOC( WireInspectionResult, meshes ) );
         INSPECTION_RESULT_MEMBER( result, WireInspectionResult, topology,
-            "WireTopologyInspectionResult: the inspection of the topology" );
+            DOC( WireInspectionResult, topology ) );
 
         pybind11::class_< WireInspector, WireMeshesInspector,
             WireTopologyInspector >( module, "WireInspector",
-            pybind11::dynamic_attr(),
-            "Complete inspection of a Wire: the inspection of its meshes "
-            "(WireMeshesInspector) and of its topology "
-            "(WireTopologyInspector), whose methods it also has" )
+            pybind11::dynamic_attr(), DOC( WireInspector ) )
             .def( pybind11::init< const Wire& >(), pybind11::arg( "wire" ),
                 pybind11::keep_alive< 1, 2 >(), remember_model(), ReleaseGil(),
-                "Create the inspector of this Wire. The inspector keeps the "
-                "Wire alive" )
+                DOC( WireInspector,
+                    WireInspector ) ". The inspector keeps the Wire alive" )
             .def( "inspect_wire", &WireInspector::inspect_wire, ReleaseGil(),
-                "Return the WireInspectionResult: the inspection of the "
-                "meshes and of the topology of the Wire" );
+                DOC( WireInspector, inspect_wire ) );
 
         module.def(
             "inspect_wire",

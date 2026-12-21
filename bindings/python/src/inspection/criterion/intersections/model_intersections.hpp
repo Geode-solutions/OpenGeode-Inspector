@@ -20,6 +20,9 @@
  * SOFTWARE.
  *
  */
+#include "../../../docstrings.hpp"
+#include <geode/bindings/python/doc.hpp>
+
 #include <absl/strings/str_cat.h>
 
 #include <geode/model/representation/core/brep.hpp>
@@ -37,40 +40,27 @@ namespace geode
     {
         using ModelMeshesIntersections = ModelMeshesIntersections< Model >;
         const auto name = absl::StrCat( model_name, "MeshesIntersections" );
-        pybind11::class_< ModelMeshesIntersections >( module, name.c_str(),
-            absl::StrCat( "Inspection of the intersections between the "
-                          "meshes of the Lines and Surfaces of a ",
-                model_name,
-                ". The AABB trees of the meshes are built when the "
-                "inspector is created" )
-                .c_str() )
+        pybind11::class_< ModelMeshesIntersections >(
+            module, name.c_str(), DOC( ModelMeshesIntersections ) )
             .def( pybind11::init< const Model& >(), pybind11::arg( "model" ),
                 pybind11::keep_alive< 1, 2 >(), ReleaseGil(),
                 absl::StrCat(
-                    "Create the inspector of the intersections of the meshes "
-                    "of this ",
-                    model_name, ". The inspector keeps the ", model_name,
-                    " alive" )
+                    DOC( ModelMeshesIntersections, ModelMeshesIntersections ),
+                    ". The inspector keeps the ", model_name, " alive" )
                     .c_str() )
             .def( "model_has_intersecting_surfaces",
                 &ModelMeshesIntersections::model_has_intersecting_surfaces,
                 ReleaseGil(),
-                "Return True if two polygons of the Surface meshes intersect, "
-                "whether they are in two Surfaces or in the same one (a "
-                "contact at unique vertices they share is not an "
-                "intersection)" )
+                DOC( ModelMeshesIntersections,
+                    model_has_intersecting_surfaces ) )
             .def( "inspect_intersections",
                 &ModelMeshesIntersections::inspect_intersections, ReleaseGil(),
-                "Return the ElementsIntersectionsInspectionResult listing "
-                "the pairs of intersecting elements: polygons of two "
-                "Surfaces, edges of a Line with polygons of a Surface, and "
-                "edges of two Lines" )
+                DOC( ModelMeshesIntersections, inspect_intersections ) )
             .def( "inspect_surfaces_self_intersections",
                 &ModelMeshesIntersections::inspect_surfaces_self_intersections,
                 ReleaseGil(),
-                "Return the ElementsIntersectionsInspectionResult listing "
-                "the pairs of intersecting polygons inside the mesh of each "
-                "Surface" );
+                DOC( ModelMeshesIntersections,
+                    inspect_surfaces_self_intersections ) );
     }
 
     void define_model_intersections( pybind11::module& module )
@@ -78,13 +68,11 @@ namespace geode
         auto result =
             define_inspection_result< ElementsIntersectionsInspectionResult >(
                 module, "ElementsIntersectionsInspectionResult",
-                "Result of the inspection of the intersections between the "
-                "meshes of the components of a model" );
+                DOC( ElementsIntersectionsInspectionResult ) );
         INSPECTION_RESULT_MEMBER( result, ElementsIntersectionsInspectionResult,
             elements_intersections,
-            "InspectionIssuesPairComponentMeshElement: the pairs of "
-            "intersecting elements, each one given by its component and its "
-            "element index" );
+            DOC( ElementsIntersectionsInspectionResult,
+                elements_intersections ) );
 
         do_define_model_intersections< Section >( module, "Section" );
         do_define_model_intersections< BRep >( module, "BRep" );

@@ -20,6 +20,9 @@
  * SOFTWARE.
  *
  */
+#include "../../../docstrings.hpp"
+#include <geode/bindings/python/doc.hpp>
+
 #include <absl/strings/str_cat.h>
 
 #include <geode/mesh/core/edged_curve.hpp>
@@ -36,21 +39,18 @@ namespace geode
         using EdgedCurve = EdgedCurve< dimension >;
         using EdgedCurveIsolation = EdgedCurveIsolation< dimension >;
         const auto name = absl::StrCat( "EdgedCurveIsolation", dimension, "D" );
-        pybind11::class_< EdgedCurveIsolation >( module, name.c_str(),
-            "Inspection of the isolated vertices of an EdgedCurve: the "
-            "vertices that "
-            "are in no edge" )
+        pybind11::class_< EdgedCurveIsolation >(
+            module, name.c_str(), DOC( EdgedCurveIsolation ) )
             .def( pybind11::init< const EdgedCurve& >(),
                 pybind11::arg( "mesh" ), pybind11::keep_alive< 1, 2 >(),
-                "Create the inspector of the isolated vertices of this mesh. "
-                "The inspector keeps the mesh alive" )
+                DOC( EdgedCurveIsolation,
+                    EdgedCurveIsolation ) ". The inspector keeps the mesh "
+                                          "alive" )
             .def( "mesh_has_isolated_vertices",
                 &EdgedCurveIsolation::mesh_has_isolated_vertices, ReleaseGil(),
-                "Return True if a vertex is in no edge" )
+                DOC( EdgedCurveIsolation, mesh_has_isolated_vertices ) )
             .def( "isolated_vertices", &EdgedCurveIsolation::isolated_vertices,
-                ReleaseGil(),
-                "Return the InspectionIssuesIndex listing the indices of the "
-                "vertices that are in no edge" );
+                ReleaseGil(), DOC( EdgedCurveIsolation, isolated_vertices ) );
     }
 
     void define_edged_curve_isolation( pybind11::module& module )

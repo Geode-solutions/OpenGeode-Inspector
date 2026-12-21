@@ -40,28 +40,55 @@ namespace geode
 
 namespace geode
 {
+    /*!
+     * Result of the inspection of the topology of the Corners of a BRep,
+     * through the unique vertices
+     */
     struct
         opengeode_inspector_inspection_api BRepCornersTopologyInspectionResult
     {
+        /*!
+         * InspectionIssues: the uuids of the active Corners whose mesh has no
+         * vertex
+         */
         InspectionIssues< uuid > corners_not_meshed{
             "Corners without mesh (uuids listed)"
         };
+        /*!
+         * InspectionIssuesMap: the vertices of the Corner meshes that are not
+         * linked to a unique vertex, by Corner
+         */
         InspectionIssuesMap< index_t > corners_not_linked_to_a_unique_vertex{
             "Corners containing mesh vertices not linked to unique vertices"
         };
+        /*!
+         * InspectionIssues: the unique vertices linked to several Corners
+         */
         InspectionIssues< index_t > unique_vertices_linked_to_multiple_corners{
             "unique vertices shared by several Corners"
         };
+        /*!
+         * InspectionIssues: the unique vertices linked to a Corner embedded in
+         * several components including a Block
+         */
         InspectionIssues< index_t >
             unique_vertices_linked_to_multiply_embedded_corner{
                 "unique vertices linked to a Corner embedded in more than two "
                 "components"
             };
+        /*!
+         * InspectionIssues: the unique vertices linked to a Corner that is
+         * neither internal nor boundary
+         */
         InspectionIssues< index_t >
             unique_vertices_linked_to_not_internal_nor_boundary_corner{
                 "unique vertices linked to a Corner with neither "
                 "boundary nor internal status"
             };
+        /*!
+         * InspectionIssues: the unique vertices linked to the Corner of a Line
+         * without being a boundary of this Line
+         */
         InspectionIssues< index_t >
             unique_vertices_linked_to_not_boundary_line_corner{
                 "unique vertices linked to a Line's Corner without boundary "
@@ -75,42 +102,81 @@ namespace geode
         [[nodiscard]] std::string inspection_type() const;
     };
 
+    /*!
+     * Inspection of the topology of the Corners of a BRep through the unique
+     * vertices: each unique vertex is linked to at most one Corner, a Corner is
+     * internal or boundary, is not embedded in several components including a
+     * Block, and is a boundary of every Line it is linked to
+     */
     class opengeode_inspector_inspection_api BRepCornersTopology
     {
     public:
+        /*!
+         * Create the inspector of the topology of the Corners of this BRep
+         */
         explicit BRepCornersTopology( const BRep& brep );
 
         /*!
-         * Checks if the brep unique vertices are valid corners, i.e.
-         * corners that verify:
-         * Each unique_vertex can only be associated to one corner.
-         * Each corner can only be internal to one object (surface or
-         * block).
-         * Each corner is a boundary of every line it is associated to.
+         * Return true if the unique vertex is a valid Corner vertex: it is
+         * linked to at most one active Corner, this Corner is internal or
+         * boundary (and, if embedded, boundary of at most one Line), is not
+         * embedded in several components including an active Block, and is a
+         * boundary of every Line it is linked to
          */
         [[nodiscard]] bool brep_corner_topology_is_valid(
             index_t unique_vertex_index ) const;
 
+        /*!
+         * Return true if the mesh of the Corner has vertices
+         */
         [[nodiscard]] bool corner_is_meshed( const Corner3D& corner ) const;
 
+        /*!
+         * Return true if every vertex of the mesh of the Corner is linked to a
+         * unique vertex
+         */
         [[nodiscard]] bool corner_vertices_are_associated_to_unique_vertices(
             const Corner3D& corner ) const;
 
+        /*!
+         * Return a message describing the problem if the unique vertex is part
+         * of several active Corners, std::nullopt otherwise
+         */
         [[nodiscard]] std::optional< std::string >
             unique_vertex_has_multiple_corners(
                 index_t unique_vertex_index ) const;
 
+        /*!
+         * Return a message describing the problem if the unique vertex is
+         * linked to a Corner embedded in several components including a Block,
+         * std::nullopt otherwise
+         */
         [[nodiscard]] std::optional< std::string > corner_is_multiply_embedded(
             index_t unique_vertex_index ) const;
 
+        /*!
+         * Return a message describing the problem if the unique vertex is
+         * linked to a Corner that is neither internal (embedded) nor boundary
+         * (incident), std::nullopt otherwise
+         */
         [[nodiscard]] std::optional< std::string >
             corner_is_not_internal_nor_boundary(
                 index_t unique_vertex_index ) const;
 
+        /*!
+         * Return a message describing the problem if the unique vertex is
+         * linked to a Corner and to a Line this Corner is not a boundary of,
+         * std::nullopt otherwise
+         */
         [[nodiscard]] std::optional< std::string >
             corner_is_part_of_line_but_not_boundary(
                 index_t unique_vertex_index ) const;
 
+        /*!
+         * Return the BRepCornersTopologyInspectionResult: the Corners that are
+         * not meshed or not linked to unique vertices, and the unique vertices
+         * with an invalid link to a Corner
+         */
         [[nodiscard]] BRepCornersTopologyInspectionResult
             inspect_corners_topology() const;
 

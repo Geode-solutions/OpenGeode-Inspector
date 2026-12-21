@@ -20,6 +20,9 @@
  * SOFTWARE.
  *
  */
+#include "../../../docstrings.hpp"
+#include <geode/bindings/python/doc.hpp>
+
 #include <absl/strings/str_cat.h>
 
 #include <geode/mesh/core/surface_mesh.hpp>
@@ -37,25 +40,21 @@ namespace geode
         using SurfaceMeshAdjacency = SurfaceMeshAdjacency< dimension >;
         const auto name =
             absl::StrCat( "SurfaceMeshAdjacency", dimension, "D" );
-        pybind11::class_< SurfaceMeshAdjacency >( module, name.c_str(),
-            "Inspection of the adjacencies between the polygons of a "
-            "SurfaceMesh" )
+        pybind11::class_< SurfaceMeshAdjacency >(
+            module, name.c_str(), DOC( SurfaceMeshAdjacency ) )
             .def( pybind11::init< const SurfaceMesh& >(),
                 pybind11::arg( "mesh" ), pybind11::keep_alive< 1, 2 >(),
-                "Create the inspector of the adjacencies of the polygons of "
-                "this mesh. The inspector keeps the mesh alive" )
+                DOC( SurfaceMeshAdjacency,
+                    SurfaceMeshAdjacency ) ". The inspector keeps the mesh "
+                                           "alive" )
             .def( "mesh_has_wrong_adjacencies",
                 &SurfaceMeshAdjacency::mesh_has_wrong_adjacencies, ReleaseGil(),
-                "Return True if a polygon edge that is not on the border has "
-                "a wrong adjacency: the adjacent polygon does not exist, or "
-                "does not have the same edge in the opposite direction with "
-                "this polygon as adjacent" )
+                DOC( SurfaceMeshAdjacency, mesh_has_wrong_adjacencies ) )
             .def( "polygon_edges_with_wrong_adjacency",
                 &SurfaceMeshAdjacency::polygon_edges_with_wrong_adjacency,
                 ReleaseGil(),
-                "Return the InspectionIssuesPolygonEdge listing every "
-                "polygon edge, not on the border, with a wrong adjacency (see "
-                "mesh_has_wrong_adjacencies)" );
+                DOC( SurfaceMeshAdjacency,
+                    polygon_edges_with_wrong_adjacency ) );
     }
 
     void define_surface_adjacency( pybind11::module& module )

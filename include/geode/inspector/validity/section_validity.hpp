@@ -33,6 +33,11 @@ namespace geode
 
 namespace geode
 {
+    /*!
+     * Inspect the Section (meshes and topology, as SectionInspector does) and
+     * return an ObjectValidity with the report of every inspection that found
+     * issues
+     */
     [[nodiscard]] ObjectValidity opengeode_inspector_validity_api
         is_section_valid( const Section& section );
 } // namespace geode

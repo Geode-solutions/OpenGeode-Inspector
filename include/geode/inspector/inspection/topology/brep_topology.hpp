@@ -39,18 +39,47 @@ namespace geode
 
 namespace geode
 {
+    /*!
+     * Result of the inspection of the topology of a BRep: one result per type
+     * of component, and the issues of the links between the unique vertices and
+     * the component mesh vertices
+     */
     struct opengeode_inspector_inspection_api BRepTopologyInspectionResult
     {
+        /*!
+         * BRepCornersTopologyInspectionResult: the topology of the Corners
+         */
         BRepCornersTopologyInspectionResult corners;
+        /*!
+         * BRepLinesTopologyInspectionResult: the topology of the Lines
+         */
         BRepLinesTopologyInspectionResult lines;
+        /*!
+         * BRepSurfacesTopologyInspectionResult: the topology of the Surfaces
+         */
         BRepSurfacesTopologyInspectionResult surfaces;
+        /*!
+         * BRepBlocksTopologyInspectionResult: the topology of the Blocks
+         */
         BRepBlocksTopologyInspectionResult blocks;
+        /*!
+         * InspectionIssues: the unique vertices not linked to any component
+         * mesh vertex
+         */
         InspectionIssues< index_t > unique_vertices_not_linked_to_any_component{
             "unique vertices not linked to a Component"
         };
+        /*!
+         * InspectionIssues: the unique vertices linked to a component mesh
+         * vertex that does not exist
+         */
         InspectionIssues< index_t > unique_vertices_linked_to_inexistant_cmv{
             "unique vertices linked to inexistant Component mesh vertex"
         };
+        /*!
+         * InspectionIssues: the unique vertices linked to a component mesh
+         * vertex that is linked to another unique vertex
+         */
         InspectionIssues< index_t >
             unique_vertices_nonbijectively_linked_to_cmv{
                 "unique vertices with non-bijective links to "
@@ -65,7 +94,9 @@ namespace geode
     };
 
     /*!
-     * Class for inspecting the topology of a BRep model corners
+     * Inspection of the topology of a BRep through its unique vertices. It also
+     * has the methods of the inspectors of the Corners, Lines, Surfaces and
+     * Blocks
      */
     class opengeode_inspector_inspection_api BRepTopologyInspector
         : public BRepCornersTopology,
@@ -76,20 +107,38 @@ namespace geode
         OPENGEODE_DISABLE_COPY( BRepTopologyInspector );
 
     public:
+        /*!
+         * Create the topology inspector of this BRep
+         */
         explicit BRepTopologyInspector( const BRep& brep );
 
         ~BRepTopologyInspector();
 
         /*!
-         * Checks if the brep is topologically valid through the unique
-         * vertices.
+         * Return true if the BRep is topologically valid through its unique
+         * vertices: it has unique vertices, the meshed components are linked to
+         * unique vertices, the unique vertices are bijectively linked to
+         * existing component mesh vertices, and the unique vertices are valid
+         * Corners, Lines, Surfaces and Blocks vertices
          */
         [[nodiscard]] bool brep_topology_is_valid() const;
 
+        /*!
+         * Return true if every unique vertex is linked to at least one
+         * component mesh vertex, these vertices exist, and each one in an
+         * active component is linked back to the same unique vertex
+         */
         [[nodiscard]] bool
             brep_unique_vertices_are_bijectively_linked_to_an_existing_component_vertex()
                 const;
 
+        /*!
+         * Return the BRepTopologyInspectionResult. When a unique vertex is
+         * linked to a vertex beyond the mesh of its component, a warning is
+         * logged and only the issues of the links between unique vertices and
+         * component mesh vertices are listed (the inspections of the components
+         * are skipped)
+         */
         [[nodiscard]] BRepTopologyInspectionResult
             inspect_brep_topology() const;
 

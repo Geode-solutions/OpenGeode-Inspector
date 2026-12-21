@@ -36,7 +36,8 @@ namespace geode
 namespace geode
 {
     /*!
-     * Class for inspecting the negative elements of a SolidMesh
+     * Inspection of the negative polyhedra (with a negative volume) of a
+     * SolidMesh
      */
     template < index_t dimension >
     class opengeode_inspector_inspection_api SolidMeshNegativeElements
@@ -45,13 +46,23 @@ namespace geode
         OPENGEODE_TEMPLATE_ASSERT_3D( dimension );
 
     public:
+        /*!
+         * Create the inspector of the negative polyhedra of this mesh
+         */
         explicit SolidMeshNegativeElements(
             const SolidMesh< dimension >& mesh );
 
         ~SolidMeshNegativeElements();
 
+        /*!
+         * Return true if a polyhedron has a negative volume
+         */
         [[nodiscard]] bool mesh_has_negative_elements() const;
 
+        /*!
+         * Return the InspectionIssues listing the indices of the polyhedra with
+         * a negative volume
+         */
         [[nodiscard]] InspectionIssues< index_t > negative_polyhedra() const;
 
     private:

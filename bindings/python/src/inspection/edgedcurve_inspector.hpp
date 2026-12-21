@@ -21,6 +21,9 @@
  *
  */
 
+#include "../docstrings.hpp"
+#include <geode/bindings/python/doc.hpp>
+
 #include <string>
 
 #include <geode/mesh/core/edged_curve.hpp>
@@ -41,21 +44,16 @@ namespace geode
             EdgedCurveColocation< dimension >,
             EdgedCurveDegeneration< dimension >,
             EdgedCurveIsolation< dimension >,
-            EdgedCurveBranching< dimension > >( module, name.c_str(),
-            "Complete inspection of an EdgedCurve: the colocation, the "
-            "degeneration, the isolation and the branching of its vertices and "
-            "edges (EdgedCurveColocation, EdgedCurveDegeneration, "
-            "EdgedCurveIsolation and EdgedCurveBranching, whose methods it "
-            "also has)" )
+            EdgedCurveBranching< dimension > >(
+            module, name.c_str(), DOC( EdgedCurveInspector ) )
             .def( pybind11::init< const EdgedCurve& >(),
                 pybind11::arg( "mesh" ), pybind11::keep_alive< 1, 2 >(),
-                "Create the inspector of this mesh. The inspector keeps the "
-                "mesh alive" )
+                DOC( EdgedCurveInspector,
+                    EdgedCurveInspector ) ". The inspector keeps the mesh "
+                                          "alive" )
             .def( "inspect_edged_curve",
                 &EdgedCurveInspector::inspect_edged_curve, ReleaseGil(),
-                "Return the EdgedCurveInspectionResult: the colocated "
-                "vertices, the degenerated edges, the isolated vertices "
-                "and the branching vertices" );
+                DOC( EdgedCurveInspector, inspect_edged_curve ) );
 
         const auto inspect_function_name =
             absl::StrCat( "inspect_edged_curve", dimension, "D" );
@@ -74,21 +72,19 @@ namespace geode
     {
         auto result = define_inspection_result< EdgedCurveInspectionResult >(
             module, "EdgedCurveInspectionResult",
-            "Result of the inspection of an EdgedCurve" );
+            DOC( EdgedCurveInspectionResult ) );
         INSPECTION_RESULT_MEMBER( result, EdgedCurveInspectionResult,
             colocated_points_groups,
-            "InspectionIssuesVectorIndex: the groups of colocated vertices" );
+            DOC( EdgedCurveInspectionResult, colocated_points_groups ) );
         INSPECTION_RESULT_MEMBER( result, EdgedCurveInspectionResult,
             degenerated_edges,
-            "InspectionIssuesIndex: the indices of the degenerated edges" );
+            DOC( EdgedCurveInspectionResult, degenerated_edges ) );
         INSPECTION_RESULT_MEMBER( result, EdgedCurveInspectionResult,
             isolated_vertices,
-            "InspectionIssuesIndex: the indices of the vertices that are in "
-            "no edge" );
+            DOC( EdgedCurveInspectionResult, isolated_vertices ) );
         INSPECTION_RESULT_MEMBER( result, EdgedCurveInspectionResult,
             branching_vertices,
-            "InspectionIssuesIndex: the indices of the vertices that are in "
-            "more than two edges" );
+            DOC( EdgedCurveInspectionResult, branching_vertices ) );
 
         do_define_edged_curve_inspector< 1 >( module );
         do_define_edged_curve_inspector< 2 >( module );

@@ -20,6 +20,9 @@
  * SOFTWARE.
  *
  */
+#include "../docstrings.hpp"
+#include <geode/bindings/python/doc.hpp>
+
 #include <geode/model/representation/core/brep.hpp>
 
 #include <geode/inspector/inspection/brep_inspector.hpp>
@@ -30,28 +33,22 @@ namespace geode
 {
     void define_brep_inspector( pybind11::module& module )
     {
-        auto result = define_inspection_result< BRepInspectionResult >( module,
-            "BRepInspectionResult",
-            "Result of the inspection of a BRep: the inspection of its "
-            "meshes and of its topology" );
+        auto result = define_inspection_result< BRepInspectionResult >(
+            module, "BRepInspectionResult", DOC( BRepInspectionResult ) );
         INSPECTION_RESULT_MEMBER( result, BRepInspectionResult, meshes,
-            "BRepMeshesInspectionResult: the inspection of the meshes" );
+            DOC( BRepInspectionResult, meshes ) );
         INSPECTION_RESULT_MEMBER( result, BRepInspectionResult, topology,
-            "BRepTopologyInspectionResult: the inspection of the topology" );
+            DOC( BRepInspectionResult, topology ) );
 
         pybind11::class_< BRepInspector, BRepMeshesInspector,
             BRepTopologyInspector >( module, "BRepInspector",
-            pybind11::dynamic_attr(),
-            "Complete inspection of a BRep: the inspection of its meshes "
-            "(BRepMeshesInspector) and of its topology "
-            "(BRepTopologyInspector), whose methods it also has" )
+            pybind11::dynamic_attr(), DOC( BRepInspector ) )
             .def( pybind11::init< const BRep& >(), pybind11::arg( "brep" ),
                 pybind11::keep_alive< 1, 2 >(), remember_model(), ReleaseGil(),
-                "Create the inspector of this BRep. The inspector keeps the "
-                "BRep alive" )
+                DOC( BRepInspector,
+                    BRepInspector ) ". The inspector keeps the BRep alive" )
             .def( "inspect_brep", &BRepInspector::inspect_brep, ReleaseGil(),
-                "Return the BRepInspectionResult: the inspection of the "
-                "meshes and of the topology of the BRep" );
+                DOC( BRepInspector, inspect_brep ) );
 
         module.def(
             "inspect_brep",

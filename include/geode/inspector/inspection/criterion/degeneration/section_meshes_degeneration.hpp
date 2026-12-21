@@ -38,10 +38,22 @@ namespace geode
 
 namespace geode
 {
+    /*!
+     * Result of the inspection of the degenerated elements in the meshes of the
+     * Lines and Surfaces of a Section
+     */
     struct
         opengeode_inspector_inspection_api SectionMeshesDegenerationInspectionResult
     {
+        /*!
+         * InspectionIssuesMap: the indices of the degenerated edges, by Line
+         * and Surface (edge indices of the mesh)
+         */
         InspectionIssuesMap< index_t > degenerated_edges{ "degenerated edges" };
+        /*!
+         * InspectionIssuesMap: the indices of the degenerated polygons, by
+         * Surface
+         */
         InspectionIssuesMap< index_t > degenerated_polygons{
             "degenerated polygons"
         };
@@ -54,18 +66,32 @@ namespace geode
     };
 
     /*!
-     * Class for inspecting the degeneration of elements in the Component Meshes
-     * of a Section.
+     * Inspection of the degenerated edges and polygons in the meshes of the
+     * active Lines and Surfaces of a Section. The edges of the Surface meshes
+     * are enabled when an inspection finds small edges in them, and disabled
+     * again when the inspector is destroyed (if they were not enabled): do not
+     * modify the Section while an inspector exists, and do not inspect or use
+     * the same mesh or model from two threads at once
      */
     class opengeode_inspector_inspection_api SectionComponentMeshesDegeneration
     {
         OPENGEODE_DISABLE_COPY( SectionComponentMeshesDegeneration );
 
     public:
+        /*!
+         * Create the inspector of the degenerated elements of the meshes of
+         * this Section
+         */
         explicit SectionComponentMeshesDegeneration( const Section& section );
 
         ~SectionComponentMeshesDegeneration();
 
+        /*!
+         * Return the SectionMeshesDegenerationInspectionResult: the edges and
+         * polygons of the meshes that are degenerated (shorter than
+         * GLOBAL_EPSILON (1e-6), or with a minimum height of at most
+         * GLOBAL_EPSILON (1e-6))
+         */
         [[nodiscard]] SectionMeshesDegenerationInspectionResult
             inspect_elements_degeneration() const;
 

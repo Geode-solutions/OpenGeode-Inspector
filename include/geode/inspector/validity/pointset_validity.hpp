@@ -34,6 +34,10 @@ namespace geode
 
 namespace geode
 {
+    /*!
+     * Inspect the PointSet with a PointSetInspector and return an
+     * ObjectValidity with the report of every inspection that found issues
+     */
     template < index_t dimension >
     [[nodiscard]] ObjectValidity is_pointset_valid(
         const PointSet< dimension >& pointset );

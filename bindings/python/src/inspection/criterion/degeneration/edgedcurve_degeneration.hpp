@@ -20,6 +20,9 @@
  * SOFTWARE.
  *
  */
+#include "../../../docstrings.hpp"
+#include <geode/bindings/python/doc.hpp>
+
 #include <absl/strings/str_cat.h>
 
 #include <geode/mesh/core/edged_curve.hpp>
@@ -37,24 +40,22 @@ namespace geode
         using EdgedCurveDegeneration = EdgedCurveDegeneration< dimension >;
         const auto name =
             absl::StrCat( "EdgedCurveDegeneration", dimension, "D" );
-        pybind11::class_< EdgedCurveDegeneration >( module, name.c_str(),
-            "Inspection of the degenerated edges of an EdgedCurve" )
+        pybind11::class_< EdgedCurveDegeneration >(
+            module, name.c_str(), DOC( EdgedCurveDegeneration ) )
             .def( pybind11::init< const EdgedCurve& >(),
                 pybind11::arg( "mesh" ), pybind11::keep_alive< 1, 2 >(),
-                "Create the inspector of the degenerated edges of this mesh. "
-                "The inspector keeps the mesh alive" )
+                DOC( EdgedCurveDegeneration,
+                    EdgedCurveDegeneration ) ". The inspector keeps the mesh "
+                                             "alive" )
             .def( "is_mesh_degenerated",
                 &EdgedCurveDegeneration::is_mesh_degenerated, ReleaseGil(),
-                "Return True if an edge is degenerated: its length is at "
-                "most GLOBAL_EPSILON (1e-6)" )
+                DOC( EdgedCurveDegeneration, is_mesh_degenerated ) )
             .def( "degenerated_edges",
                 &EdgedCurveDegeneration::degenerated_edges, ReleaseGil(),
-                "Return the InspectionIssuesIndex listing the indices of the "
-                "degenerated edges (length at most GLOBAL_EPSILON (1e-6))" )
+                DOC( EdgedCurveDegeneration, degenerated_edges ) )
             .def( "small_edges", &EdgedCurveDegeneration::small_edges,
                 pybind11::arg( "threshold" ), ReleaseGil(),
-                "Return the InspectionIssuesIndex listing the indices of the "
-                "edges whose length is at most threshold" );
+                DOC( EdgedCurveDegeneration, small_edges ) );
     }
 
     void define_edged_curve_degeneration( pybind11::module& module )

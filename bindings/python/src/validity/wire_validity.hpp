@@ -21,6 +21,9 @@
  *
  */
 
+#include "../docstrings.hpp"
+#include <geode/bindings/python/doc.hpp>
+
 #include <string>
 
 #include <geode/model/representation/core/wire.hpp>
@@ -35,11 +38,6 @@ namespace geode
     inline void define_wire_validity( pybind11::module& module )
     {
         module.def( "is_wire_valid", &is_wire_valid, pybind11::arg( "wire" ),
-            ReleaseGil(),
-            "Inspect the Wire (meshes and topology, as WireInspector does) "
-            "and return an ObjectValidity with the report of every "
-            "inspection that found issues. A Wire is a single connected "
-            "open chain of Lines: branching, disconnected chains and closed "
-            "chains are reported" );
+            ReleaseGil(), DOC( is_wire_valid ) );
     }
 } // namespace geode

@@ -29,8 +29,14 @@
 
 namespace geode
 {
+    /*!
+     * Result of the inspection of a PointSet
+     */
     struct opengeode_inspector_inspection_api PointSetInspectionResult
     {
+        /*!
+         * InspectionIssues: the groups of colocated vertices
+         */
         InspectionIssues< std::vector< index_t > > colocated_points_groups{
             "Colocation of vertices not tested"
         };
@@ -43,8 +49,8 @@ namespace geode
     };
 
     /*!
-     * Class for inspecting a PointSet
-     * @extends PointSetColocation
+     * Complete inspection of a PointSet: the colocation of its vertices
+     * (PointSetColocation, whose methods it also has)
      */
     template < index_t dimension >
     class PointSetInspector : public AddInspectors< PointSet< dimension >,
@@ -53,8 +59,14 @@ namespace geode
         OPENGEODE_DISABLE_COPY( PointSetInspector );
 
     public:
+        /*!
+         * Create the inspector of this mesh
+         */
         explicit PointSetInspector( const PointSet< dimension >& mesh );
 
+        /*!
+         * Return the PointSetInspectionResult: the groups of colocated vertices
+         */
         [[nodiscard]] PointSetInspectionResult inspect_point_set() const;
     };
     ALIAS_2D_AND_3D( PointSetInspector );

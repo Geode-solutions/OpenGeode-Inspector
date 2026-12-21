@@ -36,7 +36,9 @@ namespace geode
 namespace geode
 {
     /*!
-     * Class for inspecting the negative elements of a SurfaceMesh
+     * Inspection of the negative polygons (with a negative area, clockwise
+     * polygons) of a SurfaceMesh. A polygon of a 3D mesh has no orientation:
+     * the inspection of a 3D mesh never finds an issue
      */
     template < index_t dimension >
     class opengeode_inspector_inspection_api SurfaceMeshNegativeElements
@@ -44,13 +46,24 @@ namespace geode
         OPENGEODE_DISABLE_COPY( SurfaceMeshNegativeElements );
 
     public:
+        /*!
+         * Create the inspector of the negative polygons of this mesh
+         */
         explicit SurfaceMeshNegativeElements(
             const SurfaceMesh< dimension >& mesh );
 
         ~SurfaceMeshNegativeElements();
 
+        /*!
+         * Return true if a polygon has a negative area (always false for a 3D
+         * mesh)
+         */
         [[nodiscard]] bool mesh_has_negative_elements() const;
 
+        /*!
+         * Return the InspectionIssues listing the indices of the polygons with
+         * a negative area (always empty for a 3D mesh)
+         */
         [[nodiscard]] InspectionIssues< index_t > negative_polygons() const;
 
     private:

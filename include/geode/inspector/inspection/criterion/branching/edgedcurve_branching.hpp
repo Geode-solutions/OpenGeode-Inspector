@@ -36,8 +36,8 @@ namespace geode
 namespace geode
 {
     /*!
-     * Class for inspecting the vertices of a EdgedCurve that are in more than
-     * two edges (branching vertices)
+     * Inspection of the branching vertices of an EdgedCurve: the vertices that
+     * are in more than two edges
      */
     template < index_t dimension >
     class opengeode_inspector_inspection_api EdgedCurveBranching
@@ -45,12 +45,22 @@ namespace geode
         OPENGEODE_DISABLE_COPY( EdgedCurveBranching );
 
     public:
+        /*!
+         * Create the inspector of the branching vertices of this mesh
+         */
         explicit EdgedCurveBranching( const EdgedCurve< dimension >& mesh );
 
         ~EdgedCurveBranching();
 
+        /*!
+         * Return true if a vertex is in more than two edges
+         */
         [[nodiscard]] bool mesh_has_branching_vertices() const;
 
+        /*!
+         * Return the InspectionIssues listing the indices of the vertices that
+         * are in more than two edges
+         */
         [[nodiscard]] InspectionIssues< index_t > branching_vertices() const;
 
     private:

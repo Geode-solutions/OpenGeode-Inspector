@@ -32,17 +32,33 @@
 
 namespace geode
 {
+    /*!
+     * Result of the inspection of an EdgedCurve
+     */
     struct opengeode_inspector_inspection_api EdgedCurveInspectionResult
     {
+        /*!
+         * InspectionIssues: the groups of colocated vertices
+         */
         InspectionIssues< std::vector< index_t > > colocated_points_groups{
             "Colocation of vertices not tested"
         };
+        /*!
+         * InspectionIssues: the indices of the degenerated edges
+         */
         InspectionIssues< index_t > degenerated_edges{
             "Degeneration of edges not tested"
         };
+        /*!
+         * InspectionIssues: the indices of the vertices that are in no edge
+         */
         InspectionIssues< index_t > isolated_vertices{
             "Isolation of vertices not tested"
         };
+        /*!
+         * InspectionIssues: the indices of the vertices that are in more than
+         * two edges
+         */
         InspectionIssues< index_t > branching_vertices{
             "Branching of vertices not tested"
         };
@@ -55,11 +71,10 @@ namespace geode
     };
 
     /*!
-     * Class for inspecting an EdgedCurve
-     * @extends EdgedCurveColocation
-     * @extends EdgedCurveDegeneration
-     * @extends EdgedCurveIsolation
-     * @extends EdgedCurveBranching
+     * Complete inspection of an EdgedCurve: the colocation, the degeneration,
+     * the isolation and the branching of its vertices and edges
+     * (EdgedCurveColocation, EdgedCurveDegeneration, EdgedCurveIsolation and
+     * EdgedCurveBranching, whose methods it also has)
      */
     template < index_t dimension >
     class EdgedCurveInspector : public AddInspectors< EdgedCurve< dimension >,
@@ -71,8 +86,15 @@ namespace geode
         OPENGEODE_DISABLE_COPY( EdgedCurveInspector );
 
     public:
+        /*!
+         * Create the inspector of this mesh
+         */
         explicit EdgedCurveInspector( const EdgedCurve< dimension >& mesh );
 
+        /*!
+         * Return the EdgedCurveInspectionResult: the colocated vertices, the
+         * degenerated edges, the isolated vertices and the branching vertices
+         */
         [[nodiscard]] EdgedCurveInspectionResult inspect_edged_curve() const;
     };
     ALIAS_1D_AND_2D_AND_3D( EdgedCurveInspector );

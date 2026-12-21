@@ -20,6 +20,9 @@
  * SOFTWARE.
  *
  */
+#include "../../docstrings.hpp"
+#include <geode/bindings/python/doc.hpp>
+
 #include <geode/model/representation/core/brep.hpp>
 
 #include <geode/inspector/inspection/criterion/brep_meshes_inspector.hpp>
@@ -32,54 +35,41 @@ namespace geode
     {
         auto result = define_inspection_result< BRepMeshesInspectionResult >(
             module, "BRepMeshesInspectionResult",
-            "Result of the inspection of the meshes of a BRep: one "
-            "result per criterion" );
+            DOC( BRepMeshesInspectionResult ) );
         INSPECTION_RESULT_MEMBER( result, BRepMeshesInspectionResult,
             unique_vertices_colocation,
-            "UniqueVerticesInspectionResult: the colocation of the unique "
-            "vertices" );
+            DOC( BRepMeshesInspectionResult, unique_vertices_colocation ) );
         INSPECTION_RESULT_MEMBER( result, BRepMeshesInspectionResult,
             meshes_colocation,
-            "MeshesColocationInspectionResult: the colocated vertices of the "
-            "component meshes" );
+            DOC( BRepMeshesInspectionResult, meshes_colocation ) );
         INSPECTION_RESULT_MEMBER( result, BRepMeshesInspectionResult,
             meshes_adjacencies,
-            "BRepMeshesAdjacencyInspectionResult: the adjacencies of the "
-            "component meshes" );
+            DOC( BRepMeshesInspectionResult, meshes_adjacencies ) );
         INSPECTION_RESULT_MEMBER( result, BRepMeshesInspectionResult,
             meshes_degenerations,
-            "BRepMeshesDegenerationInspectionResult: the degenerated "
-            "elements of the component meshes" );
+            DOC( BRepMeshesInspectionResult, meshes_degenerations ) );
         INSPECTION_RESULT_MEMBER( result, BRepMeshesInspectionResult,
             meshes_intersections,
-            "ElementsIntersectionsInspectionResult: the intersections "
-            "between the component meshes" );
+            DOC( BRepMeshesInspectionResult, meshes_intersections ) );
         INSPECTION_RESULT_MEMBER( result, BRepMeshesInspectionResult,
             meshes_non_manifolds,
-            "BRepMeshesManifoldInspectionResult: the non manifold vertices, "
-            "edges and facets" );
+            DOC( BRepMeshesInspectionResult, meshes_non_manifolds ) );
         INSPECTION_RESULT_MEMBER( result, BRepMeshesInspectionResult,
             meshes_negative_elements,
-            "BRepMeshesNegativeElementsInspectionResult: the negative "
-            "polyhedra of the Blocks" );
+            DOC( BRepMeshesInspectionResult, meshes_negative_elements ) );
 
         pybind11::class_< BRepMeshesInspector, BRepUniqueVerticesColocation,
             BRepComponentMeshesAdjacency, BRepComponentMeshesColocation,
             BRepComponentMeshesDegeneration, BRepComponentMeshesManifold,
             BRepComponentMeshesNegativeElements, BRepMeshesIntersections >(
-            module, "BRepMeshesInspector",
-            "Inspection of the meshes of a BRep: the unique vertices "
-            "colocation, and the adjacencies, colocation, degeneration, "
-            "manifold property, negative elements and intersections of the "
-            "component meshes. It also has the methods of each of these "
-            "inspectors" )
+            module, "BRepMeshesInspector", DOC( BRepMeshesInspector ) )
             .def( pybind11::init< const BRep& >(), pybind11::arg( "brep" ),
                 pybind11::keep_alive< 1, 2 >(), ReleaseGil(),
-                "Create the inspector of the meshes of this BRep. The "
-                "inspector keeps the BRep alive" )
+                DOC( BRepMeshesInspector,
+                    BRepMeshesInspector ) ". The inspector keeps the BRep "
+                                          "alive" )
             .def( "inspect_brep_meshes",
                 &BRepMeshesInspector::inspect_brep_meshes, ReleaseGil(),
-                "Return the BRepMeshesInspectionResult: the result of every "
-                "inspection of the meshes of the BRep" );
+                DOC( BRepMeshesInspector, inspect_brep_meshes ) );
     }
 } // namespace geode

@@ -21,6 +21,9 @@
  *
  */
 
+#include "../docstrings.hpp"
+#include <geode/bindings/python/doc.hpp>
+
 #include <string>
 
 #include <geode/mesh/core/solid_mesh.hpp>
@@ -44,21 +47,15 @@ namespace geode
             SolidMeshEdgeManifold< dimension >,
             SolidMeshFacetManifold< dimension >,
             SolidMeshNegativeElements< dimension >,
-            SolidMeshIsolation< dimension > >( module, name.c_str(),
-            "Complete inspection of a SolidMesh: adjacency, colocation, "
-            "degeneration, manifold property, negative polyhedra and "
-            "isolation (SolidMeshAdjacency, SolidMeshColocation, ... whose "
-            "methods it also has). The edges of the mesh are enabled by the "
-            "inspections returning edge indices, and disabled again when "
-            "the inspector is destroyed (if they were not enabled)" )
+            SolidMeshIsolation< dimension > >(
+            module, name.c_str(), DOC( SolidMeshInspector ) )
             .def( pybind11::init< const SolidMesh& >(), pybind11::arg( "mesh" ),
                 pybind11::keep_alive< 1, 2 >(),
-                "Create the inspector of this mesh. The inspector keeps the "
-                "mesh alive" )
+                DOC( SolidMeshInspector,
+                    SolidMeshInspector ) ". The inspector keeps the mesh "
+                                         "alive" )
             .def( "inspect_solid", &SolidMeshInspector::inspect_solid,
-                ReleaseGil(),
-                "Return the SolidInspectionResult: the result of every "
-                "inspection of the mesh" );
+                ReleaseGil(), DOC( SolidMeshInspector, inspect_solid ) );
 
         const auto inspect_function_name =
             absl::StrCat( "inspect_solid", dimension, "D" );
@@ -75,43 +72,36 @@ namespace geode
 
     void define_solid_inspector( pybind11::module& module )
     {
-        auto result = define_inspection_result< SolidInspectionResult >( module,
-            "SolidInspectionResult",
-            "Result of the inspection of a SolidMesh" );
+        auto result = define_inspection_result< SolidInspectionResult >(
+            module, "SolidInspectionResult", DOC( SolidInspectionResult ) );
         INSPECTION_RESULT_MEMBER( result, SolidInspectionResult,
             polyhedron_facets_with_wrong_adjacency,
-            "InspectionIssuesPolyhedronFacet: the polyhedron facets with a "
-            "wrong adjacency" );
+            DOC( SolidInspectionResult,
+                polyhedron_facets_with_wrong_adjacency ) );
         INSPECTION_RESULT_MEMBER( result, SolidInspectionResult,
             colocated_points_groups,
-            "InspectionIssuesVectorIndex: the groups of colocated vertices" );
+            DOC( SolidInspectionResult, colocated_points_groups ) );
         INSPECTION_RESULT_MEMBER( result, SolidInspectionResult,
             degenerated_edges,
-            "InspectionIssuesIndex: the indices of the degenerated edges" );
+            DOC( SolidInspectionResult, degenerated_edges ) );
         INSPECTION_RESULT_MEMBER( result, SolidInspectionResult,
             degenerated_polyhedra,
-            "InspectionIssuesIndex: the indices of the degenerated "
-            "polyhedra" );
+            DOC( SolidInspectionResult, degenerated_polyhedra ) );
         INSPECTION_RESULT_MEMBER( result, SolidInspectionResult,
             non_manifold_vertices,
-            "InspectionIssuesIndex: the indices of the non manifold "
-            "vertices" );
+            DOC( SolidInspectionResult, non_manifold_vertices ) );
         INSPECTION_RESULT_MEMBER( result, SolidInspectionResult,
             non_manifold_edges,
-            "InspectionIssuesArrayIndex2: the non manifold edges (pairs of "
-            "vertex indices)" );
+            DOC( SolidInspectionResult, non_manifold_edges ) );
         INSPECTION_RESULT_MEMBER( result, SolidInspectionResult,
             non_manifold_facets,
-            "InspectionIssuesPolyhedronFacetVertices: the non manifold "
-            "facets (lists of vertex indices)" );
+            DOC( SolidInspectionResult, non_manifold_facets ) );
         INSPECTION_RESULT_MEMBER( result, SolidInspectionResult,
             negative_polyhedra,
-            "InspectionIssuesIndex: the indices of the polyhedra with a "
-            "negative volume" );
+            DOC( SolidInspectionResult, negative_polyhedra ) );
         INSPECTION_RESULT_MEMBER( result, SolidInspectionResult,
             isolated_vertices,
-            "InspectionIssuesIndex: the indices of the vertices that are in "
-            "no polyhedron" );
+            DOC( SolidInspectionResult, isolated_vertices ) );
 
         do_define_solid_inspector< 3 >( module );
     }

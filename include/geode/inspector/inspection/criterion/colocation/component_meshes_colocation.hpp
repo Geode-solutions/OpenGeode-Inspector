@@ -39,8 +39,16 @@ namespace geode
 
 namespace geode
 {
+    /*!
+     * Result of the inspection of the colocated vertices in the meshes of the
+     * components of a model
+     */
     struct opengeode_inspector_inspection_api MeshesColocationInspectionResult
     {
+        /*!
+         * InspectionIssuesMap: the groups of colocated vertices (lists of
+         * vertex indices), by component
+         */
         InspectionIssuesMap< std::vector< index_t > > colocated_points_groups{
             "colocated points"
         };
@@ -53,8 +61,9 @@ namespace geode
     };
 
     /*!
-     * Class for inspecting the colocation of points in the Component Meshes of
-     * a Model (BRep or Section).
+     * Inspection of the colocated vertices in the meshes of the active Lines,
+     * Surfaces and Blocks of a model: BRep, Section (no Block) or Wire (Lines
+     * only)
      */
     template < typename Model >
     class ComponentMeshesColocation
@@ -62,10 +71,22 @@ namespace geode
         OPENGEODE_DISABLE_COPY( ComponentMeshesColocation );
 
     public:
+        /*!
+         * Create the inspector of the colocated vertices of the meshes of
+         * this model
+         */
         explicit ComponentMeshesColocation( const Model& model );
 
         ~ComponentMeshesColocation();
 
+        /*!
+         * Return the MeshesColocationInspectionResult: for each component, the
+         * groups of colocated vertices of its mesh (as the colocation
+         * inspectors of the meshes find them), where the vertices linked to the
+         * same unique vertex count as one: a vertex linked to the same unique
+         * vertex as another vertex of its group is not reported, and a group
+         * left with one vertex is dropped
+         */
         [[nodiscard]] MeshesColocationInspectionResult
             inspect_meshes_point_colocations() const;
 

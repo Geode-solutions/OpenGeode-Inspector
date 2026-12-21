@@ -30,9 +30,19 @@
 
 namespace geode
 {
+    /*!
+     * Result of the inspection of a Wire: the inspection of its meshes and of
+     * its topology
+     */
     struct opengeode_inspector_inspection_api WireInspectionResult
     {
+        /*!
+         * WireMeshesInspectionResult: the inspection of the meshes
+         */
         WireMeshesInspectionResult meshes;
+        /*!
+         * WireTopologyInspectionResult: the inspection of the topology
+         */
         WireTopologyInspectionResult topology;
 
         [[nodiscard]] index_t nb_issues() const;
@@ -42,9 +52,9 @@ namespace geode
         [[nodiscard]] std::string inspection_type() const;
     };
     /*!
-     * Class for inspecting a Wire model
-     * @extends WireMeshesInspector
-     * @extends WireTopologyInspector
+     * Complete inspection of a Wire: the inspection of its meshes
+     * (WireMeshesInspector) and of its topology (WireTopologyInspector), whose
+     * methods it also has
      */
     class opengeode_inspector_inspection_api WireInspector
         : public AddInspectors< Wire,
@@ -54,8 +64,15 @@ namespace geode
         OPENGEODE_DISABLE_COPY( WireInspector );
 
     public:
+        /*!
+         * Create the inspector of this Wire
+         */
         explicit WireInspector( const Wire& wire );
 
+        /*!
+         * Return the WireInspectionResult: the inspection of the meshes and of
+         * the topology of the Wire
+         */
         [[nodiscard]] WireInspectionResult inspect_wire() const;
     };
 } // namespace geode

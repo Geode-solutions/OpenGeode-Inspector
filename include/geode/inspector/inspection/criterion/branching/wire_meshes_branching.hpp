@@ -33,9 +33,17 @@ namespace geode
 
 namespace geode
 {
+    /*!
+     * Result of the inspection of the branching vertices in the meshes of the
+     * Lines of a Wire
+     */
     struct
         opengeode_inspector_inspection_api WireMeshesBranchingInspectionResult
     {
+        /*!
+         * InspectionIssuesMap: the indices of the vertices with more than two
+         * edges around them, by Line (vertex indices of the mesh)
+         */
         InspectionIssuesMap< index_t > branching_vertices{
             "branching vertices"
         };
@@ -48,16 +56,24 @@ namespace geode
     };
 
     /*!
-     * Class for inspecting the branching vertices (vertices in more than two
-     * edges) in the Line meshes of a Wire.
+     * Inspection of the branching vertices (in more than two edges) in the
+     * meshes of the active Lines of a Wire
      */
     class opengeode_inspector_inspection_api WireComponentMeshesBranching
     {
         OPENGEODE_DISABLE_COPY( WireComponentMeshesBranching );
 
     public:
+        /*!
+         * Create the inspector of the branching vertices of the meshes of this
+         * Wire
+         */
         explicit WireComponentMeshesBranching( const Wire& wire );
 
+        /*!
+         * Return the WireMeshesBranchingInspectionResult: the vertices of the
+         * Line meshes that are in more than two edges
+         */
         [[nodiscard]] WireMeshesBranchingInspectionResult
             inspect_branching_vertices() const;
 

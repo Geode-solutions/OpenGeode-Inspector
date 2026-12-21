@@ -43,34 +43,82 @@ namespace geode
 
 namespace geode
 {
+    /*!
+     * A non manifold edge of a BRep: an edge between two unique vertices which
+     * is on several Surfaces without being on their border, or which is the
+     * only edge of a Line embedded in Surfaces, whose unique vertices are
+     * linked to no other mesh vertex
+     */
     struct BRepNonManifoldEdge
     {
+        /*!
+         * The indices of the two unique vertices of the edge
+         */
         std::array< index_t, 2 > edge;
+        /*!
+         * The uuids of the Surfaces (or of the Line) the edge is on
+         */
         std::vector< uuid > component_ids;
     };
 
+    /*!
+     * A non manifold facet of a BRep: the unique vertices of a Surface with one
+     * polygon, embedded in Blocks, whose unique vertices are linked to no other
+     * mesh vertex
+     */
     struct BRepNonManifoldFacet
     {
+        /*!
+         * The indices of the unique vertices of the facet
+         */
         PolygonVertices facet;
+        /*!
+         * The uuids of the components of the facet: the Surface whose single
+         * polygon it is
+         */
         std::vector< uuid > component_ids;
     };
 
+    /*!
+     * Result of the inspection of the manifold property of the meshes of the
+     * Surfaces and Blocks of a BRep, and of the BRep itself
+     */
     struct opengeode_inspector_inspection_api BRepMeshesManifoldInspectionResult
     {
+        /*!
+         * InspectionIssuesMap: the non manifold vertices of the meshes, by
+         * Surface and Block
+         */
         InspectionIssuesMap< index_t > meshes_non_manifold_vertices{
             "non manifold mesh vertices"
         };
 
+        /*!
+         * InspectionIssuesMap: the non manifold edges of the meshes (pairs of
+         * vertex indices), by Surface and Block
+         */
         InspectionIssuesMap< std::array< index_t, 2 > >
             meshes_non_manifold_edges{ "non manifold mesh edges" };
 
+        /*!
+         * InspectionIssuesMap: the non manifold facets of the Block meshes
+         * (lists of vertex indices), by Block
+         */
         InspectionIssuesMap< PolyhedronFacetVertices >
             meshes_non_manifold_facets{ "non manifold mesh facets" };
 
+        /*!
+         * InspectionIssues: the non manifold edges of the BRep, between unique
+         * vertices
+         */
         InspectionIssues< BRepNonManifoldEdge > brep_non_manifold_edges{
             "non manifold model edges"
         };
 
+        /*!
+         * InspectionIssues: the non manifold facets of the BRep, between unique
+         * vertices
+         */
         InspectionIssues< BRepNonManifoldFacet > brep_non_manifold_facets{
             "non manifold model facets"
         };
@@ -82,18 +130,27 @@ namespace geode
         [[nodiscard]] std::string inspection_type() const;
     };
     /*!
-     * Class for inspecting the manifold property in the Component Meshes of
-     * a BRep.
+     * Inspection of the manifold property of the meshes of the active Surfaces
+     * and Blocks of a BRep, and of the BRep itself
      */
     class opengeode_inspector_inspection_api BRepComponentMeshesManifold
     {
         OPENGEODE_DISABLE_COPY( BRepComponentMeshesManifold );
 
     public:
+        /*!
+         * Create the inspector of the manifold property of this BRep
+         */
         explicit BRepComponentMeshesManifold( const BRep& brep );
 
         ~BRepComponentMeshesManifold();
 
+        /*!
+         * Return the BRepMeshesManifoldInspectionResult: the non manifold
+         * vertices, edges and facets of each Surface and Block mesh (as the
+         * mesh inspectors find them), and the non manifold edges and facets of
+         * the BRep
+         */
         [[nodiscard]] BRepMeshesManifoldInspectionResult
             inspect_brep_manifold() const;
 

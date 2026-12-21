@@ -35,7 +35,7 @@
 namespace geode
 {
     /*!
-     * Class for inspecting the manifold property of a SolidMesh
+     * Inspection of the manifold property of the facets of a SolidMesh
      */
     template < index_t dimension >
     class opengeode_inspector_inspection_api SolidMeshFacetManifold
@@ -44,12 +44,24 @@ namespace geode
         OPENGEODE_TEMPLATE_ASSERT_3D( dimension );
 
     public:
+        /*!
+         * Create the inspector of the manifold property of this mesh
+         */
         explicit SolidMeshFacetManifold( const SolidMesh< dimension >& mesh );
 
         ~SolidMeshFacetManifold();
 
+        /*!
+         * Return true if every facet is manifold: no facet is shared by more
+         * than two polyhedra
+         */
         [[nodiscard]] bool mesh_facets_are_manifold() const;
 
+        /*!
+         * Return the InspectionIssues listing the non manifold facets (shared
+         * by more than two polyhedra), each one given by the indices of its
+         * vertices
+         */
         [[nodiscard]] InspectionIssues< PolyhedronFacetVertices >
             non_manifold_facets() const;
 

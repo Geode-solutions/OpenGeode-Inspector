@@ -34,6 +34,10 @@ namespace geode
 
 namespace geode
 {
+    /*!
+     * Inspect the SurfaceMesh with a SurfaceMeshInspector and return an
+     * ObjectValidity with the report of every inspection that found issues
+     */
     template < index_t dimension >
     [[nodiscard]] ObjectValidity is_surface_valid(
         const SurfaceMesh< dimension >& surface );

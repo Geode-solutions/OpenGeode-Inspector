@@ -20,6 +20,9 @@
  * SOFTWARE.
  *
  */
+#include "../../../docstrings.hpp"
+#include <geode/bindings/python/doc.hpp>
+
 #include <geode/model/representation/core/brep.hpp>
 
 #include <geode/inspector/inspection/criterion/negative_elements/brep_meshes_negative_elements.hpp>
@@ -33,26 +36,25 @@ namespace geode
         auto result = define_inspection_result<
             BRepMeshesNegativeElementsInspectionResult >( module,
             "BRepMeshesNegativeElementsInspectionResult",
-            "Result of the inspection of the negative polyhedra in the "
-            "meshes of the Blocks of a BRep" );
+            DOC( BRepMeshesNegativeElementsInspectionResult ) );
         INSPECTION_RESULT_MEMBER( result,
             BRepMeshesNegativeElementsInspectionResult, negative_polyhedra,
-            "InspectionIssuesMapIndex: the indices of the polyhedra with a "
-            "negative volume, by Block" );
+            DOC( BRepMeshesNegativeElementsInspectionResult,
+                negative_polyhedra ) );
 
         pybind11::class_< BRepComponentMeshesNegativeElements >( module,
             "BRepComponentMeshesNegativeElements",
-            "Inspection of the negative polyhedra in the meshes of the "
-            "active Blocks of a BRep" )
+            DOC( BRepComponentMeshesNegativeElements ) )
             .def( pybind11::init< const BRep& >(), pybind11::arg( "brep" ),
                 pybind11::keep_alive< 1, 2 >(),
-                "Create the inspector of the negative polyhedra of this BRep. "
-                "The inspector keeps the BRep alive" )
+                DOC( BRepComponentMeshesNegativeElements,
+                    BRepComponentMeshesNegativeElements ) ". The inspector "
+                                                          "keeps the BRep "
+                                                          "alive" )
             .def( "inspect_negative_elements",
                 &BRepComponentMeshesNegativeElements::inspect_negative_elements,
                 ReleaseGil(),
-                "Return the BRepMeshesNegativeElementsInspectionResult: the "
-                "polyhedra with a negative volume of each Block, as "
-                "SolidMeshNegativeElements finds them" );
+                DOC( BRepComponentMeshesNegativeElements,
+                    inspect_negative_elements ) );
     }
 } // namespace geode

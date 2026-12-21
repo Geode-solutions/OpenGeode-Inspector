@@ -20,6 +20,9 @@
  * SOFTWARE.
  *
  */
+#include "../../../docstrings.hpp"
+#include <geode/bindings/python/doc.hpp>
+
 #include <absl/strings/str_cat.h>
 
 #include <geode/mesh/core/solid_mesh.hpp>
@@ -37,23 +40,19 @@ namespace geode
         using SolidMeshEdgeManifold = SolidMeshEdgeManifold< dimension >;
         const auto name =
             absl::StrCat( "SolidMeshEdgeManifold", dimension, "D" );
-        pybind11::class_< SolidMeshEdgeManifold >( module, name.c_str(),
-            "Inspection of the manifold property of the edges of a SolidMesh" )
+        pybind11::class_< SolidMeshEdgeManifold >(
+            module, name.c_str(), DOC( SolidMeshEdgeManifold ) )
             .def( pybind11::init< const SolidMesh& >(), pybind11::arg( "mesh" ),
                 pybind11::keep_alive< 1, 2 >(),
-                "Create the inspector of the manifold property of this mesh. "
-                "The inspector keeps the mesh alive" )
+                DOC( SolidMeshEdgeManifold,
+                    SolidMeshEdgeManifold ) ". The inspector keeps the mesh "
+                                            "alive" )
             .def( "mesh_edges_are_manifold",
                 &SolidMeshEdgeManifold::mesh_edges_are_manifold, ReleaseGil(),
-                "Return True if every edge is manifold: the polyhedra around "
-                "it form a single fan, which is checked through the polyhedron "
-                "adjacencies" )
+                DOC( SolidMeshEdgeManifold, mesh_edges_are_manifold ) )
             .def( "non_manifold_edges",
                 &SolidMeshEdgeManifold::non_manifold_edges, ReleaseGil(),
-                "Return the InspectionIssuesArrayIndex listing the non "
-                "manifold edges, each one given by the indices of its two "
-                "vertices, and the edges that could not be checked because of "
-                "wrong polyhedron adjacencies (see SolidMeshAdjacency)" );
+                DOC( SolidMeshEdgeManifold, non_manifold_edges ) );
     }
 
     void define_solid_edge_manifold( pybind11::module& module )

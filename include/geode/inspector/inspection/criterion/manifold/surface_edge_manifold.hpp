@@ -42,7 +42,7 @@ namespace geode
 namespace geode
 {
     /*!
-     * Class for inspecting the manifold property of a SurfaceMesh
+     * Inspection of the manifold property of the edges of a SurfaceMesh
      */
     template < index_t dimension >
     class opengeode_inspector_inspection_api SurfaceMeshEdgeManifold
@@ -50,13 +50,25 @@ namespace geode
         OPENGEODE_DISABLE_COPY( SurfaceMeshEdgeManifold );
 
     public:
+        /*!
+         * Create the inspector of the manifold property of this mesh
+         */
         explicit SurfaceMeshEdgeManifold(
             const SurfaceMesh< dimension >& mesh );
 
         ~SurfaceMeshEdgeManifold();
 
+        /*!
+         * Return true if every edge is manifold: an edge on the border has
+         * exactly one polygon, any other edge has exactly two
+         */
         [[nodiscard]] bool mesh_edges_are_manifold() const;
 
+        /*!
+         * Return the InspectionIssues listing the non manifold edges (see
+         * mesh_edges_are_manifold), each one given by the indices of its two
+         * vertices
+         */
         [[nodiscard]] InspectionIssues< std::array< index_t, 2 > >
             non_manifold_edges() const;
 
