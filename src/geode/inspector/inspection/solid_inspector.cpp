@@ -25,9 +25,12 @@
 
 #include <async++.h>
 
-#include <geode/basic/cancellation.hpp>
+#include <geode/basic/logger.hpp>
+#include <geode/basic/progress_logger.hpp>
 
 #include <geode/mesh/core/solid_mesh.hpp>
+
+#include <geode/inspector/inspection/internal/inspection_progress.hpp>
 
 namespace geode
 {
@@ -76,45 +79,47 @@ namespace geode
     SolidInspectionResult SolidMeshInspector< dimension >::inspect_solid() const
     {
         SolidInspectionResult result;
+        ProgressLogger progress{ Logger::LEVEL::debug, "Inspecting solid", 9 };
         async::parallel_invoke(
-            [&result, this] {
-                Cancellation::check();
-                result.polyhedron_facets_with_wrong_adjacency =
-                    this->polyhedron_facets_with_wrong_adjacency();
-            },
-            [&result, this] {
-                Cancellation::check();
-                result.colocated_points_groups =
-                    this->colocated_points_groups();
-            },
-            [&result, this] {
-                Cancellation::check();
-                result.degenerated_edges = this->degenerated_edges();
-            },
-            [&result, this] {
-                Cancellation::check();
-                result.degenerated_polyhedra = this->degenerated_polyhedra();
-            },
-            [&result, this] {
-                Cancellation::check();
-                result.non_manifold_vertices = this->non_manifold_vertices();
-            },
-            [&result, this] {
-                Cancellation::check();
-                result.non_manifold_edges = this->non_manifold_edges();
-            },
-            [&result, this] {
-                Cancellation::check();
-                result.non_manifold_facets = this->non_manifold_facets();
-            },
-            [&result, this] {
-                Cancellation::check();
-                result.negative_polyhedra = this->negative_polyhedra();
-            },
-            [&result, this] {
-                Cancellation::check();
+            internal::counted_inspection_task( progress,
+                [&result, this] {
+                    result.polyhedron_facets_with_wrong_adjacency =
+                        this->polyhedron_facets_with_wrong_adjacency();
+                } ),
+            internal::counted_inspection_task( progress,
+                [&result, this] {
+                    result.colocated_points_groups =
+                        this->colocated_points_groups();
+                } ),
+            internal::counted_inspection_task( progress,
+                [&result, this] {
+                    result.degenerated_edges = this->degenerated_edges();
+                } ),
+            internal::counted_inspection_task( progress,
+                [&result, this] {
+                    result.degenerated_polyhedra =
+                        this->degenerated_polyhedra();
+                } ),
+            internal::counted_inspection_task( progress,
+                [&result, this] {
+                    result.non_manifold_vertices =
+                        this->non_manifold_vertices();
+                } ),
+            internal::counted_inspection_task( progress,
+                [&result, this] {
+                    result.non_manifold_edges = this->non_manifold_edges();
+                } ),
+            internal::counted_inspection_task( progress,
+                [&result, this] {
+                    result.non_manifold_facets = this->non_manifold_facets();
+                } ),
+            internal::counted_inspection_task( progress,
+                [&result, this] {
+                    result.negative_polyhedra = this->negative_polyhedra();
+                } ),
+            internal::counted_inspection_task( progress, [&result, this] {
                 result.isolated_vertices = this->isolated_vertices();
-            } );
+            } ) );
         return result;
     }
 

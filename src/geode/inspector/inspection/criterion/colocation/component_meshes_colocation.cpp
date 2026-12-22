@@ -27,9 +27,9 @@
 
 #include <async++.h>
 
-#include <geode/basic/cancellation.hpp>
 #include <geode/basic/logger.hpp>
 #include <geode/basic/pimpl_impl.hpp>
+#include <geode/basic/progress_logger.hpp>
 #include <geode/basic/uuid.hpp>
 
 #include <geode/geometry/point.hpp>
@@ -132,19 +132,23 @@ namespace
     template < typename Inspector, typename Model, typename Range >
     void add_components_colocated_points_groups( const Model& model,
         const Range& components,
+        geode::index_t nb_components,
         geode::InspectionIssuesMap< std::vector< geode::index_t > >&
             components_colocated_points )
     {
         using Issues = std::optional<
             geode::InspectionIssues< std::vector< geode::index_t > > >;
         std::vector< async::task< std::pair< geode::uuid, Issues > > > tasks;
+        geode::ProgressLogger logger{ geode::Logger::LEVEL::debug,
+            "Inspecting components colocations", nb_components };
         for( const auto& component : components )
         {
-            tasks.emplace_back( async::spawn( [&model, &component] {
-                geode::Cancellation::check();
-                return std::pair{ component.id(),
+            tasks.emplace_back( async::spawn( [&model, &component, &logger] {
+                std::pair result{ component.id(),
                     component_colocated_points_groups< Inspector >(
                         model, component ) };
+                logger.increment();
+                return result;
             } ) );
         }
         for( auto& task : async::when_all( tasks ).get() )
@@ -164,8 +168,9 @@ namespace
             components_colocated_points )
     {
         add_components_colocated_points_groups<
-            geode::EdgedCurveColocation< Model::dim > >(
-            model, model.active_lines(), components_colocated_points );
+            geode::EdgedCurveColocation< Model::dim > >( model,
+            model.active_lines(), model.nb_active_lines(),
+            components_colocated_points );
     }
 
     void add_model_components_colocated_points_groups( const geode::Wire& model,
@@ -184,8 +189,8 @@ namespace
         add_model_components_colocated_points_groups_base< geode::Section >(
             model, components_colocated_points );
         add_components_colocated_points_groups<
-            geode::SurfaceMeshColocation2D >(
-            model, model.active_surfaces(), components_colocated_points );
+            geode::SurfaceMeshColocation2D >( model, model.active_surfaces(),
+            model.nb_active_surfaces(), components_colocated_points );
     }
 
     void add_model_components_colocated_points_groups( const geode::BRep& model,
@@ -195,10 +200,11 @@ namespace
         add_model_components_colocated_points_groups_base< geode::BRep >(
             model, components_colocated_points );
         add_components_colocated_points_groups<
-            geode::SurfaceMeshColocation3D >(
-            model, model.active_surfaces(), components_colocated_points );
+            geode::SurfaceMeshColocation3D >( model, model.active_surfaces(),
+            model.nb_active_surfaces(), components_colocated_points );
         add_components_colocated_points_groups< geode::SolidMeshColocation3D >(
-            model, model.active_blocks(), components_colocated_points );
+            model, model.active_blocks(), model.nb_active_blocks(),
+            components_colocated_points );
     }
 
 } // namespace

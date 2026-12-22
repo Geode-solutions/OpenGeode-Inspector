@@ -25,13 +25,15 @@
 
 #include <async++.h>
 
-#include <geode/basic/cancellation.hpp>
 #include <geode/basic/logger.hpp>
 #include <geode/basic/pimpl_impl.hpp>
+#include <geode/basic/progress_logger.hpp>
 
 #include <geode/model/representation/core/section.hpp>
 
 #include <geode/inspector/inspection/criterion/internal/component_meshes_manifold.hpp>
+
+#include <geode/inspector/inspection/internal/inspection_progress.hpp>
 
 namespace geode
 {
@@ -86,17 +88,19 @@ namespace geode
         SectionComponentMeshesManifold::inspect_section_manifold() const
     {
         SectionMeshesManifoldInspectionResult result;
+        ProgressLogger progress{ Logger::LEVEL::debug,
+            "Inspecting Section meshes manifold", 2 };
         async::parallel_invoke(
-            [this, &result] {
-                Cancellation::check();
-                impl_->add_surfaces_meshes_non_manifold_vertices(
-                    result.meshes_non_manifold_vertices );
-            },
-            [this, &result] {
-                Cancellation::check();
-                impl_->add_surfaces_meshes_non_manifold_edges(
-                    result.meshes_non_manifold_edges );
-            } );
+            internal::inspection_task( progress, "Meshes non manifold vertices",
+                [this, &result] {
+                    impl_->add_surfaces_meshes_non_manifold_vertices(
+                        result.meshes_non_manifold_vertices );
+                } ),
+            internal::inspection_task(
+                progress, "Meshes non manifold edges", [this, &result] {
+                    impl_->add_surfaces_meshes_non_manifold_edges(
+                        result.meshes_non_manifold_edges );
+                } ) );
         return result;
     }
 } // namespace geode

@@ -27,6 +27,7 @@
 
 #include <geode/basic/cancellation.hpp>
 #include <geode/basic/logger.hpp>
+#include <geode/basic/progress_logger.hpp>
 
 #include <geode/geometry/point.hpp>
 
@@ -152,11 +153,16 @@ namespace geode
             std::vector< async::task<
                 std::pair< uuid, InspectionIssues< PolygonEdge > > > >
                 tasks;
+            ProgressLogger logger{ Logger::LEVEL::debug,
+                "Inspecting surfaces adjacencies",
+                model_.nb_active_surfaces() };
             for( const auto& surface : model_.active_surfaces() )
             {
-                tasks.emplace_back( async::spawn( [this, &surface] {
-                    return std::pair{ surface.id(),
+                tasks.emplace_back( async::spawn( [this, &surface, &logger] {
+                    std::pair result{ surface.id(),
                         surface_wrong_adjacencies( model_, surface ) };
+                    logger.increment();
+                    return result;
                 } ) );
             }
             for( auto& task : async::when_all( tasks ).get() )

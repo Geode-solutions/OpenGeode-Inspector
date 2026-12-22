@@ -25,7 +25,10 @@
 
 #include <async++.h>
 
-#include <geode/basic/cancellation.hpp>
+#include <geode/basic/logger.hpp>
+#include <geode/basic/progress_logger.hpp>
+
+#include <geode/inspector/inspection/internal/inspection_progress.hpp>
 
 namespace geode
 {
@@ -60,23 +63,28 @@ namespace geode
     WireMeshesInspectionResult WireMeshesInspector::inspect_wire_meshes() const
     {
         WireMeshesInspectionResult result;
+        ProgressLogger progress{ Logger::LEVEL::debug, "Inspecting Wire meshes",
+            4 };
         async::parallel_invoke(
-            [&result, this] {
-                Cancellation::check();
-                result.unique_vertices_colocation = inspect_unique_vertices();
-            },
-            [&result, this] {
-                Cancellation::check();
-                result.meshes_colocation = inspect_meshes_point_colocations();
-            },
-            [&result, this] {
-                Cancellation::check();
-                result.meshes_degenerations = inspect_elements_degeneration();
-            },
-            [&result, this] {
-                Cancellation::check();
-                result.meshes_branching = inspect_branching_vertices();
-            } );
+            internal::inspection_task( progress, "Unique vertices colocation",
+                [&result, this] {
+                    result.unique_vertices_colocation =
+                        inspect_unique_vertices();
+                } ),
+            internal::inspection_task( progress, "Meshes colocation",
+                [&result, this] {
+                    result.meshes_colocation =
+                        inspect_meshes_point_colocations();
+                } ),
+            internal::inspection_task( progress, "Meshes degenerations",
+                [&result, this] {
+                    result.meshes_degenerations =
+                        inspect_elements_degeneration();
+                } ),
+            internal::inspection_task(
+                progress, "Meshes branching", [&result, this] {
+                    result.meshes_branching = inspect_branching_vertices();
+                } ) );
         return result;
     }
 } // namespace geode

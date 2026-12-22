@@ -31,6 +31,7 @@
 #include <geode/basic/cancellation.hpp>
 #include <geode/basic/logger.hpp>
 #include <geode/basic/pimpl_impl.hpp>
+#include <geode/basic/progress_logger.hpp>
 #include <geode/basic/range.hpp>
 
 #include <geode/mesh/core/solid_mesh.hpp>
@@ -42,6 +43,8 @@
 
 #include <geode/inspector/inspection/criterion/adjacency/solid_adjacency.hpp>
 #include <geode/inspector/inspection/criterion/internal/component_meshes_adjacency.hpp>
+
+#include <geode/inspector/inspection/internal/inspection_progress.hpp>
 
 namespace geode
 {
@@ -94,16 +97,21 @@ namespace geode
                 return;
             }
             const auto surface_polygons = surfaces_polygons_unique_vertices();
+            ProgressLogger logger{ Logger::LEVEL::debug,
+                "Inspecting blocks adjacencies", model().nb_active_blocks() };
             std::vector< async::task<
                 std::pair< uuid, InspectionIssues< PolyhedronFacet > > > >
                 tasks;
             for( const auto& block : model().active_blocks() )
             {
-                tasks.emplace_back( async::spawn( [this, &block,
-                                                      &surface_polygons] {
-                    return std::pair{ block.id(),
-                        block_wrong_adjacencies( block, surface_polygons ) };
-                } ) );
+                tasks.emplace_back(
+                    async::spawn( [this, &block, &surface_polygons, &logger] {
+                        std::pair result{ block.id(),
+                            block_wrong_adjacencies(
+                                block, surface_polygons ) };
+                        logger.increment();
+                        return result;
+                    } ) );
             }
             for( auto& task : async::when_all( tasks ).get() )
             {
@@ -132,11 +140,13 @@ namespace geode
         absl::flat_hash_set< SortedUniqueVertices >
             surfaces_polygons_unique_vertices() const
         {
+            ProgressLogger logger{ Logger::LEVEL::debug,
+                "Collecting surfaces polygons", model().nb_surfaces() };
             std::vector< async::task< std::vector< SortedUniqueVertices > > >
                 tasks;
             for( const auto& surface : model().surfaces() )
             {
-                tasks.emplace_back( async::spawn( [this, &surface] {
+                tasks.emplace_back( async::spawn( [this, &surface, &logger] {
                     const auto& mesh = surface.mesh();
                     const auto unique_vertices = mesh_unique_vertices(
                         surface.component_id(), mesh.nb_vertices() );
@@ -157,6 +167,7 @@ namespace geode
                         absl::c_sort( vertices );
                         surface_polygons.emplace_back( std::move( vertices ) );
                     }
+                    logger.increment();
                     return surface_polygons;
                 } ) );
             }
@@ -235,17 +246,20 @@ namespace geode
         BRepComponentMeshesAdjacency::inspect_brep_meshes_adjacencies() const
     {
         BRepMeshesAdjacencyInspectionResult result;
+        ProgressLogger progress{ Logger::LEVEL::debug,
+            "Inspecting BRep meshes adjacencies", 2 };
         async::parallel_invoke(
-            [&result, this] {
-                Cancellation::check();
-                impl_->add_surfaces_edges_with_wrong_adjacencies(
-                    result.surfaces_edges_with_wrong_adjacencies );
-            },
-            [&result, this] {
-                Cancellation::check();
-                impl_->add_blocks_facets_with_wrong_adjacencies(
-                    result.blocks_facets_with_wrong_adjacencies );
-            } );
+            internal::inspection_task( progress,
+                "Surfaces edges with wrong adjacencies",
+                [&result, this] {
+                    impl_->add_surfaces_edges_with_wrong_adjacencies(
+                        result.surfaces_edges_with_wrong_adjacencies );
+                } ),
+            internal::inspection_task( progress,
+                "Blocks facets with wrong adjacencies", [&result, this] {
+                    impl_->add_blocks_facets_with_wrong_adjacencies(
+                        result.blocks_facets_with_wrong_adjacencies );
+                } ) );
         return result;
     }
 } // namespace geode

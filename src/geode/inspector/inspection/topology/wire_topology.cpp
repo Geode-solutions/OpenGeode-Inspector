@@ -33,6 +33,7 @@
 #include <geode/basic/cancellation.hpp>
 #include <geode/basic/logger.hpp>
 #include <geode/basic/pimpl_impl.hpp>
+#include <geode/basic/progress_logger.hpp>
 
 #include <geode/mesh/core/edged_curve.hpp>
 #include <geode/mesh/core/point_set.hpp>
@@ -42,6 +43,8 @@
 #include <geode/model/representation/core/wire.hpp>
 
 #include <geode/inspector/inspection/topology/internal/unique_vertices_links.hpp>
+
+#include <geode/inspector/inspection/internal/inspection_progress.hpp>
 
 namespace
 {
@@ -305,7 +308,14 @@ namespace geode
             const WireTopologyInspector& topology_inspector ) const
         {
             WireTopologyInspectionResult result;
-            add_unique_vertices_with_wrong_cmv_link( result );
+            // One step for the unique vertices links, one per component
+            // inspection
+            ProgressLogger progress{ Logger::LEVEL::debug,
+                "Inspecting Wire topology", 5 };
+            internal::inspection_step(
+                progress, "Unique vertices links", [this, &result] {
+                    add_unique_vertices_with_wrong_cmv_link( result );
+                } );
             if( internal::has_link_beyond_component_mesh(
                     wire_, nb_vertices_getter() ) )
             {
@@ -313,26 +323,28 @@ namespace geode
                                  "are linked to vertices beyond their "
                                  "component mesh, component topology "
                                  "inspections are skipped" );
+                progress.increment( 4 );
                 return result;
             }
             async::parallel_invoke(
-                [&result, &topology_inspector] {
-                    Cancellation::check();
-                    result.corners =
-                        topology_inspector.inspect_corners_topology();
-                },
-                [&result, &topology_inspector] {
-                    Cancellation::check();
-                    result.lines = topology_inspector.inspect_lines_topology();
-                },
-                [&result, this] {
-                    Cancellation::check();
-                    add_disconnected_chains( result.disconnected_chains );
-                },
-                [&result, this] {
-                    Cancellation::check();
-                    add_closed_chains( result.closed_chains );
-                } );
+                internal::inspection_task( progress, "Corners topology",
+                    [&result, &topology_inspector] {
+                        result.corners =
+                            topology_inspector.inspect_corners_topology();
+                    } ),
+                internal::inspection_task( progress, "Lines topology",
+                    [&result, &topology_inspector] {
+                        result.lines =
+                            topology_inspector.inspect_lines_topology();
+                    } ),
+                internal::inspection_task( progress, "Disconnected chains",
+                    [&result, this] {
+                        add_disconnected_chains( result.disconnected_chains );
+                    } ),
+                internal::inspection_task(
+                    progress, "Closed chains", [&result, this] {
+                        add_closed_chains( result.closed_chains );
+                    } ) );
             return result;
         }
 

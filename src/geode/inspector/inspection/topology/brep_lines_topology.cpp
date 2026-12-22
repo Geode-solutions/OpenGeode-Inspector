@@ -29,6 +29,8 @@
 #include <absl/strings/str_join.h>
 
 #include <geode/basic/cancellation.hpp>
+#include <geode/basic/logger.hpp>
+#include <geode/basic/progress_logger.hpp>
 
 #include <geode/mesh/core/edged_curve.hpp>
 #include <geode/mesh/core/solid_mesh.hpp>
@@ -617,9 +619,12 @@ namespace geode
         BRepLinesTopology::inspect_lines_topology() const
     {
         BRepLinesTopologyInspectionResult result;
+        ProgressLogger logger{ Logger::LEVEL::debug,
+            "Inspecting lines topology",
+            brep_.nb_active_lines() + brep_.nb_unique_vertices() };
         for( const auto& line : brep_.active_lines() )
         {
-            Cancellation::check();
+            logger.increment();
             if( !line_is_meshed( brep_.line( line.id() ) ) )
             {
                 result.lines_not_meshed.add_issue( line.id(),
@@ -679,7 +684,6 @@ namespace geode
         }
         for( const auto unique_vertex_id : Range{ brep_.nb_unique_vertices() } )
         {
-            Cancellation::check();
             internal::add_unique_vertex_issue(
                 result.unique_vertices_linked_to_a_line_with_invalid_embeddings,
                 unique_vertex_id, [&] {
@@ -706,6 +710,8 @@ namespace geode
                     return vertex_has_lines_but_is_not_a_corner(
                         unique_vertex_id );
                 } );
+            internal::increment_unique_vertices_progress(
+                logger, unique_vertex_id, brep_.nb_unique_vertices() );
         }
         return result;
     }

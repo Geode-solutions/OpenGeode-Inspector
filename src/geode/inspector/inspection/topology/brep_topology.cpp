@@ -28,6 +28,7 @@
 #include <geode/basic/cancellation.hpp>
 #include <geode/basic/logger.hpp>
 #include <geode/basic/pimpl_impl.hpp>
+#include <geode/basic/progress_logger.hpp>
 
 #include <geode/mesh/core/edged_curve.hpp>
 #include <geode/mesh/core/point_set.hpp>
@@ -39,6 +40,8 @@
 #include <geode/model/mixin/core/line.hpp>
 #include <geode/model/mixin/core/surface.hpp>
 #include <geode/model/representation/core/brep.hpp>
+
+#include <geode/inspector/inspection/internal/inspection_progress.hpp>
 
 namespace geode
 {
@@ -219,35 +222,44 @@ namespace geode
             const BRepTopologyInspector& brep_topology_inspector ) const
         {
             BRepTopologyInspectionResult result;
-            add_unique_vertices_with_wrong_cmv_link( result );
+            // One step for the unique vertices links, one per component
+            // inspection
+            ProgressLogger progress{ Logger::LEVEL::debug,
+                "Inspecting BRep topology", 5 };
+            internal::inspection_step(
+                progress, "Unique vertices links", [this, &result] {
+                    add_unique_vertices_with_wrong_cmv_link( result );
+                } );
             if( has_link_beyond_component_mesh() )
             {
                 Logger::warning( "[BRepTopologyInspector] Unique vertices "
                                  "are linked to vertices beyond their "
                                  "component mesh, component topology "
                                  "inspections are skipped" );
+                progress.increment( 4 );
                 return result;
             }
             async::parallel_invoke(
-                [&result, &brep_topology_inspector] {
-                    Cancellation::check();
-                    result.corners =
-                        brep_topology_inspector.inspect_corners_topology();
-                },
-                [&result, &brep_topology_inspector] {
-                    Cancellation::check();
-                    result.lines =
-                        brep_topology_inspector.inspect_lines_topology();
-                },
-                [&result, &brep_topology_inspector] {
-                    Cancellation::check();
-                    result.surfaces =
-                        brep_topology_inspector.inspect_surfaces_topology();
-                },
-                [&result, &brep_topology_inspector] {
-                    Cancellation::check();
-                    result.blocks = brep_topology_inspector.inspect_blocks();
-                } );
+                internal::inspection_task( progress, "Corners topology",
+                    [&result, &brep_topology_inspector] {
+                        result.corners =
+                            brep_topology_inspector.inspect_corners_topology();
+                    } ),
+                internal::inspection_task( progress, "Lines topology",
+                    [&result, &brep_topology_inspector] {
+                        result.lines =
+                            brep_topology_inspector.inspect_lines_topology();
+                    } ),
+                internal::inspection_task( progress, "Surfaces topology",
+                    [&result, &brep_topology_inspector] {
+                        result.surfaces =
+                            brep_topology_inspector.inspect_surfaces_topology();
+                    } ),
+                internal::inspection_task( progress, "Blocks topology",
+                    [&result, &brep_topology_inspector] {
+                        result.blocks =
+                            brep_topology_inspector.inspect_blocks();
+                    } ) );
             return result;
         }
 

@@ -30,6 +30,7 @@
 
 #include <geode/basic/algorithm.hpp>
 #include <geode/basic/cancellation.hpp>
+#include <geode/basic/progress_logger.hpp>
 #include <geode/model/mixin/core/component_type.hpp>
 
 #include <geode/inspector/inspection/common.hpp>
@@ -150,6 +151,31 @@ namespace geode
                 }
             }
             return result;
+        }
+
+        // Unique vertices checked per progress increment: incrementing for
+        // each unique vertex would cost about as much as its checks.
+        inline constexpr index_t UNIQUE_VERTICES_PER_PROGRESS_INCREMENT{ 1000 };
+
+        // Call after the checks of each unique vertex: increments the logger
+        // by one step per unique vertex, in batches of
+        // UNIQUE_VERTICES_PER_PROGRESS_INCREMENT and the remainder after the
+        // last unique vertex. Each batch increment is a cancellation point.
+        inline void increment_unique_vertices_progress( ProgressLogger& logger,
+            index_t unique_vertex_id,
+            index_t nb_unique_vertices )
+        {
+            const auto nb_checked = unique_vertex_id + 1;
+            const auto nb_in_batch =
+                nb_checked % UNIQUE_VERTICES_PER_PROGRESS_INCREMENT;
+            if( nb_in_batch == 0 )
+            {
+                logger.increment( UNIQUE_VERTICES_PER_PROGRESS_INCREMENT );
+            }
+            else if( nb_checked == nb_unique_vertices )
+            {
+                logger.increment( nb_in_batch );
+            }
         }
 
         // Adds the issue found by the check on the unique vertex, if any.

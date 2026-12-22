@@ -27,7 +27,8 @@
 
 #include <absl/algorithm/container.h>
 
-#include <geode/basic/cancellation.hpp>
+#include <geode/basic/logger.hpp>
+#include <geode/basic/progress_logger.hpp>
 
 #include <geode/mesh/core/edged_curve.hpp>
 #include <geode/mesh/core/surface_mesh.hpp>
@@ -333,10 +334,11 @@ namespace geode
     {
         SectionLinesTopologyInspectionResult result;
         internal::inspect_lines_meshes( section_, result );
+        ProgressLogger logger{ Logger::LEVEL::debug,
+            "Inspecting lines topology", section_.nb_unique_vertices() };
         for( const auto unique_vertex_id :
             Range{ section_.nb_unique_vertices() } )
         {
-            Cancellation::check();
             internal::add_unique_vertex_issue(
                 result
                     .unique_vertices_linked_to_line_with_wrong_relationship_to_surface,
@@ -363,6 +365,8 @@ namespace geode
                     return vertex_has_lines_but_is_not_a_corner(
                         unique_vertex_id );
                 } );
+            internal::increment_unique_vertices_progress(
+                logger, unique_vertex_id, section_.nb_unique_vertices() );
         }
         return result;
     }

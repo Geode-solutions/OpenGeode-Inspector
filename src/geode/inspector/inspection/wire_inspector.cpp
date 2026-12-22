@@ -25,9 +25,12 @@
 
 #include <async++.h>
 
-#include <geode/basic/cancellation.hpp>
+#include <geode/basic/logger.hpp>
+#include <geode/basic/progress_logger.hpp>
 
 #include <geode/model/representation/core/wire.hpp>
+
+#include <geode/inspector/inspection/internal/inspection_progress.hpp>
 
 namespace geode
 {
@@ -56,15 +59,14 @@ namespace geode
     WireInspectionResult WireInspector::inspect_wire() const
     {
         WireInspectionResult result;
-        async::parallel_invoke(
-            [&result, this] {
-                Cancellation::check();
-                result.meshes = inspect_wire_meshes();
-            },
-            [&result, this] {
-                Cancellation::check();
+        ProgressLogger progress{ Logger::LEVEL::debug, "Inspecting Wire", 2 };
+        async::parallel_invoke( internal::inspection_task( progress, "Meshes",
+                                    [&result, this] {
+                                        result.meshes = inspect_wire_meshes();
+                                    } ),
+            internal::inspection_task( progress, "Topology", [&result, this] {
                 result.topology = inspect_wire_topology();
-            } );
+            } ) );
         return result;
     }
 } // namespace geode
