@@ -34,14 +34,45 @@
 
 namespace geode
 {
+    /*!
+     * Result of the inspection of the meshes of a BRep: one result per
+     * criterion
+     */
     struct opengeode_inspector_inspection_api BRepMeshesInspectionResult
     {
+        /*!
+         * UniqueVerticesInspectionResult: the colocation of the unique vertices
+         */
         UniqueVerticesInspectionResult unique_vertices_colocation;
+        /*!
+         * MeshesColocationInspectionResult: the colocated vertices of the
+         * component meshes
+         */
         MeshesColocationInspectionResult meshes_colocation;
+        /*!
+         * BRepMeshesAdjacencyInspectionResult: the adjacencies of the component
+         * meshes
+         */
         BRepMeshesAdjacencyInspectionResult meshes_adjacencies;
+        /*!
+         * BRepMeshesDegenerationInspectionResult: the degenerated elements of
+         * the component meshes
+         */
         BRepMeshesDegenerationInspectionResult meshes_degenerations;
+        /*!
+         * ElementsIntersectionsInspectionResult: the intersections between the
+         * component meshes
+         */
         ElementsIntersectionsInspectionResult meshes_intersections;
+        /*!
+         * BRepMeshesManifoldInspectionResult: the non manifold vertices, edges
+         * and facets
+         */
         BRepMeshesManifoldInspectionResult meshes_non_manifolds;
+        /*!
+         * BRepMeshesNegativeElementsInspectionResult: the negative polyhedra of
+         * the Blocks
+         */
         BRepMeshesNegativeElementsInspectionResult meshes_negative_elements;
 
         [[nodiscard]] index_t nb_issues() const;
@@ -52,8 +83,10 @@ namespace geode
     };
 
     /*!
-     * Class for inspecting a BRep model
-     * @extends BRepMeshesInspector
+     * Inspection of the meshes of a BRep: the unique vertices colocation, and
+     * the adjacencies, colocation, degeneration, manifold property, negative
+     * elements and intersections of the component meshes. It also has the
+     * methods of each of these inspectors
      */
     class opengeode_inspector_inspection_api BRepMeshesInspector
         : public BRepUniqueVerticesColocation,
@@ -67,8 +100,15 @@ namespace geode
         OPENGEODE_DISABLE_COPY( BRepMeshesInspector );
 
     public:
+        /*!
+         * Create the inspector of the meshes of this BRep
+         */
         explicit BRepMeshesInspector( const BRep& brep );
 
+        /*!
+         * Return the BRepMeshesInspectionResult: the result of every inspection
+         * of the meshes of the BRep
+         */
         [[nodiscard]] BRepMeshesInspectionResult inspect_brep_meshes() const;
     };
 } // namespace geode

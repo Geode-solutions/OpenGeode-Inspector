@@ -21,6 +21,9 @@
  *
  */
 
+#include "../../../docstrings.hpp"
+#include <geode/bindings/python/doc.hpp>
+
 #include <geode/model/representation/core/wire.hpp>
 
 #include <geode/inspector/inspection/criterion/degeneration/wire_meshes_degeneration.hpp>
@@ -34,26 +37,23 @@ namespace geode
         auto result =
             define_inspection_result< WireMeshesDegenerationInspectionResult >(
                 module, "WireMeshesDegenerationInspectionResult",
-                "Result of the inspection of the degenerated elements in the "
-                "meshes of the Lines of a Wire" );
+                DOC( WireMeshesDegenerationInspectionResult ) );
         INSPECTION_RESULT_MEMBER( result,
             WireMeshesDegenerationInspectionResult, degenerated_edges,
-            "InspectionIssuesMapIndex: the indices of the degenerated edges, "
-            "by Line (edge indices of the mesh)" );
+            DOC( WireMeshesDegenerationInspectionResult, degenerated_edges ) );
 
         pybind11::class_< WireComponentMeshesDegeneration >( module,
             "WireComponentMeshesDegeneration",
-            "Inspection of the degenerated edges in the meshes of the active "
-            "Lines of a Wire" )
+            DOC( WireComponentMeshesDegeneration ) )
             .def( pybind11::init< const Wire& >(), pybind11::arg( "wire" ),
                 pybind11::keep_alive< 1, 2 >(),
-                "Create the inspector of the degenerated elements of the "
-                "meshes of this Wire. The inspector keeps the Wire alive" )
+                DOC( WireComponentMeshesDegeneration,
+                    WireComponentMeshesDegeneration ) ". The inspector keeps "
+                                                      "the Wire alive" )
             .def( "inspect_elements_degeneration",
                 &WireComponentMeshesDegeneration::inspect_elements_degeneration,
                 ReleaseGil(),
-                "Return the WireMeshesDegenerationInspectionResult: the edges "
-                "of the Line meshes that are degenerated (shorter than "
-                "GLOBAL_EPSILON (1e-6))" );
+                DOC( WireComponentMeshesDegeneration,
+                    inspect_elements_degeneration ) );
     }
 } // namespace geode

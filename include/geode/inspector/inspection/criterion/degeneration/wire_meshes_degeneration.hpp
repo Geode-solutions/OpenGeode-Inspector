@@ -33,9 +33,17 @@ namespace geode
 
 namespace geode
 {
+    /*!
+     * Result of the inspection of the degenerated elements in the meshes of the
+     * Lines of a Wire
+     */
     struct
         opengeode_inspector_inspection_api WireMeshesDegenerationInspectionResult
     {
+        /*!
+         * InspectionIssuesMap: the indices of the degenerated edges, by Line
+         * (edge indices of the mesh)
+         */
         InspectionIssuesMap< index_t > degenerated_edges{ "degenerated edges" };
 
         [[nodiscard]] index_t nb_issues() const;
@@ -46,16 +54,24 @@ namespace geode
     };
 
     /*!
-     * Class for inspecting the degeneration of elements in the Component Meshes
-     * of a Wire.
+     * Inspection of the degenerated edges in the meshes of the active Lines of
+     * a Wire
      */
     class opengeode_inspector_inspection_api WireComponentMeshesDegeneration
     {
         OPENGEODE_DISABLE_COPY( WireComponentMeshesDegeneration );
 
     public:
+        /*!
+         * Create the inspector of the degenerated elements of the meshes of
+         * this Wire
+         */
         explicit WireComponentMeshesDegeneration( const Wire& wire );
 
+        /*!
+         * Return the WireMeshesDegenerationInspectionResult: the edges of the
+         * Line meshes that are degenerated (shorter than GLOBAL_EPSILON (1e-6))
+         */
         [[nodiscard]] WireMeshesDegenerationInspectionResult
             inspect_elements_degeneration() const;
 

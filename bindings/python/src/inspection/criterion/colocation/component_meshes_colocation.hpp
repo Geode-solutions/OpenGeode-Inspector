@@ -20,6 +20,9 @@
  * SOFTWARE.
  *
  */
+#include "../../../docstrings.hpp"
+#include <geode/bindings/python/doc.hpp>
+
 #include <absl/strings/str_cat.h>
 
 #include <geode/model/representation/core/brep.hpp>
@@ -39,30 +42,19 @@ namespace geode
         using ComponentMeshesColocation = ComponentMeshesColocation< Model >;
         const auto name =
             absl::StrCat( model_name, "ComponentMeshesColocation" );
-        pybind11::class_< ComponentMeshesColocation >( module, name.c_str(),
-            absl::StrCat( "Inspection of the colocated vertices in the "
-                          "meshes of the active Lines",
-                std::is_same_v< Model, Wire > ? "" : ", Surfaces",
-                std::is_same_v< Model, BRep > ? " and Blocks" : "", " of a ",
-                model_name )
-                .c_str() )
+        pybind11::class_< ComponentMeshesColocation >(
+            module, name.c_str(), DOC( ComponentMeshesColocation ) )
             .def( pybind11::init< const Model& >(), pybind11::arg( "model" ),
                 pybind11::keep_alive< 1, 2 >(),
-                absl::StrCat( "Create the inspector of the colocated "
-                              "vertices of the meshes of this ",
-                    model_name, ". The inspector keeps the ", model_name,
-                    " alive" )
+                absl::StrCat(
+                    DOC( ComponentMeshesColocation, ComponentMeshesColocation ),
+                    ". The inspector keeps the ", model_name, " alive" )
                     .c_str() )
             .def( "inspect_meshes_point_colocations",
                 &ComponentMeshesColocation::inspect_meshes_point_colocations,
                 ReleaseGil(),
-                "Return the MeshesColocationInspectionResult: for each "
-                "component, the groups of colocated vertices of its mesh "
-                "(as the colocation inspectors of the meshes find them), where "
-                "the vertices linked to the same unique vertex count as "
-                "one: a vertex linked to the same unique vertex as another "
-                "vertex of its group is not reported, and a group left with "
-                "one vertex is dropped" );
+                DOC( ComponentMeshesColocation,
+                    inspect_meshes_point_colocations ) );
     }
 
     void define_models_meshes_colocation( pybind11::module& module )
@@ -70,12 +62,10 @@ namespace geode
         auto result =
             define_inspection_result< MeshesColocationInspectionResult >(
                 module, "MeshesColocationInspectionResult",
-                "Result of the inspection of the colocated vertices in the "
-                "meshes of the components of a model" );
+                DOC( MeshesColocationInspectionResult ) );
         INSPECTION_RESULT_MEMBER( result, MeshesColocationInspectionResult,
             colocated_points_groups,
-            "InspectionIssuesMapVectorIndex: the groups of colocated "
-            "vertices (lists of vertex indices), by component" );
+            DOC( MeshesColocationInspectionResult, colocated_points_groups ) );
 
         do_define_component_meshes_colocation< Wire >( module, "Wire" );
         do_define_component_meshes_colocation< Section >( module, "Section" );

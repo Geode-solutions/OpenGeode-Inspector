@@ -36,7 +36,7 @@ namespace geode
 namespace geode
 {
     /*!
-     * Class for inspecting the manifold property of a SolidMesh
+     * Inspection of the manifold property of the vertices of a SolidMesh
      */
     template < index_t dimension >
     class opengeode_inspector_inspection_api SolidMeshVertexManifold
@@ -45,12 +45,24 @@ namespace geode
         OPENGEODE_TEMPLATE_ASSERT_3D( dimension );
 
     public:
+        /*!
+         * Create the inspector of the manifold property of this mesh
+         */
         explicit SolidMeshVertexManifold( const SolidMesh< dimension >& mesh );
 
         ~SolidMeshVertexManifold();
 
+        /*!
+         * Return true if every vertex is manifold: every polyhedron containing
+         * it is reached from the first one through the adjacencies of the
+         * facets containing the vertex
+         */
         [[nodiscard]] bool mesh_vertices_are_manifold() const;
 
+        /*!
+         * Return the InspectionIssues listing the indices of the non manifold
+         * vertices (see mesh_vertices_are_manifold)
+         */
         [[nodiscard]] InspectionIssues< index_t > non_manifold_vertices() const;
 
     private:

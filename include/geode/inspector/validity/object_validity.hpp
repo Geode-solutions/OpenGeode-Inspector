@@ -27,6 +27,11 @@
 
 namespace geode
 {
+    /*!
+     * Validity of a mesh or of a model, as returned by the is_*_valid
+     * functions: its list of invalidities is empty when the object is valid,
+     * and it then converts to true
+     */
     struct opengeode_inspector_validity_api ObjectValidity
     {
         explicit operator bool() const
@@ -34,10 +39,17 @@ namespace geode
             return invalidities.empty();
         }
 
+        /*!
+         * Return the number of invalidities
+         */
         [[nodiscard]] index_t nb_issues() const;
 
         [[nodiscard]] std::string string() const;
 
+        /*!
+         * The list of invalidities: one message per inspection that found
+         * issues, describing them
+         */
         std::vector< std::string > invalidities{};
     };
 } // namespace geode

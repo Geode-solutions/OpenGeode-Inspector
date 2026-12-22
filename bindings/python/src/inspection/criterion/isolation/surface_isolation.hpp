@@ -20,6 +20,9 @@
  * SOFTWARE.
  *
  */
+#include "../../../docstrings.hpp"
+#include <geode/bindings/python/doc.hpp>
+
 #include <absl/strings/str_cat.h>
 
 #include <geode/mesh/core/surface_mesh.hpp>
@@ -37,21 +40,18 @@ namespace geode
         using SurfaceMeshIsolation = SurfaceMeshIsolation< dimension >;
         const auto name =
             absl::StrCat( "SurfaceMeshIsolation", dimension, "D" );
-        pybind11::class_< SurfaceMeshIsolation >( module, name.c_str(),
-            "Inspection of the isolated vertices of a SurfaceMesh: the "
-            "vertices that "
-            "are in no polygon" )
+        pybind11::class_< SurfaceMeshIsolation >(
+            module, name.c_str(), DOC( SurfaceMeshIsolation ) )
             .def( pybind11::init< const SurfaceMesh& >(),
                 pybind11::arg( "mesh" ), pybind11::keep_alive< 1, 2 >(),
-                "Create the inspector of the isolated vertices of this mesh. "
-                "The inspector keeps the mesh alive" )
+                DOC( SurfaceMeshIsolation,
+                    SurfaceMeshIsolation ) ". The inspector keeps the mesh "
+                                           "alive" )
             .def( "mesh_has_isolated_vertices",
                 &SurfaceMeshIsolation::mesh_has_isolated_vertices, ReleaseGil(),
-                "Return True if a vertex is in no polygon" )
+                DOC( SurfaceMeshIsolation, mesh_has_isolated_vertices ) )
             .def( "isolated_vertices", &SurfaceMeshIsolation::isolated_vertices,
-                ReleaseGil(),
-                "Return the InspectionIssuesIndex listing the indices of the "
-                "vertices that are in no polygon" );
+                ReleaseGil(), DOC( SurfaceMeshIsolation, isolated_vertices ) );
     }
 
     void define_surface_isolation( pybind11::module& module )

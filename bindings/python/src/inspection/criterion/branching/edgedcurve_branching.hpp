@@ -20,6 +20,9 @@
  * SOFTWARE.
  *
  */
+#include "../../../docstrings.hpp"
+#include <geode/bindings/python/doc.hpp>
+
 #include <absl/strings/str_cat.h>
 
 #include <geode/mesh/core/edged_curve.hpp>
@@ -36,20 +39,19 @@ namespace geode
         using EdgedCurve = EdgedCurve< dimension >;
         using EdgedCurveBranching = EdgedCurveBranching< dimension >;
         const auto name = absl::StrCat( "EdgedCurveBranching", dimension, "D" );
-        pybind11::class_< EdgedCurveBranching >( module, name.c_str(),
-            "Inspection of the branching vertices of an EdgedCurve: the "
-            "vertices that are in more than two edges" )
+        pybind11::class_< EdgedCurveBranching >(
+            module, name.c_str(), DOC( EdgedCurveBranching ) )
             .def( pybind11::init< const EdgedCurve& >(),
                 pybind11::arg( "mesh" ), pybind11::keep_alive< 1, 2 >(),
-                "Create the inspector of the branching vertices of this mesh. "
-                "The inspector keeps the mesh alive" )
+                DOC( EdgedCurveBranching,
+                    EdgedCurveBranching ) ". The inspector keeps the mesh "
+                                          "alive" )
             .def( "mesh_has_branching_vertices",
                 &EdgedCurveBranching::mesh_has_branching_vertices, ReleaseGil(),
-                "Return True if a vertex is in more than two edges" )
+                DOC( EdgedCurveBranching, mesh_has_branching_vertices ) )
             .def( "branching_vertices",
                 &EdgedCurveBranching::branching_vertices, ReleaseGil(),
-                "Return the InspectionIssuesIndex listing the indices of the "
-                "vertices that are in more than two edges" );
+                DOC( EdgedCurveBranching, branching_vertices ) );
     }
 
     void define_edged_curve_branching( pybind11::module& module )

@@ -21,6 +21,9 @@
  *
  */
 
+#include "../docstrings.hpp"
+#include <geode/bindings/python/doc.hpp>
+
 #include <string>
 
 #include <geode/mesh/core/edged_curve.hpp>
@@ -36,17 +39,9 @@ namespace geode
     {
         module.def( "is_edged_curve_valid2D", &is_edged_curve_valid< 2 >,
             pybind11::arg( "curve" ), ReleaseGil(),
-            "Inspect the 2D EdgedCurve with an EdgedCurveInspector2D and "
-            "return "
-            "an "
-            "ObjectValidity with the report of every inspection that found "
-            "issues" );
+            DOC( is_edged_curve_valid ) );
         module.def( "is_edged_curve_valid3D", &is_edged_curve_valid< 3 >,
             pybind11::arg( "curve" ), ReleaseGil(),
-            "Inspect the 3D EdgedCurve with an EdgedCurveInspector3D and "
-            "return "
-            "an "
-            "ObjectValidity with the report of every inspection that found "
-            "issues" );
+            DOC( is_edged_curve_valid ) );
     }
 } // namespace geode

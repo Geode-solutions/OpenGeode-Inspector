@@ -21,6 +21,9 @@
  *
  */
 
+#include "../docstrings.hpp"
+#include <geode/bindings/python/doc.hpp>
+
 #include <string>
 
 #include <geode/mesh/core/surface_mesh.hpp>
@@ -35,16 +38,8 @@ namespace geode
     inline void define_surface_mesh_validity( pybind11::module& module )
     {
         module.def( "is_surface_valid2D", &is_surface_valid< 2 >,
-            pybind11::arg( "surface" ), ReleaseGil(),
-            "Inspect the 2D SurfaceMesh with a SurfaceMeshInspector2D and "
-            "return an "
-            "ObjectValidity with the report of every inspection that found "
-            "issues" );
+            pybind11::arg( "surface" ), ReleaseGil(), DOC( is_surface_valid ) );
         module.def( "is_surface_valid3D", &is_surface_valid< 3 >,
-            pybind11::arg( "surface" ), ReleaseGil(),
-            "Inspect the 3D SurfaceMesh with a SurfaceMeshInspector3D and "
-            "return an "
-            "ObjectValidity with the report of every inspection that found "
-            "issues" );
+            pybind11::arg( "surface" ), ReleaseGil(), DOC( is_surface_valid ) );
     }
 } // namespace geode

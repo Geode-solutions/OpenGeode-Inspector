@@ -20,6 +20,9 @@
  * SOFTWARE.
  *
  */
+#include "../../../docstrings.hpp"
+#include <geode/bindings/python/doc.hpp>
+
 #include <absl/strings/str_cat.h>
 
 #include <geode/model/representation/core/brep.hpp>
@@ -39,38 +42,29 @@ namespace geode
         using UniqueVerticesColocation = UniqueVerticesColocation< Model >;
         const auto name =
             absl::StrCat( model_name, "UniqueVerticesColocation" );
-        pybind11::class_< UniqueVerticesColocation >( module, name.c_str(),
-            absl::StrCat( "Inspection of the colocation of the unique "
-                          "vertices of a ",
-                model_name,
-                ". The positions of the unique vertices are computed at the "
-                "first inspection and kept: create a new inspector after "
-                "modifying the model" )
-                .c_str() )
+        pybind11::class_< UniqueVerticesColocation >(
+            module, name.c_str(), DOC( UniqueVerticesColocation ) )
             .def( pybind11::init< const Model& >(), pybind11::arg( "model" ),
                 pybind11::keep_alive< 1, 2 >(),
-                absl::StrCat( "Create the inspector of the unique vertices of "
-                              "this ",
-                    model_name, ". The inspector keeps the ", model_name,
-                    " alive" )
+                absl::StrCat(
+                    DOC( UniqueVerticesColocation, UniqueVerticesColocation ),
+                    ". The inspector keeps the ", model_name, " alive" )
                     .c_str() )
             .def( "model_has_unique_vertices_linked_to_different_points",
                 &UniqueVerticesColocation::
                     model_has_unique_vertices_linked_to_different_points,
                 ReleaseGil(),
-                "Return True if a unique vertex is linked to mesh vertices "
-                "that are not colocated" )
+                DOC( UniqueVerticesColocation,
+                    model_has_unique_vertices_linked_to_different_points ) )
             .def( "model_has_colocated_unique_vertices",
                 &UniqueVerticesColocation::model_has_colocated_unique_vertices,
                 ReleaseGil(),
-                "Return True if two unique vertices are colocated (unique "
-                "vertices linked to no mesh vertex are ignored)" )
+                DOC( UniqueVerticesColocation,
+                    model_has_colocated_unique_vertices ) )
             .def( "inspect_unique_vertices",
                 &UniqueVerticesColocation::inspect_unique_vertices,
                 ReleaseGil(),
-                "Return the UniqueVerticesInspectionResult: the groups of "
-                "colocated unique vertices and the unique vertices linked to "
-                "mesh vertices at different positions" );
+                DOC( UniqueVerticesColocation, inspect_unique_vertices ) );
     }
 
     void define_models_uv_colocation( pybind11::module& module )
@@ -78,16 +72,15 @@ namespace geode
         auto result =
             define_inspection_result< UniqueVerticesInspectionResult >( module,
                 "UniqueVerticesInspectionResult",
-                "Result of the inspection of the colocation of the unique "
-                "vertices of a model" );
+                DOC( UniqueVerticesInspectionResult ) );
         INSPECTION_RESULT_MEMBER( result, UniqueVerticesInspectionResult,
             colocated_unique_vertices_groups,
-            "InspectionIssuesVectorIndex: the groups of colocated unique "
-            "vertices (lists of unique vertex indices)" );
+            DOC( UniqueVerticesInspectionResult,
+                colocated_unique_vertices_groups ) );
         INSPECTION_RESULT_MEMBER( result, UniqueVerticesInspectionResult,
             unique_vertices_linked_to_different_points,
-            "InspectionIssuesIndex: the unique vertices linked to mesh "
-            "vertices at different positions" );
+            DOC( UniqueVerticesInspectionResult,
+                unique_vertices_linked_to_different_points ) );
 
         do_define_unique_vertices_colocation< Wire >( module, "Wire" );
         do_define_unique_vertices_colocation< Section >( module, "Section" );

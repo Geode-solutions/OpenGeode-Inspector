@@ -20,6 +20,9 @@
  * SOFTWARE.
  *
  */
+#include "../../../docstrings.hpp"
+#include <geode/bindings/python/doc.hpp>
+
 #include <absl/strings/str_cat.h>
 
 #include <geode/mesh/core/edged_curve.hpp>
@@ -40,27 +43,22 @@ namespace geode
             SurfaceCurveIntersections< dimension >;
         const auto name =
             absl::StrCat( "SurfaceCurveIntersections", dimension, "D" );
-        pybind11::class_< SurfaceCurveIntersections >( module, name.c_str(),
-            "Inspection of the intersections between the triangles of a "
-            "TriangulatedSurface and the edges of an EdgedCurve" )
+        pybind11::class_< SurfaceCurveIntersections >(
+            module, name.c_str(), DOC( SurfaceCurveIntersections ) )
             .def( pybind11::init< const TriangulatedSurface&,
                       const EdgedCurve& >(),
                 pybind11::arg( "surface" ), pybind11::arg( "curve" ),
                 pybind11::keep_alive< 1, 2 >(), pybind11::keep_alive< 1, 3 >(),
-                "Create the inspector of the intersections between this "
-                "surface and this curve. The inspector keeps both meshes "
-                "alive" )
+                DOC( SurfaceCurveIntersections,
+                    SurfaceCurveIntersections ) ". The inspector keeps both "
+                                                "meshes alive" )
             .def( "meshes_have_intersections",
                 &SurfaceCurveIntersections::meshes_have_intersections,
                 ReleaseGil(),
-                "Return True if an edge of the curve intersects a triangle of "
-                "the surface" )
+                DOC( SurfaceCurveIntersections, meshes_have_intersections ) )
             .def( "intersecting_elements",
                 &SurfaceCurveIntersections::intersecting_elements, ReleaseGil(),
-                "Return the InspectionIssuesPairIndex listing the pairs of "
-                "intersecting elements: the first index of each pair is a "
-                "triangle of the surface, the second one an edge of the "
-                "curve" );
+                DOC( SurfaceCurveIntersections, intersecting_elements ) );
     }
 
     void define_surface_curve_intersections( pybind11::module& module )

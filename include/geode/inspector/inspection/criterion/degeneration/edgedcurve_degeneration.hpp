@@ -36,7 +36,7 @@ namespace geode
 namespace geode
 {
     /*!
-     * Class for inspecting the degeneration of an EdgedCurve
+     * Inspection of the degenerated edges of an EdgedCurve
      */
     template < index_t dimension >
     class opengeode_inspector_inspection_api EdgedCurveDegeneration
@@ -44,14 +44,29 @@ namespace geode
         OPENGEODE_DISABLE_COPY( EdgedCurveDegeneration );
 
     public:
+        /*!
+         * Create the inspector of the degenerated edges of this mesh
+         */
         explicit EdgedCurveDegeneration( const EdgedCurve< dimension >& mesh );
 
         ~EdgedCurveDegeneration();
 
+        /*!
+         * Return true if an edge is degenerated: its length is at most
+         * GLOBAL_EPSILON (1e-6)
+         */
         [[nodiscard]] bool is_mesh_degenerated() const;
 
+        /*!
+         * Return the InspectionIssues listing the indices of the degenerated
+         * edges (length at most GLOBAL_EPSILON (1e-6))
+         */
         [[nodiscard]] InspectionIssues< index_t > degenerated_edges() const;
 
+        /*!
+         * Return the InspectionIssues listing the indices of the edges whose
+         * length is at most threshold
+         */
         [[nodiscard]] InspectionIssues< index_t > small_edges(
             double threshold ) const;
 

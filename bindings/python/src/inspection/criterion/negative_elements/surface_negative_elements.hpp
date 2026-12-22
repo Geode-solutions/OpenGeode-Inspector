@@ -20,6 +20,9 @@
  * SOFTWARE.
  *
  */
+#include "../../../docstrings.hpp"
+#include <geode/bindings/python/doc.hpp>
+
 #include <absl/strings/str_cat.h>
 
 #include <geode/mesh/core/surface_mesh.hpp>
@@ -38,25 +41,20 @@ namespace geode
             SurfaceMeshNegativeElements< dimension >;
         const auto name =
             absl::StrCat( "SurfaceMeshNegativeElements", dimension, "D" );
-        pybind11::class_< SurfaceMeshNegativeElements >( module, name.c_str(),
-            "Inspection of the negative polygons (with a negative area, "
-            "clockwise polygons) of a SurfaceMesh. A polygon of a 3D mesh has "
-            "no orientation: the inspection of a 3D mesh never finds an "
-            "issue" )
+        pybind11::class_< SurfaceMeshNegativeElements >(
+            module, name.c_str(), DOC( SurfaceMeshNegativeElements ) )
             .def( pybind11::init< const SurfaceMesh& >(),
                 pybind11::arg( "mesh" ), pybind11::keep_alive< 1, 2 >(),
-                "Create the inspector of the negative polygons of this mesh. "
-                "The inspector keeps the mesh alive" )
+                DOC( SurfaceMeshNegativeElements,
+                    SurfaceMeshNegativeElements ) ". The inspector keeps the "
+                                                  "mesh alive" )
             .def( "mesh_has_negative_elements",
                 &SurfaceMeshNegativeElements::mesh_has_negative_elements,
                 ReleaseGil(),
-                "Return True if a polygon has a negative area (always False "
-                "for a 3D mesh)" )
+                DOC( SurfaceMeshNegativeElements, mesh_has_negative_elements ) )
             .def( "negative_polygons",
                 &SurfaceMeshNegativeElements::negative_polygons, ReleaseGil(),
-                "Return the InspectionIssuesIndex listing the indices of the "
-                "polygons with a negative area (always empty for a 3D "
-                "mesh)" );
+                DOC( SurfaceMeshNegativeElements, negative_polygons ) );
     }
 
     void define_surface_negative_elements( pybind11::module& module )

@@ -33,6 +33,10 @@ namespace geode
 
 namespace geode
 {
+    /*!
+     * Inspect the BRep (meshes and topology, as BRepInspector does) and return
+     * an ObjectValidity with the report of every inspection that found issues
+     */
     [[nodiscard]] ObjectValidity opengeode_inspector_validity_api is_brep_valid(
         const BRep& brep );
 } // namespace geode

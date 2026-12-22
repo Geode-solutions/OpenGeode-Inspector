@@ -20,6 +20,9 @@
  * SOFTWARE.
  *
  */
+#include "../../../docstrings.hpp"
+#include <geode/bindings/python/doc.hpp>
+
 #include <absl/strings/str_cat.h>
 
 #include <geode/mesh/core/surface_mesh.hpp>
@@ -37,22 +40,20 @@ namespace geode
         using SurfaceMeshIntersections = SurfaceMeshIntersections< dimension >;
         const auto name =
             absl::StrCat( "SurfaceMeshIntersections", dimension, "D" );
-        pybind11::class_< SurfaceMeshIntersections >( module, name.c_str(),
-            "Inspection of the self intersections of a SurfaceMesh" )
+        pybind11::class_< SurfaceMeshIntersections >(
+            module, name.c_str(), DOC( SurfaceMeshIntersections ) )
             .def( pybind11::init< const SurfaceMesh& >(),
                 pybind11::arg( "mesh" ), pybind11::keep_alive< 1, 2 >(),
-                "Create the inspector of the self intersections of this mesh. "
-                "The inspector keeps the mesh alive" )
+                DOC( SurfaceMeshIntersections,
+                    SurfaceMeshIntersections ) ". The inspector keeps the mesh "
+                                               "alive" )
             .def( "mesh_has_self_intersections",
                 &SurfaceMeshIntersections::mesh_has_self_intersections,
                 ReleaseGil(),
-                "Return True if two polygons of the mesh intersect (polygons "
-                "sharing vertices or an edge are reported only if they "
-                "intersect elsewhere than on these shared elements)" )
+                DOC( SurfaceMeshIntersections, mesh_has_self_intersections ) )
             .def( "intersecting_elements",
                 &SurfaceMeshIntersections::intersecting_elements, ReleaseGil(),
-                "Return the InspectionIssuesPairIndex listing the pairs of "
-                "indices of intersecting polygons" );
+                DOC( SurfaceMeshIntersections, intersecting_elements ) );
     }
 
     void define_surface_intersections( pybind11::module& module )

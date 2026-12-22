@@ -21,6 +21,9 @@
  *
  */
 
+#include "../docstrings.hpp"
+#include <geode/bindings/python/doc.hpp>
+
 #include <string>
 
 #include <geode/mesh/core/point_set.hpp>
@@ -36,13 +39,9 @@ namespace geode
     {
         module.def( "is_pointset_valid2D", &is_pointset_valid< 2 >,
             pybind11::arg( "pointset" ), ReleaseGil(),
-            "Inspect the 2D PointSet with a PointSetInspector2D and return an "
-            "ObjectValidity with the report of every inspection that found "
-            "issues" );
+            DOC( is_pointset_valid ) );
         module.def( "is_pointset_valid3D", &is_pointset_valid< 3 >,
             pybind11::arg( "pointset" ), ReleaseGil(),
-            "Inspect the 3D PointSet with a PointSetInspector3D and return an "
-            "ObjectValidity with the report of every inspection that found "
-            "issues" );
+            DOC( is_pointset_valid ) );
     }
 } // namespace geode

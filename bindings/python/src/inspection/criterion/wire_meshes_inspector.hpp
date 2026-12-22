@@ -21,6 +21,9 @@
  *
  */
 
+#include "../../docstrings.hpp"
+#include <geode/bindings/python/doc.hpp>
+
 #include <geode/model/representation/core/wire.hpp>
 
 #include <geode/inspector/inspection/criterion/wire_meshes_inspector.hpp>
@@ -33,39 +36,31 @@ namespace geode
     {
         auto result = define_inspection_result< WireMeshesInspectionResult >(
             module, "WireMeshesInspectionResult",
-            "Result of the inspection of the meshes of a Wire: one result per "
-            "criterion" );
+            DOC( WireMeshesInspectionResult ) );
         INSPECTION_RESULT_MEMBER( result, WireMeshesInspectionResult,
             unique_vertices_colocation,
-            "UniqueVerticesInspectionResult: the colocation of the unique "
-            "vertices" );
+            DOC( WireMeshesInspectionResult, unique_vertices_colocation ) );
         INSPECTION_RESULT_MEMBER( result, WireMeshesInspectionResult,
             meshes_colocation,
-            "MeshesColocationInspectionResult: the colocated vertices of the "
-            "component meshes" );
+            DOC( WireMeshesInspectionResult, meshes_colocation ) );
         INSPECTION_RESULT_MEMBER( result, WireMeshesInspectionResult,
             meshes_degenerations,
-            "WireMeshesDegenerationInspectionResult: the degenerated "
-            "edges of the component meshes" );
+            DOC( WireMeshesInspectionResult, meshes_degenerations ) );
         INSPECTION_RESULT_MEMBER( result, WireMeshesInspectionResult,
             meshes_branching,
-            "WireMeshesBranchingInspectionResult: the branching vertices of "
-            "the Line meshes" );
+            DOC( WireMeshesInspectionResult, meshes_branching ) );
 
         pybind11::class_< WireMeshesInspector, WireUniqueVerticesColocation,
             WireComponentMeshesColocation, WireComponentMeshesDegeneration,
-            WireComponentMeshesBranching >( module, "WireMeshesInspector",
-            "Inspection of the meshes of a Wire: the unique vertices "
-            "colocation, and the colocation, degeneration and branching of "
-            "the component meshes. It also has the methods of each of these "
-            "inspectors" )
+            WireComponentMeshesBranching >(
+            module, "WireMeshesInspector", DOC( WireMeshesInspector ) )
             .def( pybind11::init< const Wire& >(), pybind11::arg( "wire" ),
                 pybind11::keep_alive< 1, 2 >(), ReleaseGil(),
-                "Create the inspector of the meshes of this Wire. The "
-                "inspector keeps the Wire alive" )
+                DOC( WireMeshesInspector,
+                    WireMeshesInspector ) ". The inspector keeps the Wire "
+                                          "alive" )
             .def( "inspect_wire_meshes",
                 &WireMeshesInspector::inspect_wire_meshes, ReleaseGil(),
-                "Return the WireMeshesInspectionResult: the result of every "
-                "inspection of the meshes of the Wire" );
+                DOC( WireMeshesInspector, inspect_wire_meshes ) );
     }
 } // namespace geode

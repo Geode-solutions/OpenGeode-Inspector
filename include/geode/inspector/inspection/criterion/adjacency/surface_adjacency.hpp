@@ -37,7 +37,7 @@ namespace geode
 namespace geode
 {
     /*!
-     * Class for inspecting the adjacency on the edges of a SurfaceMesh
+     * Inspection of the adjacencies between the polygons of a SurfaceMesh
      */
     template < index_t dimension >
     class opengeode_inspector_inspection_api SurfaceMeshAdjacency
@@ -45,12 +45,24 @@ namespace geode
         OPENGEODE_DISABLE_COPY( SurfaceMeshAdjacency );
 
     public:
+        /*!
+         * Create the inspector of the adjacencies of the polygons of this mesh
+         */
         explicit SurfaceMeshAdjacency( const SurfaceMesh< dimension >& mesh );
 
         ~SurfaceMeshAdjacency();
 
+        /*!
+         * Return true if a polygon edge that is not on the border has a wrong
+         * adjacency: the adjacent polygon does not exist, or does not have the
+         * same edge in the opposite direction with this polygon as adjacent
+         */
         [[nodiscard]] bool mesh_has_wrong_adjacencies() const;
 
+        /*!
+         * Return the InspectionIssues listing every polygon edge, not on the
+         * border, with a wrong adjacency (see mesh_has_wrong_adjacencies)
+         */
         [[nodiscard]] InspectionIssues< PolygonEdge >
             polygon_edges_with_wrong_adjacency() const;
 

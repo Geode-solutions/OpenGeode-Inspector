@@ -36,32 +36,63 @@
 
 namespace geode
 {
+    /*!
+     * Result of the inspection of a SurfaceMesh
+     */
     struct opengeode_inspector_inspection_api SurfaceInspectionResult
     {
+        /*!
+         * InspectionIssues: the polygon edges with a wrong adjacency
+         */
         InspectionIssues< PolygonEdge > polygon_edges_with_wrong_adjacency{
             "Adjacencies between polygon edges not tested"
         };
+        /*!
+         * InspectionIssues: the groups of colocated vertices
+         */
         InspectionIssues< std::vector< index_t > > colocated_points_groups{
             "Colocation of vertices not tested"
         };
+        /*!
+         * InspectionIssues: the indices of the degenerated edges
+         */
         InspectionIssues< index_t > degenerated_edges{
             "Degeneration of edges not tested"
         };
+        /*!
+         * InspectionIssues: the indices of the degenerated polygons
+         */
         InspectionIssues< index_t > degenerated_polygons{
             "Degeneration of polygons not tested"
         };
+        /*!
+         * InspectionIssues: the non manifold edges (pairs of vertex indices)
+         */
         InspectionIssues< std::array< index_t, 2 > > non_manifold_edges{
             "Manifold of edges not tested"
         };
+        /*!
+         * InspectionIssues: the indices of the non manifold vertices
+         */
         InspectionIssues< index_t > non_manifold_vertices{
             "Manifold of vertices not tested"
         };
+        /*!
+         * InspectionIssues: the pairs of intersecting polygons
+         */
         InspectionIssues< std::pair< index_t, index_t > > intersecting_elements{
             "Intersection between mesh elements not tested"
         };
+        /*!
+         * InspectionIssues: the indices of the polygons with a negative area
+         * (always empty for a 3D mesh)
+         */
         InspectionIssues< index_t > negative_polygons{
             "Negative polygons not tested"
         };
+        /*!
+         * InspectionIssues: the indices of the vertices that are in no polygon
+         */
         InspectionIssues< index_t > isolated_vertices{
             "Isolation of vertices not tested"
         };
@@ -73,15 +104,12 @@ namespace geode
         [[nodiscard]] std::string inspection_type() const;
     };
     /*!
-     * Class for inspecting a SurfaceMesh
-     * @extends SurfaceMeshAdjacency
-     * @extends SurfaceMeshColocation
-     * @extends SurfaceMeshDegeneration
-     * @extends SurfaceMeshEdgeManifold
-     * @extends SurfaceMeshVertexManifold
-     * @extends SurfaceMeshIntersections
-     * @extends SurfaceMeshNegativeElements
-     * @extends SurfaceMeshIsolation
+     * Complete inspection of a SurfaceMesh: adjacency, colocation,
+     * degeneration, manifold property, intersections, negative polygons and
+     * isolation (SurfaceMeshAdjacency, SurfaceMeshColocation, ... whose methods
+     * it also has). The edges of the mesh are enabled by the inspections
+     * returning edge indices, and disabled again when the inspector is
+     * destroyed (if they were not enabled)
      */
     template < index_t dimension >
     class SurfaceMeshInspector : public AddInspectors< SurfaceMesh< dimension >,
@@ -97,10 +125,17 @@ namespace geode
         OPENGEODE_DISABLE_COPY( SurfaceMeshInspector );
 
     public:
+        /*!
+         * Create the inspector of this mesh
+         */
         SurfaceMeshInspector( const SurfaceMesh< dimension >& mesh );
 
         virtual ~SurfaceMeshInspector() = default;
 
+        /*!
+         * Return the SurfaceInspectionResult: the result of every inspection of
+         * the mesh
+         */
         [[nodiscard]] virtual SurfaceInspectionResult inspect_surface() const;
     };
     ALIAS_2D_AND_3D( SurfaceMeshInspector );
