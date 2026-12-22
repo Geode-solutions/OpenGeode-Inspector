@@ -21,6 +21,9 @@
  *
  */
 
+#include "../docstrings.hpp"
+#include <geode/bindings/python/doc.hpp>
+
 #include <string>
 
 #include <geode/mesh/core/surface_mesh.hpp>
@@ -46,22 +49,15 @@ namespace geode
             SurfaceMeshVertexManifold< dimension >,
             SurfaceMeshIntersections< dimension >,
             SurfaceMeshNegativeElements< dimension >,
-            SurfaceMeshIsolation< dimension > >( module, name.c_str(),
-            "Complete inspection of a SurfaceMesh: adjacency, colocation, "
-            "degeneration, manifold property, intersections, negative "
-            "polygons and isolation (SurfaceMeshAdjacency, "
-            "SurfaceMeshColocation, ... whose methods it also has). The "
-            "edges of the mesh are enabled by the inspections returning "
-            "edge indices, and disabled again when the inspector is "
-            "destroyed (if they were not enabled)" )
+            SurfaceMeshIsolation< dimension > >(
+            module, name.c_str(), DOC( SurfaceMeshInspector ) )
             .def( pybind11::init< const SurfaceMesh& >(),
                 pybind11::arg( "mesh" ), pybind11::keep_alive< 1, 2 >(),
-                "Create the inspector of this mesh. The inspector keeps the "
-                "mesh alive" )
+                DOC( SurfaceMeshInspector,
+                    SurfaceMeshInspector ) ". The inspector keeps the mesh "
+                                           "alive" )
             .def( "inspect_surface", &SurfaceMeshInspector::inspect_surface,
-                ReleaseGil(),
-                "Return the SurfaceInspectionResult: the result of every "
-                "inspection of the mesh" );
+                ReleaseGil(), DOC( SurfaceMeshInspector, inspect_surface ) );
 
         const auto inspect_function_name =
             absl::StrCat( "inspect_surface", dimension, "D" );
@@ -79,41 +75,35 @@ namespace geode
     void define_surface_inspector( pybind11::module& module )
     {
         auto result = define_inspection_result< SurfaceInspectionResult >(
-            module, "SurfaceInspectionResult",
-            "Result of the inspection of a SurfaceMesh" );
+            module, "SurfaceInspectionResult", DOC( SurfaceInspectionResult ) );
         INSPECTION_RESULT_MEMBER( result, SurfaceInspectionResult,
             polygon_edges_with_wrong_adjacency,
-            "InspectionIssuesPolygonEdge: the polygon edges with a wrong "
-            "adjacency" );
+            DOC(
+                SurfaceInspectionResult, polygon_edges_with_wrong_adjacency ) );
         INSPECTION_RESULT_MEMBER( result, SurfaceInspectionResult,
             colocated_points_groups,
-            "InspectionIssuesVectorIndex: the groups of colocated vertices" );
+            DOC( SurfaceInspectionResult, colocated_points_groups ) );
         INSPECTION_RESULT_MEMBER( result, SurfaceInspectionResult,
             degenerated_edges,
-            "InspectionIssuesIndex: the indices of the degenerated edges" );
+            DOC( SurfaceInspectionResult, degenerated_edges ) );
         INSPECTION_RESULT_MEMBER( result, SurfaceInspectionResult,
             degenerated_polygons,
-            "InspectionIssuesIndex: the indices of the degenerated "
-            "polygons" );
+            DOC( SurfaceInspectionResult, degenerated_polygons ) );
         INSPECTION_RESULT_MEMBER( result, SurfaceInspectionResult,
             non_manifold_edges,
-            "InspectionIssuesArrayIndex2: the non manifold edges (pairs of "
-            "vertex indices)" );
+            DOC( SurfaceInspectionResult, non_manifold_edges ) );
         INSPECTION_RESULT_MEMBER( result, SurfaceInspectionResult,
             non_manifold_vertices,
-            "InspectionIssuesIndex: the indices of the non manifold "
-            "vertices" );
+            DOC( SurfaceInspectionResult, non_manifold_vertices ) );
         INSPECTION_RESULT_MEMBER( result, SurfaceInspectionResult,
             intersecting_elements,
-            "InspectionIssuesPairIndex: the pairs of intersecting polygons" );
+            DOC( SurfaceInspectionResult, intersecting_elements ) );
         INSPECTION_RESULT_MEMBER( result, SurfaceInspectionResult,
             negative_polygons,
-            "InspectionIssuesIndex: the indices of the polygons with a "
-            "negative area (always empty for a 3D mesh)" );
+            DOC( SurfaceInspectionResult, negative_polygons ) );
         INSPECTION_RESULT_MEMBER( result, SurfaceInspectionResult,
             isolated_vertices,
-            "InspectionIssuesIndex: the indices of the vertices that are in "
-            "no polygon" );
+            DOC( SurfaceInspectionResult, isolated_vertices ) );
 
         do_define_surface_inspector< 2 >( module );
         do_define_surface_inspector< 3 >( module );

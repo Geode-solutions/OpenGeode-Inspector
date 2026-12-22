@@ -23,6 +23,9 @@
 
 #pragma once
 
+#include "../docstrings.hpp"
+#include <geode/bindings/python/doc.hpp>
+
 #include <string>
 
 #include <geode/inspector/validity/object_validity.hpp>
@@ -34,10 +37,8 @@ namespace geode
     inline void define_object_validity( pybind11::module& module )
     {
         auto validity = define_string_representation(
-            pybind11::class_< ObjectValidity >( module, "ObjectValidity",
-                "Validity of a mesh or of a model, as returned by the "
-                "is_*_valid functions: its list of invalidities is empty when "
-                "the object is valid, and bool(validity) is then True" ),
+            pybind11::class_< ObjectValidity >(
+                module, "ObjectValidity", DOC( ObjectValidity ) ),
             []( const ObjectValidity& object_validity ) {
                 return absl::StrCat( "ObjectValidity(nb_issues=",
                     object_validity.nb_issues(), ")" );
@@ -45,7 +46,7 @@ namespace geode
         validity
             .def( pybind11::init<>(), "Create the validity of a valid object" )
             .def( "nb_issues", &ObjectValidity::nb_issues,
-                "Return the number of invalidities" )
+                DOC( ObjectValidity, nb_issues ) )
             .def(
                 "__bool__",
                 []( const ObjectValidity& object_validity ) {
@@ -54,7 +55,6 @@ namespace geode
                 "Return True if the object is valid: there is no invalidity" );
         def_readwrite_named( validity, "invalidities",
             &ObjectValidity::invalidities,
-            "The list of invalidities: one message per inspection that found "
-            "issues, describing them" );
+            DOC( ObjectValidity, invalidities ) );
     }
 } // namespace geode

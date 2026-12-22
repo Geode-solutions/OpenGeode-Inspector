@@ -35,9 +35,19 @@ namespace geode
 
 namespace geode
 {
+    /*!
+     * Result of the inspection of a BRep: the inspection of its meshes and of
+     * its topology
+     */
     struct opengeode_inspector_inspection_api BRepInspectionResult
     {
+        /*!
+         * BRepMeshesInspectionResult: the inspection of the meshes
+         */
         BRepMeshesInspectionResult meshes;
+        /*!
+         * BRepTopologyInspectionResult: the inspection of the topology
+         */
         BRepTopologyInspectionResult topology;
 
         [[nodiscard]] index_t nb_issues() const;
@@ -47,8 +57,9 @@ namespace geode
         [[nodiscard]] std::string inspection_type() const;
     };
     /*!
-     * Class for inspecting a BRep model
-     * @extends BRepTopologyInspector
+     * Complete inspection of a BRep: the inspection of its meshes
+     * (BRepMeshesInspector) and of its topology (BRepTopologyInspector), whose
+     * methods it also has
      */
     class opengeode_inspector_inspection_api BRepInspector
         : public AddInspectors< BRep,
@@ -58,8 +69,15 @@ namespace geode
         OPENGEODE_DISABLE_COPY( BRepInspector );
 
     public:
+        /*!
+         * Create the inspector of this BRep
+         */
         explicit BRepInspector( const BRep& brep );
 
+        /*!
+         * Return the BRepInspectionResult: the inspection of the meshes and of
+         * the topology of the BRep
+         */
         [[nodiscard]] BRepInspectionResult inspect_brep() const;
     };
 } // namespace geode

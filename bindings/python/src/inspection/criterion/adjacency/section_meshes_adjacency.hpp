@@ -20,6 +20,9 @@
  * SOFTWARE.
  *
  */
+#include "../../../docstrings.hpp"
+#include <geode/bindings/python/doc.hpp>
+
 #include <geode/model/representation/core/section.hpp>
 
 #include <geode/inspector/inspection/criterion/adjacency/section_meshes_adjacency.hpp>
@@ -33,30 +36,26 @@ namespace geode
         auto result =
             define_inspection_result< SectionMeshesAdjacencyInspectionResult >(
                 module, "SectionMeshesAdjacencyInspectionResult",
-                "Result of the inspection of the adjacencies in the meshes of "
-                "the Surfaces of a Section" );
+                DOC( SectionMeshesAdjacencyInspectionResult ) );
         INSPECTION_RESULT_MEMBER( result,
             SectionMeshesAdjacencyInspectionResult,
             surfaces_edges_with_wrong_adjacencies,
-            "InspectionIssuesMapPolygonEdge: the polygon edges with a wrong "
-            "adjacency, by Surface" );
+            DOC( SectionMeshesAdjacencyInspectionResult,
+                surfaces_edges_with_wrong_adjacencies ) );
 
         pybind11::class_< SectionComponentMeshesAdjacency >( module,
             "SectionComponentMeshesAdjacency",
-            "Inspection of the adjacencies between the polygons of the meshes "
-            "of the Surfaces of a Section" )
+            DOC( SectionComponentMeshesAdjacency ) )
             .def( pybind11::init< const Section& >(), pybind11::arg( "model" ),
                 pybind11::keep_alive< 1, 2 >(),
-                "Create the inspector of the adjacencies of the meshes of "
-                "this Section. The inspector keeps the Section alive" )
+                DOC( SectionComponentMeshesAdjacency,
+                    SectionComponentMeshesAdjacency ) ". The inspector keeps "
+                                                      "the Section alive" )
             .def( "inspect_section_meshes_adjacencies",
                 &SectionComponentMeshesAdjacency::
                     inspect_section_meshes_adjacencies,
                 ReleaseGil(),
-                "Return the SectionMeshesAdjacencyInspectionResult for the "
-                "active Surfaces: the wrong adjacencies of their meshes (as "
-                "SurfaceMeshAdjacency finds them) and the polygon edges on "
-                "the border of a Surface that are not part of a Line of the "
-                "model" );
+                DOC( SectionComponentMeshesAdjacency,
+                    inspect_section_meshes_adjacencies ) );
     }
 } // namespace geode

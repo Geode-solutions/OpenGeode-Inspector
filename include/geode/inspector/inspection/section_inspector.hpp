@@ -30,9 +30,19 @@
 
 namespace geode
 {
+    /*!
+     * Result of the inspection of a Section: the inspection of its meshes and
+     * of its topology
+     */
     struct opengeode_inspector_inspection_api SectionInspectionResult
     {
+        /*!
+         * SectionMeshesInspectionResult: the inspection of the meshes
+         */
         SectionMeshesInspectionResult meshes;
+        /*!
+         * SectionTopologyInspectionResult: the inspection of the topology
+         */
         SectionTopologyInspectionResult topology;
 
         [[nodiscard]] index_t nb_issues() const;
@@ -42,8 +52,9 @@ namespace geode
         [[nodiscard]] std::string inspection_type() const;
     };
     /*!
-     * Class for inspecting a Section model
-     * @extends SectionTopologyInspector
+     * Complete inspection of a Section: the inspection of its meshes
+     * (SectionMeshesInspector) and of its topology (SectionTopologyInspector),
+     * whose methods it also has
      */
     class opengeode_inspector_inspection_api SectionInspector
         : public AddInspectors< Section,
@@ -53,8 +64,15 @@ namespace geode
         OPENGEODE_DISABLE_COPY( SectionInspector );
 
     public:
+        /*!
+         * Create the inspector of this Section
+         */
         explicit SectionInspector( const Section& section );
 
+        /*!
+         * Return the SectionInspectionResult: the inspection of the meshes and
+         * of the topology of the Section
+         */
         [[nodiscard]] SectionInspectionResult inspect_section() const;
     };
 } // namespace geode

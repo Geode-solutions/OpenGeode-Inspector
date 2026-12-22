@@ -38,9 +38,17 @@ namespace geode
 
 namespace geode
 {
+    /*!
+     * Result of the inspection of the negative polygons in the meshes of the
+     * Surfaces of a Section
+     */
     struct
         opengeode_inspector_inspection_api SectionMeshesNegativeElementsInspectionResult
     {
+        /*!
+         * InspectionIssuesMap: the indices of the polygons with a negative
+         * area, by Surface
+         */
         InspectionIssuesMap< index_t > negative_polygons{ "negative polygons" };
 
         [[nodiscard]] index_t nb_issues() const;
@@ -51,8 +59,8 @@ namespace geode
     };
 
     /*!
-     * Class for inspecting the negativeelements of elements in the Component
-     * Meshes of a Section.
+     * Inspection of the negative polygons in the meshes of the active Surfaces
+     * of a Section
      */
     class
         opengeode_inspector_inspection_api SectionComponentMeshesNegativeElements
@@ -60,11 +68,19 @@ namespace geode
         OPENGEODE_DISABLE_COPY( SectionComponentMeshesNegativeElements );
 
     public:
+        /*!
+         * Create the inspector of the negative polygons of this Section
+         */
         explicit SectionComponentMeshesNegativeElements(
             const Section& section );
 
         ~SectionComponentMeshesNegativeElements();
 
+        /*!
+         * Return the SectionMeshesNegativeElementsInspectionResult: the
+         * polygons with a negative area of each Surface, as
+         * SurfaceMeshNegativeElements finds them
+         */
         [[nodiscard]] SectionMeshesNegativeElementsInspectionResult
             inspect_negative_elements() const;
 

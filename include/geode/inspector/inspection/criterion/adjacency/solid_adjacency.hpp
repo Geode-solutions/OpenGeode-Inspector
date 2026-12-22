@@ -37,7 +37,7 @@ namespace geode
 namespace geode
 {
     /*!
-     * Class for inspecting the adjacency on the facets of a SolidMesh
+     * Inspection of the adjacencies between the polyhedra of a SolidMesh
      */
     template < index_t dimension >
     class opengeode_inspector_inspection_api SolidMeshAdjacency
@@ -45,12 +45,24 @@ namespace geode
         OPENGEODE_DISABLE_COPY( SolidMeshAdjacency );
 
     public:
+        /*!
+         * Create the inspector of the adjacencies of the polyhedra of this mesh
+         */
         explicit SolidMeshAdjacency( const SolidMesh< dimension >& mesh );
 
         ~SolidMeshAdjacency();
 
+        /*!
+         * Return true if a polyhedron facet that is not on the border has a
+         * wrong adjacency (see polyhedron_facets_with_wrong_adjacency)
+         */
         [[nodiscard]] bool mesh_has_wrong_adjacencies() const;
 
+        /*!
+         * Return the InspectionIssues listing every polyhedron facet, not on
+         * the border, whose adjacent polyhedron does not exist, or does not
+         * share the facet vertices with this polyhedron as adjacent
+         */
         [[nodiscard]] InspectionIssues< PolyhedronFacet >
             polyhedron_facets_with_wrong_adjacency() const;
 

@@ -38,9 +38,17 @@ namespace geode
 
 namespace geode
 {
+    /*!
+     * Result of the inspection of the negative polyhedra in the meshes of the
+     * Blocks of a BRep
+     */
     struct
         opengeode_inspector_inspection_api BRepMeshesNegativeElementsInspectionResult
     {
+        /*!
+         * InspectionIssuesMap: the indices of the polyhedra with a negative
+         * volume, by Block
+         */
         InspectionIssuesMap< index_t > negative_polyhedra{
             "negative polyhedra"
         };
@@ -53,18 +61,26 @@ namespace geode
     };
 
     /*!
-     * Class for inspecting the negative elements in the Component Meshes of a
-     * BRep .
+     * Inspection of the negative polyhedra in the meshes of the active Blocks
+     * of a BRep
      */
     class opengeode_inspector_inspection_api BRepComponentMeshesNegativeElements
     {
         OPENGEODE_DISABLE_COPY( BRepComponentMeshesNegativeElements );
 
     public:
+        /*!
+         * Create the inspector of the negative polyhedra of this BRep
+         */
         explicit BRepComponentMeshesNegativeElements( const BRep& brep );
 
         ~BRepComponentMeshesNegativeElements();
 
+        /*!
+         * Return the BRepMeshesNegativeElementsInspectionResult: the polyhedra
+         * with a negative volume of each Block, as SolidMeshNegativeElements
+         * finds them
+         */
         [[nodiscard]] BRepMeshesNegativeElementsInspectionResult
             inspect_negative_elements() const;
 

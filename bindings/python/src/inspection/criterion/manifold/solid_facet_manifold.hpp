@@ -20,6 +20,9 @@
  * SOFTWARE.
  *
  */
+#include "../../../docstrings.hpp"
+#include <geode/bindings/python/doc.hpp>
+
 #include <absl/strings/str_cat.h>
 
 #include <geode/mesh/core/solid_mesh.hpp>
@@ -37,21 +40,19 @@ namespace geode
         using SolidMeshFacetManifold = SolidMeshFacetManifold< dimension >;
         const auto name =
             absl::StrCat( "SolidMeshFacetManifold", dimension, "D" );
-        pybind11::class_< SolidMeshFacetManifold >( module, name.c_str(),
-            "Inspection of the manifold property of the facets of a SolidMesh" )
+        pybind11::class_< SolidMeshFacetManifold >(
+            module, name.c_str(), DOC( SolidMeshFacetManifold ) )
             .def( pybind11::init< const SolidMesh& >(), pybind11::arg( "mesh" ),
                 pybind11::keep_alive< 1, 2 >(),
-                "Create the inspector of the manifold property of this mesh. "
-                "The inspector keeps the mesh alive" )
+                DOC( SolidMeshFacetManifold,
+                    SolidMeshFacetManifold ) ". The inspector keeps the mesh "
+                                             "alive" )
             .def( "mesh_facets_are_manifold",
                 &SolidMeshFacetManifold::mesh_facets_are_manifold, ReleaseGil(),
-                "Return True if every facet is manifold: no facet is shared by "
-                "more than two polyhedra" )
+                DOC( SolidMeshFacetManifold, mesh_facets_are_manifold ) )
             .def( "non_manifold_facets",
                 &SolidMeshFacetManifold::non_manifold_facets, ReleaseGil(),
-                "Return the InspectionIssuesPolyhedronFacetVertices listing "
-                "the non manifold facets (shared by more than two polyhedra), "
-                "each one given by the indices of its vertices" );
+                DOC( SolidMeshFacetManifold, non_manifold_facets ) );
     }
 
     void define_solid_facet_manifold( pybind11::module& module )

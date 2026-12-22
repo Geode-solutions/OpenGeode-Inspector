@@ -20,6 +20,9 @@
  * SOFTWARE.
  *
  */
+#include "../../docstrings.hpp"
+#include <geode/bindings/python/doc.hpp>
+
 #include <geode/model/representation/core/section.hpp>
 
 #include <geode/inspector/inspection/criterion/section_meshes_inspector.hpp>
@@ -32,56 +35,44 @@ namespace geode
     {
         auto result = define_inspection_result< SectionMeshesInspectionResult >(
             module, "SectionMeshesInspectionResult",
-            "Result of the inspection of the meshes of a Section: one "
-            "result per criterion" );
+            DOC( SectionMeshesInspectionResult ) );
         INSPECTION_RESULT_MEMBER( result, SectionMeshesInspectionResult,
             unique_vertices_colocation,
-            "UniqueVerticesInspectionResult: the colocation of the unique "
-            "vertices" );
+            DOC( SectionMeshesInspectionResult, unique_vertices_colocation ) );
         INSPECTION_RESULT_MEMBER( result, SectionMeshesInspectionResult,
             meshes_colocation,
-            "MeshesColocationInspectionResult: the colocated vertices of the "
-            "component meshes" );
+            DOC( SectionMeshesInspectionResult, meshes_colocation ) );
         INSPECTION_RESULT_MEMBER( result, SectionMeshesInspectionResult,
             meshes_adjacencies,
-            "SectionMeshesAdjacencyInspectionResult: the adjacencies of the "
-            "component meshes" );
+            DOC( SectionMeshesInspectionResult, meshes_adjacencies ) );
         INSPECTION_RESULT_MEMBER( result, SectionMeshesInspectionResult,
             meshes_degenerations,
-            "SectionMeshesDegenerationInspectionResult: the degenerated "
-            "elements of the component meshes" );
+            DOC( SectionMeshesInspectionResult, meshes_degenerations ) );
         INSPECTION_RESULT_MEMBER( result, SectionMeshesInspectionResult,
             meshes_intersections,
-            "ElementsIntersectionsInspectionResult: the intersections "
-            "between the component meshes" );
+            DOC( SectionMeshesInspectionResult, meshes_intersections ) );
         INSPECTION_RESULT_MEMBER( result, SectionMeshesInspectionResult,
             meshes_non_manifolds,
-            "SectionMeshesManifoldInspectionResult: the non manifold "
-            "vertices and edges" );
+            DOC( SectionMeshesInspectionResult, meshes_non_manifolds ) );
         INSPECTION_RESULT_MEMBER( result, SectionMeshesInspectionResult,
             meshes_negative_elements,
-            "SectionMeshesNegativeElementsInspectionResult: the negative "
-            "polygons of the Surfaces" );
+            DOC( SectionMeshesInspectionResult, meshes_negative_elements ) );
 
         pybind11::class_< SectionMeshesInspector,
             SectionUniqueVerticesColocation, SectionComponentMeshesAdjacency,
             SectionComponentMeshesColocation,
             SectionComponentMeshesDegeneration, SectionComponentMeshesManifold,
             SectionComponentMeshesNegativeElements,
-            SectionMeshesIntersections >( module, "SectionMeshesInspector",
-            "Inspection of the meshes of a Section: the unique vertices "
-            "colocation, and the adjacencies, colocation, degeneration, "
-            "manifold property, negative elements and intersections of the "
-            "component meshes. It also has the methods of each of these "
-            "inspectors" )
+            SectionMeshesIntersections >(
+            module, "SectionMeshesInspector", DOC( SectionMeshesInspector ) )
             .def( pybind11::init< const Section& >(),
                 pybind11::arg( "section" ), pybind11::keep_alive< 1, 2 >(),
                 ReleaseGil(),
-                "Create the inspector of the meshes of this Section. The "
-                "inspector keeps the Section alive" )
+                DOC( SectionMeshesInspector,
+                    SectionMeshesInspector ) ". The inspector keeps the "
+                                             "Section alive" )
             .def( "inspect_section_meshes",
                 &SectionMeshesInspector::inspect_section_meshes, ReleaseGil(),
-                "Return the SectionMeshesInspectionResult: the result of "
-                "every inspection of the meshes of the Section" );
+                DOC( SectionMeshesInspector, inspect_section_meshes ) );
     }
 } // namespace geode

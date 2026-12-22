@@ -21,6 +21,9 @@
  *
  */
 
+#include "../docstrings.hpp"
+#include <geode/bindings/python/doc.hpp>
+
 #include <string>
 
 #include <geode/mesh/core/point_set.hpp>
@@ -38,17 +41,13 @@ namespace geode
         using PointSetInspector = PointSetInspector< dimension >;
         const auto name = absl::StrCat( "PointSetInspector", dimension, "D" );
         pybind11::class_< PointSetInspector, PointSetColocation< dimension > >(
-            module, name.c_str(),
-            "Complete inspection of a PointSet: the colocation of its "
-            "vertices (PointSetColocation, whose methods it also has)" )
+            module, name.c_str(), DOC( PointSetInspector ) )
             .def( pybind11::init< const PointSet& >(), pybind11::arg( "mesh" ),
                 pybind11::keep_alive< 1, 2 >(),
-                "Create the inspector of this mesh. The inspector keeps the "
-                "mesh alive" )
+                DOC( PointSetInspector,
+                    PointSetInspector ) ". The inspector keeps the mesh alive" )
             .def( "inspect_point_set", &PointSetInspector::inspect_point_set,
-                ReleaseGil(),
-                "Return the PointSetInspectionResult: the groups of "
-                "colocated vertices" );
+                ReleaseGil(), DOC( PointSetInspector, inspect_point_set ) );
 
         const auto inspect_function_name =
             absl::StrCat( "inspect_point_set", dimension, "D" );
@@ -65,12 +64,12 @@ namespace geode
 
     void define_point_set_inspector( pybind11::module& module )
     {
-        auto result = define_inspection_result< PointSetInspectionResult >(
-            module, "PointSetInspectionResult",
-            "Result of the inspection of a PointSet" );
+        auto result =
+            define_inspection_result< PointSetInspectionResult >( module,
+                "PointSetInspectionResult", DOC( PointSetInspectionResult ) );
         INSPECTION_RESULT_MEMBER( result, PointSetInspectionResult,
             colocated_points_groups,
-            "InspectionIssuesVectorIndex: the groups of colocated vertices" );
+            DOC( PointSetInspectionResult, colocated_points_groups ) );
 
         do_define_point_set_inspector< 2 >( module );
         do_define_point_set_inspector< 3 >( module );

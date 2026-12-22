@@ -32,11 +32,30 @@
 
 namespace geode
 {
+    /*!
+     * Result of the inspection of the meshes of a Wire: one result per
+     * criterion
+     */
     struct opengeode_inspector_inspection_api WireMeshesInspectionResult
     {
+        /*!
+         * UniqueVerticesInspectionResult: the colocation of the unique vertices
+         */
         UniqueVerticesInspectionResult unique_vertices_colocation;
+        /*!
+         * MeshesColocationInspectionResult: the colocated vertices of the
+         * component meshes
+         */
         MeshesColocationInspectionResult meshes_colocation;
+        /*!
+         * WireMeshesDegenerationInspectionResult: the degenerated edges of the
+         * component meshes
+         */
         WireMeshesDegenerationInspectionResult meshes_degenerations;
+        /*!
+         * WireMeshesBranchingInspectionResult: the branching vertices of the
+         * Line meshes
+         */
         WireMeshesBranchingInspectionResult meshes_branching;
 
         [[nodiscard]] index_t nb_issues() const;
@@ -47,11 +66,9 @@ namespace geode
     };
 
     /*!
-     * Class for inspecting the meshes of a Wire model
-     * @extends WireUniqueVerticesColocation
-     * @extends WireComponentMeshesColocation
-     * @extends WireComponentMeshesDegeneration
-     * @extends WireComponentMeshesBranching
+     * Inspection of the meshes of a Wire: the unique vertices colocation, and
+     * the colocation, degeneration and branching of the component meshes. It
+     * also has the methods of each of these inspectors
      */
     class opengeode_inspector_inspection_api WireMeshesInspector
         : public WireUniqueVerticesColocation,
@@ -62,8 +79,15 @@ namespace geode
         OPENGEODE_DISABLE_COPY( WireMeshesInspector );
 
     public:
+        /*!
+         * Create the inspector of the meshes of this Wire
+         */
         explicit WireMeshesInspector( const Wire& wire );
 
+        /*!
+         * Return the WireMeshesInspectionResult: the result of every inspection
+         * of the meshes of the Wire
+         */
         [[nodiscard]] WireMeshesInspectionResult inspect_wire_meshes() const;
     };
 } // namespace geode

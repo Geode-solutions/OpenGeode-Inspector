@@ -35,12 +35,24 @@
 
 namespace geode
 {
+    /*!
+     * Result of the inspection of the manifold property of the meshes of the
+     * Surfaces of a Section
+     */
     struct
         opengeode_inspector_inspection_api SectionMeshesManifoldInspectionResult
     {
+        /*!
+         * InspectionIssuesMap: the non manifold vertices of the Surface meshes,
+         * by Surface
+         */
         InspectionIssuesMap< index_t > meshes_non_manifold_vertices{
             "non manifold mesh vertices"
         };
+        /*!
+         * InspectionIssuesMap: the non manifold edges of the Surface meshes
+         * (pairs of vertex indices), by Surface
+         */
         InspectionIssuesMap< std::array< index_t, 2 > >
             meshes_non_manifold_edges{ "non manifold mesh edges" };
 
@@ -51,18 +63,27 @@ namespace geode
         [[nodiscard]] std::string inspection_type() const;
     };
     /*!
-     * Class for inspecting the manifold property in the Component Meshes of
-     * a Section.
+     * Inspection of the manifold property of the meshes of the active Surfaces
+     * of a Section
      */
     class opengeode_inspector_inspection_api SectionComponentMeshesManifold
     {
         OPENGEODE_DISABLE_COPY( SectionComponentMeshesManifold );
 
     public:
+        /*!
+         * Create the inspector of the manifold property of the meshes of this
+         * Section
+         */
         explicit SectionComponentMeshesManifold( const Section& section );
 
         ~SectionComponentMeshesManifold();
 
+        /*!
+         * Return the SectionMeshesManifoldInspectionResult: the non manifold
+         * vertices and edges of each Surface mesh, as SurfaceMeshVertexManifold
+         * and SurfaceMeshEdgeManifold find them
+         */
         [[nodiscard]] SectionMeshesManifoldInspectionResult
             inspect_section_manifold() const;
 

@@ -21,6 +21,9 @@
  *
  */
 
+#include "../docstrings.hpp"
+#include <geode/bindings/python/doc.hpp>
+
 #include <string>
 
 #include <geode/mesh/core/solid_mesh.hpp>
@@ -35,10 +38,6 @@ namespace geode
     inline void define_solid_mesh_validity( pybind11::module& module )
     {
         module.def( "is_solid_valid3D", &is_solid_valid< 3 >,
-            pybind11::arg( "solid" ), ReleaseGil(),
-            "Inspect the 3D SolidMesh with a SolidMeshInspector3D and return "
-            "an "
-            "ObjectValidity with the report of every inspection that found "
-            "issues" );
+            pybind11::arg( "solid" ), ReleaseGil(), DOC( is_solid_valid ) );
     }
 } // namespace geode

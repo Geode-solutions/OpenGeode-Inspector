@@ -35,14 +35,45 @@
 
 namespace geode
 {
+    /*!
+     * Result of the inspection of the meshes of a Section: one result per
+     * criterion
+     */
     struct opengeode_inspector_inspection_api SectionMeshesInspectionResult
     {
+        /*!
+         * UniqueVerticesInspectionResult: the colocation of the unique vertices
+         */
         UniqueVerticesInspectionResult unique_vertices_colocation;
+        /*!
+         * MeshesColocationInspectionResult: the colocated vertices of the
+         * component meshes
+         */
         MeshesColocationInspectionResult meshes_colocation;
+        /*!
+         * SectionMeshesAdjacencyInspectionResult: the adjacencies of the
+         * component meshes
+         */
         SectionMeshesAdjacencyInspectionResult meshes_adjacencies;
+        /*!
+         * SectionMeshesDegenerationInspectionResult: the degenerated elements
+         * of the component meshes
+         */
         SectionMeshesDegenerationInspectionResult meshes_degenerations;
+        /*!
+         * ElementsIntersectionsInspectionResult: the intersections between the
+         * component meshes
+         */
         ElementsIntersectionsInspectionResult meshes_intersections;
+        /*!
+         * SectionMeshesManifoldInspectionResult: the non manifold vertices and
+         * edges
+         */
         SectionMeshesManifoldInspectionResult meshes_non_manifolds;
+        /*!
+         * SectionMeshesNegativeElementsInspectionResult: the negative polygons
+         * of the Surfaces
+         */
         SectionMeshesNegativeElementsInspectionResult meshes_negative_elements;
 
         [[nodiscard]] index_t nb_issues() const;
@@ -52,8 +83,10 @@ namespace geode
         [[nodiscard]] std::string inspection_type() const;
     };
     /*!
-     * Class for inspecting a Section model
-     * @extends SectionMeshesInspector
+     * Inspection of the meshes of a Section: the unique vertices colocation,
+     * and the adjacencies, colocation, degeneration, manifold property,
+     * negative elements and intersections of the component meshes. It also has
+     * the methods of each of these inspectors
      */
     class opengeode_inspector_inspection_api SectionMeshesInspector
         : public SectionUniqueVerticesColocation,
@@ -67,8 +100,15 @@ namespace geode
         OPENGEODE_DISABLE_COPY( SectionMeshesInspector );
 
     public:
+        /*!
+         * Create the inspector of the meshes of this Section
+         */
         explicit SectionMeshesInspector( const Section& section );
 
+        /*!
+         * Return the SectionMeshesInspectionResult: the result of every
+         * inspection of the meshes of the Section
+         */
         [[nodiscard]] SectionMeshesInspectionResult
             inspect_section_meshes() const;
     };

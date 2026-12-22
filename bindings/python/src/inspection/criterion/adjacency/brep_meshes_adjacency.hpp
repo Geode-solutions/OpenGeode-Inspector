@@ -20,6 +20,9 @@
  * SOFTWARE.
  *
  */
+#include "../../../docstrings.hpp"
+#include <geode/bindings/python/doc.hpp>
+
 #include <geode/model/representation/core/brep.hpp>
 
 #include <geode/inspector/inspection/criterion/adjacency/brep_meshes_adjacency.hpp>
@@ -33,34 +36,28 @@ namespace geode
         auto result =
             define_inspection_result< BRepMeshesAdjacencyInspectionResult >(
                 module, "BRepMeshesAdjacencyInspectionResult",
-                "Result of the inspection of the adjacencies in the meshes of "
-                "the Surfaces and Blocks of a BRep" );
+                DOC( BRepMeshesAdjacencyInspectionResult ) );
         INSPECTION_RESULT_MEMBER( result, BRepMeshesAdjacencyInspectionResult,
             surfaces_edges_with_wrong_adjacencies,
-            "InspectionIssuesMapPolygonEdge: the polygon edges with a wrong "
-            "adjacency, by Surface" );
+            DOC( BRepMeshesAdjacencyInspectionResult,
+                surfaces_edges_with_wrong_adjacencies ) );
         INSPECTION_RESULT_MEMBER( result, BRepMeshesAdjacencyInspectionResult,
             blocks_facets_with_wrong_adjacencies,
-            "InspectionIssuesMapPolyhedronFacet: the polyhedron facets with "
-            "a wrong adjacency, by Block" );
+            DOC( BRepMeshesAdjacencyInspectionResult,
+                blocks_facets_with_wrong_adjacencies ) );
 
         pybind11::class_< BRepComponentMeshesAdjacency >( module,
             "BRepComponentMeshesAdjacency",
-            "Inspection of the adjacencies between the elements of the meshes "
-            "of the Surfaces (polygon edges) and of the Blocks (polyhedron "
-            "facets) of a BRep" )
+            DOC( BRepComponentMeshesAdjacency ) )
             .def( pybind11::init< const BRep& >(), pybind11::arg( "model" ),
                 pybind11::keep_alive< 1, 2 >(),
-                "Create the inspector of the adjacencies of the meshes of "
-                "this BRep. The inspector keeps the BRep alive" )
+                DOC( BRepComponentMeshesAdjacency,
+                    BRepComponentMeshesAdjacency ) ". The inspector keeps the "
+                                                   "BRep alive" )
             .def( "inspect_brep_meshes_adjacencies",
                 &BRepComponentMeshesAdjacency::inspect_brep_meshes_adjacencies,
                 ReleaseGil(),
-                "Return the BRepMeshesAdjacencyInspectionResult for the active "
-                "Surfaces and Blocks: the wrong adjacencies of their meshes "
-                "(as SurfaceMeshAdjacency and SolidMeshAdjacency find them), "
-                "the polygon edges on the border of a Surface that are not "
-                "part of a Line of the model, and the polyhedron facets on "
-                "the border of a Block that are not a polygon of a Surface" );
+                DOC( BRepComponentMeshesAdjacency,
+                    inspect_brep_meshes_adjacencies ) );
     }
 } // namespace geode

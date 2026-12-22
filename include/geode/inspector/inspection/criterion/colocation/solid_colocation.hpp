@@ -36,7 +36,7 @@ namespace geode
 namespace geode
 {
     /*!
-     * Class for inspecting the colocation of points in a SolidMesh
+     * Inspection of the colocation of the vertices of a SolidMesh
      */
     template < index_t dimension >
     class opengeode_inspector_inspection_api SolidMeshColocation
@@ -45,12 +45,24 @@ namespace geode
         OPENGEODE_TEMPLATE_ASSERT_3D( dimension );
 
     public:
+        /*!
+         * Create the inspector of the colocated vertices of this mesh
+         */
         explicit SolidMeshColocation( const SolidMesh< dimension >& mesh );
 
         ~SolidMeshColocation();
 
+        /*!
+         * Return true if at least two vertices are colocated: their distance is
+         * at most GLOBAL_EPSILON (1e-6)
+         */
         [[nodiscard]] bool mesh_has_colocated_points() const;
 
+        /*!
+         * Return the InspectionIssues listing the groups of colocated vertices:
+         * each issue is the list of the indices of at least two vertices at the
+         * same position (a vertex is in at most one group)
+         */
         [[nodiscard]] InspectionIssues< std::vector< index_t > >
             colocated_points_groups() const;
 

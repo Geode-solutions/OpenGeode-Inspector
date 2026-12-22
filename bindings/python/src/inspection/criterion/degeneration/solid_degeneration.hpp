@@ -20,6 +20,9 @@
  * SOFTWARE.
  *
  */
+#include "../../../docstrings.hpp"
+#include <geode/bindings/python/doc.hpp>
+
 #include <absl/strings/str_cat.h>
 
 #include <geode/mesh/core/solid_mesh.hpp>
@@ -37,40 +40,29 @@ namespace geode
         using SolidMeshDegeneration = SolidMeshDegeneration< dimension >;
         const auto name =
             absl::StrCat( "SolidMeshDegeneration", dimension, "D" );
-        pybind11::class_< SolidMeshDegeneration >( module, name.c_str(),
-            "Inspection of the degenerated edges and polyhedra of a "
-            "SolidMesh. The edges of the mesh are enabled by the inspections "
-            "returning edge indices, and disabled again when the inspector "
-            "is destroyed (if they were not enabled): do not modify the mesh "
-            "while an inspector exists, and do not inspect or use the same "
-            "mesh or model from two threads at once" )
+        pybind11::class_< SolidMeshDegeneration >(
+            module, name.c_str(), DOC( SolidMeshDegeneration ) )
             .def( pybind11::init< const SolidMesh& >(), pybind11::arg( "mesh" ),
                 pybind11::keep_alive< 1, 2 >(),
-                "Create the inspector of the degenerated elements of this "
-                "mesh. The inspector keeps the mesh alive" )
+                DOC( SolidMeshDegeneration,
+                    SolidMeshDegeneration ) ". The inspector keeps the mesh "
+                                            "alive" )
             .def( "is_mesh_degenerated",
                 &SolidMeshDegeneration::is_mesh_degenerated, ReleaseGil(),
-                "Return True if a polyhedron edge is shorter than "
-                "GLOBAL_EPSILON (1e-6), or a polyhedron is degenerated" )
+                DOC( SolidMeshDegeneration, is_mesh_degenerated ) )
             .def( "small_edges", &SolidMeshDegeneration::small_edges,
                 pybind11::arg( "threshold" ), ReleaseGil(),
-                "Return the InspectionIssuesIndex listing the indices of the "
-                "edges of the mesh shorter than threshold (a positive length). "
-                "The edges of the mesh are enabled if they are not" )
+                DOC( SolidMeshDegeneration, small_edges ) )
             .def( "degenerated_edges",
                 &SolidMeshDegeneration::degenerated_edges, ReleaseGil(),
-                "Return the InspectionIssuesIndex listing the indices of the "
-                "edges shorter than GLOBAL_EPSILON (1e-6), as small_edges" )
+                DOC( SolidMeshDegeneration, degenerated_edges ) )
             .def( "small_height_polyhedra",
                 &SolidMeshDegeneration::small_height_polyhedra,
                 pybind11::arg( "threshold" ), ReleaseGil(),
-                "Return the InspectionIssuesIndex listing the indices of the "
-                "polyhedra whose minimum height is at most threshold" )
+                DOC( SolidMeshDegeneration, small_height_polyhedra ) )
             .def( "degenerated_polyhedra",
                 &SolidMeshDegeneration::degenerated_polyhedra, ReleaseGil(),
-                "Return the InspectionIssuesIndex listing the indices of the "
-                "polyhedra whose minimum height is at most GLOBAL_EPSILON "
-                "(1e-6)" );
+                DOC( SolidMeshDegeneration, degenerated_polyhedra ) );
     }
 
     void define_solid_degeneration( pybind11::module& module )

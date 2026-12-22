@@ -38,17 +38,43 @@ namespace geode
 
 namespace geode
 {
+    /*!
+     * Result of the inspection of the topology of a Section: one result per
+     * type of component, and the issues of the links between the unique
+     * vertices and the component mesh vertices
+     */
     struct opengeode_inspector_inspection_api SectionTopologyInspectionResult
     {
+        /*!
+         * SectionCornersTopologyInspectionResult: the topology of the Corners
+         */
         SectionCornersTopologyInspectionResult corners;
+        /*!
+         * SectionLinesTopologyInspectionResult: the topology of the Lines
+         */
         SectionLinesTopologyInspectionResult lines;
+        /*!
+         * SectionSurfacesTopologyInspectionResult: the topology of the Surfaces
+         */
         SectionSurfacesTopologyInspectionResult surfaces;
+        /*!
+         * InspectionIssues: the unique vertices not linked to any component
+         * mesh vertex
+         */
         InspectionIssues< index_t > unique_vertices_not_linked_to_any_component{
             "unique vertices not linked to Component"
         };
+        /*!
+         * InspectionIssues: the unique vertices linked to a component mesh
+         * vertex that does not exist
+         */
         InspectionIssues< index_t > unique_vertices_linked_to_inexistant_cmv{
             "unique vertices linked to inexistant Component mesh vertex"
         };
+        /*!
+         * InspectionIssues: the unique vertices linked to a component mesh
+         * vertex that is linked to another unique vertex
+         */
         InspectionIssues< index_t >
             unique_vertices_nonbijectively_linked_to_cmv{
                 "unique vertices with non-bijective links to "
@@ -63,7 +89,8 @@ namespace geode
     };
 
     /*!
-     * Class for inspecting the topology of a Section model corners
+     * Inspection of the topology of a Section through its unique vertices. It
+     * also has the methods of the inspectors of the Corners, Lines and Surfaces
      */
     class opengeode_inspector_inspection_api SectionTopologyInspector
         : public SectionCornersTopology,
@@ -73,19 +100,37 @@ namespace geode
         OPENGEODE_DISABLE_COPY( SectionTopologyInspector );
 
     public:
+        /*!
+         * Create the topology inspector of this Section
+         */
         explicit SectionTopologyInspector( const Section& section );
         ~SectionTopologyInspector();
 
         /*!
-         * Checks if the section is topologically valid through the unique
-         * vertices.
+         * Return true if the Section is topologically valid through its unique
+         * vertices: it has unique vertices, the meshed components are linked to
+         * unique vertices, the unique vertices are bijectively linked to
+         * existing component mesh vertices, and the unique vertices are valid
+         * Corners, Lines and Surfaces vertices
          */
         [[nodiscard]] bool section_topology_is_valid() const;
 
+        /*!
+         * Return true if every unique vertex is linked to at least one
+         * component mesh vertex, these vertices exist, and each one in an
+         * active component is linked back to the same unique vertex
+         */
         [[nodiscard]] bool
             section_unique_vertices_are_bijectively_linked_to_an_existing_component_vertex()
                 const;
 
+        /*!
+         * Return the SectionTopologyInspectionResult. When a unique vertex is
+         * linked to a vertex beyond the mesh of its component, a warning is
+         * logged and only the issues of the links between unique vertices and
+         * component mesh vertices are listed (the inspections of the components
+         * are skipped)
+         */
         [[nodiscard]] SectionTopologyInspectionResult
             inspect_section_topology() const;
 

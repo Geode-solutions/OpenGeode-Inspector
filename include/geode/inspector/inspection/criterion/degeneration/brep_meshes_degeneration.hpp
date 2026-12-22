@@ -38,13 +38,29 @@ namespace geode
 
 namespace geode
 {
+    /*!
+     * Result of the inspection of the degenerated elements in the meshes of the
+     * Lines, Surfaces and Blocks of a BRep
+     */
     struct
         opengeode_inspector_inspection_api BRepMeshesDegenerationInspectionResult
     {
+        /*!
+         * InspectionIssuesMap: the indices of the degenerated edges, by Line,
+         * Surface and Block (edge indices of the mesh)
+         */
         InspectionIssuesMap< index_t > degenerated_edges{ "degenerated edges" };
+        /*!
+         * InspectionIssuesMap: the indices of the degenerated polygons, by
+         * Surface
+         */
         InspectionIssuesMap< index_t > degenerated_polygons{
             "degenerated polygons"
         };
+        /*!
+         * InspectionIssuesMap: the indices of the degenerated polyhedra, by
+         * Block
+         */
         InspectionIssuesMap< index_t > degenerated_polyhedra{
             "degenerated polyhedra"
         };
@@ -57,27 +73,57 @@ namespace geode
     };
 
     /*!
-     * Class for inspecting the degeneration of elements in the Component Meshes
-     * of a BRep .
+     * Inspection of the degenerated edges, polygons and polyhedra in the meshes
+     * of the active Lines, Surfaces and Blocks of a BRep. The edges of the
+     * Surface and Block meshes are enabled when an inspection finds small edges
+     * in them, and disabled again when the inspector is destroyed (if they were
+     * not enabled): do not modify the BRep while an inspector exists, and do
+     * not inspect or use the same mesh or model from two threads at once
      */
     class opengeode_inspector_inspection_api BRepComponentMeshesDegeneration
     {
         OPENGEODE_DISABLE_COPY( BRepComponentMeshesDegeneration );
 
     public:
+        /*!
+         * Create the inspector of the degenerated elements of the meshes of
+         * this BRep
+         */
         explicit BRepComponentMeshesDegeneration( const BRep& brep );
 
         ~BRepComponentMeshesDegeneration();
 
+        /*!
+         * Return the BRepMeshesDegenerationInspectionResult: the edges and
+         * polygons and polyhedra of the meshes that are degenerated (shorter
+         * than GLOBAL_EPSILON (1e-6), or with a minimum height of at most
+         * GLOBAL_EPSILON (1e-6))
+         */
         [[nodiscard]] BRepMeshesDegenerationInspectionResult
             inspect_elements_degeneration() const;
 
+        /*!
+         * Return the BRepMeshesDegenerationInspectionResult with the edges (of
+         * the Lines, Surfaces and Blocks) shorter than threshold in
+         * degenerated_edges, and nothing else
+         */
         [[nodiscard]] BRepMeshesDegenerationInspectionResult
             inspect_edges_degeneration( double threshold ) const;
 
+        /*!
+         * Return the BRepMeshesDegenerationInspectionResult with the polygons
+         * of the Surfaces whose minimum height is at most threshold in
+         * degenerated_polygons, and nothing else
+         */
         [[nodiscard]] BRepMeshesDegenerationInspectionResult
             inspect_polygons_degeneration( double threshold ) const;
 
+        /*!
+         * Return the BRepMeshesDegenerationInspectionResult with the polyhedra
+         * of the Blocks whose minimum height is at most threshold in
+         * degenerated_polyhedra, and the edges of the Blocks shorter than
+         * threshold in degenerated_edges
+         */
         [[nodiscard]] BRepMeshesDegenerationInspectionResult
             inspect_polyhedra_degeneration( double threshold ) const;
 

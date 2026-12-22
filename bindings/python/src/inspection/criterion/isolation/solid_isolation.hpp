@@ -20,6 +20,9 @@
  * SOFTWARE.
  *
  */
+#include "../../../docstrings.hpp"
+#include <geode/bindings/python/doc.hpp>
+
 #include <absl/strings/str_cat.h>
 
 #include <geode/mesh/core/solid_mesh.hpp>
@@ -36,21 +39,18 @@ namespace geode
         using SolidMesh = SolidMesh< dimension >;
         using SolidMeshIsolation = SolidMeshIsolation< dimension >;
         const auto name = absl::StrCat( "SolidMeshIsolation", dimension, "D" );
-        pybind11::class_< SolidMeshIsolation >( module, name.c_str(),
-            "Inspection of the isolated vertices of a SolidMesh: the vertices "
-            "that "
-            "are in no polyhedron" )
+        pybind11::class_< SolidMeshIsolation >(
+            module, name.c_str(), DOC( SolidMeshIsolation ) )
             .def( pybind11::init< const SolidMesh& >(), pybind11::arg( "mesh" ),
                 pybind11::keep_alive< 1, 2 >(),
-                "Create the inspector of the isolated vertices of this mesh. "
-                "The inspector keeps the mesh alive" )
+                DOC( SolidMeshIsolation,
+                    SolidMeshIsolation ) ". The inspector keeps the mesh "
+                                         "alive" )
             .def( "mesh_has_isolated_vertices",
                 &SolidMeshIsolation::mesh_has_isolated_vertices, ReleaseGil(),
-                "Return True if a vertex is in no polyhedron" )
+                DOC( SolidMeshIsolation, mesh_has_isolated_vertices ) )
             .def( "isolated_vertices", &SolidMeshIsolation::isolated_vertices,
-                ReleaseGil(),
-                "Return the InspectionIssuesIndex listing the indices of the "
-                "vertices that are in no polyhedron" );
+                ReleaseGil(), DOC( SolidMeshIsolation, isolated_vertices ) );
     }
 
     void define_solid_isolation( pybind11::module& module )

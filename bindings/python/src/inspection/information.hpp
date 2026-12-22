@@ -23,6 +23,9 @@
 
 #pragma once
 
+#include "../docstrings.hpp"
+#include <geode/bindings/python/doc.hpp>
+
 #include <string>
 
 #include <geode/mesh/core/solid_mesh.hpp>
@@ -44,35 +47,27 @@ namespace geode
         const auto name = absl::StrCat( "InspectionIssues", typestr );
         define_string_representation(
             pybind11::class_< InspectionIssues >( module, name.c_str(),
-                absl::StrCat(
-                    "Issues found by one inspection of a mesh or a "
-                    "model: a description of what is inspected, and a "
-                    "list of issues, each one being ",
-                    issue_description,
-                    ". The message of each issue is only available in "
-                    "string()" )
+                absl::StrCat( DOC( InspectionIssues ), ". Each issue is ",
+                    issue_description )
                     .c_str() )
                 .def( pybind11::init<>(),
-                    "Create a list of issues without issue, with a default "
-                    "description" )
+                    DOC( InspectionIssues, InspectionIssues__ ) )
                 .def( pybind11::init< std::string_view >(),
                     pybind11::arg( "issue_description" ),
-                    "Create a list of issues without issue, describing what is "
-                    "inspected" )
+                    DOC( InspectionIssues,
+                        InspectionIssues__issue_description ) )
                 .def( "set_description", &InspectionIssues::set_description,
                     pybind11::arg( "issue_description" ),
-                    "Set the description of what is inspected" )
+                    DOC( InspectionIssues, set_description ) )
                 .def( "description", &InspectionIssues::description,
-                    "Return the description of what is inspected" )
+                    DOC( InspectionIssues, description ) )
                 .def( "nb_issues", &InspectionIssues::nb_issues,
-                    "Return the number of issues" )
+                    DOC( InspectionIssues, nb_issues ) )
                 .def( "add_issue", &InspectionIssues::add_issue,
                     pybind11::arg( "issue" ), pybind11::arg( "message" ),
-                    "Add an issue at the end of the list, with the message "
-                    "describing it in string()" )
+                    DOC( InspectionIssues, add_issue ) )
                 .def( "issues", &InspectionIssues::issues,
-                    "Return the list of the issues, in the order they were "
-                    "found" ),
+                    DOC( InspectionIssues, issues ) ),
             []( const InspectionIssues& issues ) {
                 return absl::StrCat( python_type_name( issues ),
                     "(description=",
@@ -84,47 +79,33 @@ namespace geode
         const auto map_name = absl::StrCat( "InspectionIssuesMap", typestr );
         define_string_representation(
             pybind11::class_< InspectionIssuesMap >( module, map_name.c_str(),
-                absl::StrCat(
-                    "Issues found by one inspection of the components "
-                    "of a model: a description of what is inspected, "
-                    "and the issues of each component having some "
-                    "(InspectionIssues, whose issues are each ",
-                    issue_description,
-                    "), indexed by the uuid of the component" )
+                absl::StrCat( DOC( InspectionIssuesMap ), ". Each issue is ",
+                    issue_description )
                     .c_str() )
                 .def( pybind11::init<>(),
-                    "Create a map without issue, with a default description" )
+                    DOC( InspectionIssuesMap, InspectionIssuesMap__ ) )
                 .def( pybind11::init< std::string_view >(),
                     pybind11::arg( "issue_description" ),
-                    "Create a map without issue, describing what is inspected" )
+                    DOC( InspectionIssuesMap,
+                        InspectionIssuesMap__issue_description ) )
                 .def( "set_description", &InspectionIssuesMap::set_description,
                     pybind11::arg( "issue_description" ),
-                    "Set the description of what is inspected" )
+                    DOC( InspectionIssuesMap, set_description ) )
                 .def( "description", &InspectionIssuesMap::description,
-                    "Return the description of what is inspected" )
+                    DOC( InspectionIssuesMap, description ) )
                 .def( "nb_issues", &InspectionIssuesMap::nb_issues,
-                    "Return the total number of issues, summed over every "
-                    "component of the map" )
+                    DOC( InspectionIssuesMap, nb_issues ) )
                 .def( "nb_components_with_issues",
                     &InspectionIssuesMap::nb_components_with_issues,
-                    "Return the number of components having at least one "
-                    "issue" )
+                    DOC( InspectionIssuesMap, nb_components_with_issues ) )
                 .def( "add_issues_to_map",
                     &InspectionIssuesMap::add_issues_to_map,
                     pybind11::arg( "id_to_issues" ), pybind11::arg( "issues" ),
-                    "Add the issues of the component with this uuid; nothing "
-                    "is "
-                    "added when there is no issue, and nothing is replaced "
-                    "when "
-                    "the component already has issues in the map" )
+                    DOC( InspectionIssuesMap, add_issues_to_map ) )
                 .def( "issues_map", &InspectionIssuesMap::issues_map,
-                    "Return a dict giving the issues (InspectionIssues) of "
-                    "each "
-                    "component with issues, indexed by its uuid, in the order "
-                    "the "
-                    "components were added. It is a copy: modifying it does "
-                    "not "
-                    "modify the map" ),
+                    DOC( InspectionIssuesMap,
+                        issues_map ) "\n\nReturned as a dict, which is a copy: "
+                                     "modifying it does not modify the map" ),
             []( const InspectionIssuesMap& issues ) {
                 return absl::StrCat( python_type_name( issues ),
                     "(description=",

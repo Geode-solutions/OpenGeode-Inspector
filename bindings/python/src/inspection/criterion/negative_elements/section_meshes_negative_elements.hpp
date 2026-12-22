@@ -20,6 +20,9 @@
  * SOFTWARE.
  *
  */
+#include "../../../docstrings.hpp"
+#include <geode/bindings/python/doc.hpp>
+
 #include <geode/model/representation/core/section.hpp>
 
 #include <geode/inspector/inspection/criterion/negative_elements/section_meshes_negative_elements.hpp>
@@ -33,27 +36,26 @@ namespace geode
         auto result = define_inspection_result<
             SectionMeshesNegativeElementsInspectionResult >( module,
             "SectionMeshesNegativeElementsInspectionResult",
-            "Result of the inspection of the negative polygons in the "
-            "meshes of the Surfaces of a Section" );
+            DOC( SectionMeshesNegativeElementsInspectionResult ) );
         INSPECTION_RESULT_MEMBER( result,
             SectionMeshesNegativeElementsInspectionResult, negative_polygons,
-            "InspectionIssuesMapIndex: the indices of the polygons with a "
-            "negative area, by Surface" );
+            DOC( SectionMeshesNegativeElementsInspectionResult,
+                negative_polygons ) );
 
         pybind11::class_< SectionComponentMeshesNegativeElements >( module,
             "SectionComponentMeshesNegativeElements",
-            "Inspection of the negative polygons in the meshes of the active "
-            "Surfaces of a Section" )
+            DOC( SectionComponentMeshesNegativeElements ) )
             .def( pybind11::init< const Section& >(),
                 pybind11::arg( "section" ), pybind11::keep_alive< 1, 2 >(),
-                "Create the inspector of the negative polygons of this "
-                "Section. The inspector keeps the Section alive" )
+                DOC( SectionComponentMeshesNegativeElements,
+                    SectionComponentMeshesNegativeElements ) ". The inspector "
+                                                             "keeps the "
+                                                             "Section alive" )
             .def( "inspect_negative_elements",
                 &SectionComponentMeshesNegativeElements::
                     inspect_negative_elements,
                 ReleaseGil(),
-                "Return the SectionMeshesNegativeElementsInspectionResult: "
-                "the polygons with a negative area of each Surface, as "
-                "SurfaceMeshNegativeElements finds them" );
+                DOC( SectionComponentMeshesNegativeElements,
+                    inspect_negative_elements ) );
     }
 } // namespace geode

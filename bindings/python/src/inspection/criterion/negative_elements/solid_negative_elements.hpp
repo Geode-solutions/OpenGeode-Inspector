@@ -20,6 +20,9 @@
  * SOFTWARE.
  *
  */
+#include "../../../docstrings.hpp"
+#include <geode/bindings/python/doc.hpp>
+
 #include <absl/strings/str_cat.h>
 
 #include <geode/mesh/core/solid_mesh.hpp>
@@ -38,21 +41,20 @@ namespace geode
             SolidMeshNegativeElements< dimension >;
         const auto name =
             absl::StrCat( "SolidMeshNegativeElements", dimension, "D" );
-        pybind11::class_< SolidMeshNegativeElements >( module, name.c_str(),
-            "Inspection of the negative polyhedra (with a negative volume) "
-            "of a SolidMesh" )
+        pybind11::class_< SolidMeshNegativeElements >(
+            module, name.c_str(), DOC( SolidMeshNegativeElements ) )
             .def( pybind11::init< const SolidMesh& >(), pybind11::arg( "mesh" ),
                 pybind11::keep_alive< 1, 2 >(),
-                "Create the inspector of the negative polyhedra of this mesh. "
-                "The inspector keeps the mesh alive" )
+                DOC( SolidMeshNegativeElements,
+                    SolidMeshNegativeElements ) ". The inspector keeps the "
+                                                "mesh alive" )
             .def( "mesh_has_negative_elements",
                 &SolidMeshNegativeElements::mesh_has_negative_elements,
                 ReleaseGil(),
-                "Return True if a polyhedron has a negative volume" )
+                DOC( SolidMeshNegativeElements, mesh_has_negative_elements ) )
             .def( "negative_polyhedra",
                 &SolidMeshNegativeElements::negative_polyhedra, ReleaseGil(),
-                "Return the InspectionIssuesIndex listing the indices of the "
-                "polyhedra with a negative volume" );
+                DOC( SolidMeshNegativeElements, negative_polyhedra ) );
     }
 
     void define_solid_negative_elements( pybind11::module& module )

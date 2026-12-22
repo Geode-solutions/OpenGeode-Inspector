@@ -34,6 +34,10 @@ namespace geode
 
 namespace geode
 {
+    /*!
+     * Inspect the EdgedCurve with an EdgedCurveInspector and return an
+     * ObjectValidity with the report of every inspection that found issues
+     */
     template < index_t dimension >
     [[nodiscard]] ObjectValidity is_edged_curve_valid(
         const EdgedCurve< dimension >& curve );

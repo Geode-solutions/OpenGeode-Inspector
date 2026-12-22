@@ -42,7 +42,7 @@ namespace geode
 namespace geode
 {
     /*!
-     * Class for inspecting the manifold property of a SolidMesh
+     * Inspection of the manifold property of the edges of a SolidMesh
      */
     template < index_t dimension >
     class opengeode_inspector_inspection_api SolidMeshEdgeManifold
@@ -51,12 +51,25 @@ namespace geode
         OPENGEODE_TEMPLATE_ASSERT_3D( dimension );
 
     public:
+        /*!
+         * Create the inspector of the manifold property of this mesh
+         */
         explicit SolidMeshEdgeManifold( const SolidMesh< dimension >& mesh );
 
         ~SolidMeshEdgeManifold();
 
+        /*!
+         * Return true if every edge is manifold: the polyhedra around it form a
+         * single fan, which is checked through the polyhedron adjacencies
+         */
         [[nodiscard]] bool mesh_edges_are_manifold() const;
 
+        /*!
+         * Return the InspectionIssues listing the non manifold edges, each one
+         * given by the indices of its two vertices, and the edges that could
+         * not be checked because of wrong polyhedron adjacencies (see
+         * SolidMeshAdjacency)
+         */
         [[nodiscard]] InspectionIssues< std::array< index_t, 2 > >
             non_manifold_edges() const;
 

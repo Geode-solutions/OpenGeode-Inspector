@@ -34,9 +34,10 @@ namespace geode
 namespace geode
 {
     /*!
-     * Checks the validity of a Wire: its Line meshes, its unique vertices and
-     * its topology, including the linearity of the chain (no branching, a
-     * single connected chain).
+     * Inspect the Wire (meshes and topology, as WireInspector does) and return
+     * an ObjectValidity with the report of every inspection that found issues.
+     * A Wire is a single connected open chain of Lines: branching, disconnected
+     * chains and closed chains are reported
      */
     [[nodiscard]] ObjectValidity opengeode_inspector_validity_api is_wire_valid(
         const Wire& wire );

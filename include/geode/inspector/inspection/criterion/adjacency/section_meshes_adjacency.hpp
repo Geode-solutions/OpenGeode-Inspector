@@ -40,9 +40,17 @@ namespace geode
 
 namespace geode
 {
+    /*!
+     * Result of the inspection of the adjacencies in the meshes of the Surfaces
+     * of a Section
+     */
     struct
         opengeode_inspector_inspection_api SectionMeshesAdjacencyInspectionResult
     {
+        /*!
+         * InspectionIssuesMap: the polygon edges with a wrong adjacency, by
+         * Surface
+         */
         InspectionIssuesMap< PolygonEdge >
             surfaces_edges_with_wrong_adjacencies{
                 "polygon edges adjacencies"
@@ -55,18 +63,27 @@ namespace geode
         [[nodiscard]] std::string inspection_type() const;
     };
     /*!
-     * Class for inspecting the adjacency of the surface edges in the Component
-     * Meshes of a Section.
+     * Inspection of the adjacencies between the polygons of the meshes of the
+     * Surfaces of a Section
      */
     class opengeode_inspector_inspection_api SectionComponentMeshesAdjacency
     {
         OPENGEODE_DISABLE_COPY( SectionComponentMeshesAdjacency );
 
     public:
+        /*!
+         * Create the inspector of the adjacencies of the meshes of this Section
+         */
         explicit SectionComponentMeshesAdjacency( const Section& model );
 
         ~SectionComponentMeshesAdjacency();
 
+        /*!
+         * Return the SectionMeshesAdjacencyInspectionResult for the active
+         * Surfaces: the wrong adjacencies of their meshes (as
+         * SurfaceMeshAdjacency finds them) and the polygon edges on the border
+         * of a Surface that are not part of a Line of the model
+         */
         [[nodiscard]] SectionMeshesAdjacencyInspectionResult
             inspect_section_meshes_adjacencies() const;
 

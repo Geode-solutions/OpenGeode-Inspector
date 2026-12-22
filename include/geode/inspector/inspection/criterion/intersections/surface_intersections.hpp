@@ -38,7 +38,7 @@ namespace geode
 namespace geode
 {
     /*!
-     * Class for inspecting the intersections of SurfaceMeshes
+     * Inspection of the self intersections of a SurfaceMesh
      */
     template < index_t dimension >
     class SurfaceMeshIntersections
@@ -46,13 +46,25 @@ namespace geode
         OPENGEODE_DISABLE_COPY( SurfaceMeshIntersections );
 
     public:
+        /*!
+         * Create the inspector of the self intersections of this mesh
+         */
         explicit SurfaceMeshIntersections(
             const SurfaceMesh< dimension >& mesh );
 
         ~SurfaceMeshIntersections();
 
+        /*!
+         * Return true if two polygons of the mesh intersect (polygons sharing
+         * vertices or an edge are reported only if they intersect elsewhere
+         * than on these shared elements)
+         */
         [[nodiscard]] bool mesh_has_self_intersections() const;
 
+        /*!
+         * Return the InspectionIssues listing the pairs of indices of
+         * intersecting polygons
+         */
         [[nodiscard]] InspectionIssues< std::pair< index_t, index_t > >
             intersecting_elements() const;
 

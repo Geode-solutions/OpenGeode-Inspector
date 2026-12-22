@@ -36,8 +36,8 @@ namespace geode
 namespace geode
 {
     /*!
-     * Class for inspecting the vertices of a SurfaceMesh that are not in any
-     * polygon
+     * Inspection of the isolated vertices of a SurfaceMesh: the vertices that
+     * are in no polygon
      */
     template < index_t dimension >
     class opengeode_inspector_inspection_api SurfaceMeshIsolation
@@ -45,12 +45,22 @@ namespace geode
         OPENGEODE_DISABLE_COPY( SurfaceMeshIsolation );
 
     public:
+        /*!
+         * Create the inspector of the isolated vertices of this mesh
+         */
         explicit SurfaceMeshIsolation( const SurfaceMesh< dimension >& mesh );
 
         ~SurfaceMeshIsolation();
 
+        /*!
+         * Return true if a vertex is in no polygon
+         */
         [[nodiscard]] bool mesh_has_isolated_vertices() const;
 
+        /*!
+         * Return the InspectionIssues listing the indices of the vertices that
+         * are in no polygon
+         */
         [[nodiscard]] InspectionIssues< index_t > isolated_vertices() const;
 
     private:

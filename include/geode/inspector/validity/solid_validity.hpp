@@ -34,6 +34,10 @@ namespace geode
 
 namespace geode
 {
+    /*!
+     * Inspect the SolidMesh with a SolidMeshInspector and return an
+     * ObjectValidity with the report of every inspection that found issues
+     */
     template < index_t dimension >
     [[nodiscard]] ObjectValidity is_solid_valid(
         const SolidMesh< dimension >& solid );

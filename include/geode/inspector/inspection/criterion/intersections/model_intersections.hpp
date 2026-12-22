@@ -38,9 +38,17 @@ namespace geode
 
 namespace geode
 {
+    /*!
+     * Result of the inspection of the intersections between the meshes of the
+     * components of a model
+     */
     struct
         opengeode_inspector_inspection_api ElementsIntersectionsInspectionResult
     {
+        /*!
+         * InspectionIssues: the pairs of intersecting elements, each one given
+         * by its component and its element index
+         */
         InspectionIssues<
             std::pair< ComponentMeshElement, ComponentMeshElement > >
             elements_intersections{ "intersections" };
@@ -53,7 +61,9 @@ namespace geode
     };
 
     /*!
-     * Class for inspecting the intersections of a Model meshes
+     * Inspection of the intersections between the meshes of the Lines and
+     * Surfaces of a model (BRep or Section). The AABB trees of the meshes are
+     * built when the inspector is created
      */
     template < typename Model >
     class ModelMeshesIntersections
@@ -61,15 +71,33 @@ namespace geode
         OPENGEODE_DISABLE_COPY( ModelMeshesIntersections );
 
     public:
+        /*!
+         * Create the inspector of the intersections of the meshes of this
+         * model
+         */
         explicit ModelMeshesIntersections( const Model& model );
 
         ~ModelMeshesIntersections();
 
+        /*!
+         * Return true if two polygons of the Surface meshes intersect, whether
+         * they are in two Surfaces or in the same one (a contact at unique
+         * vertices they share is not an intersection)
+         */
         [[nodiscard]] bool model_has_intersecting_surfaces() const;
 
+        /*!
+         * Return the ElementsIntersectionsInspectionResult listing the pairs of
+         * intersecting elements: polygons of two Surfaces, edges of a Line with
+         * polygons of a Surface, and edges of two Lines
+         */
         [[nodiscard]] ElementsIntersectionsInspectionResult
             inspect_intersections() const;
 
+        /*!
+         * Return the ElementsIntersectionsInspectionResult listing the pairs of
+         * intersecting polygons inside the mesh of each Surface
+         */
         [[nodiscard]] ElementsIntersectionsInspectionResult
             inspect_surfaces_self_intersections() const;
 

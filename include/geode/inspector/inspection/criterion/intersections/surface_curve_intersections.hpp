@@ -39,7 +39,8 @@ namespace geode
 namespace geode
 {
     /*!
-     * Class for inspecting the intersections of TriangulatedSurfacees
+     * Inspection of the intersections between the triangles of a
+     * TriangulatedSurface and the edges of an EdgedCurve
      */
     template < index_t dimension >
     class SurfaceCurveIntersections
@@ -47,18 +48,31 @@ namespace geode
         OPENGEODE_DISABLE_COPY( SurfaceCurveIntersections );
 
     public:
+        /*!
+         * Create the inspector of the intersections between this surface and
+         * this curve
+         */
         explicit SurfaceCurveIntersections(
             const TriangulatedSurface< dimension >& surface,
             const EdgedCurve< dimension >& curve );
 
         ~SurfaceCurveIntersections();
 
+        /*!
+         * Return true if an edge of the curve intersects a triangle of the
+         * surface
+         */
         [[nodiscard]] bool meshes_have_intersections() const;
 
         /* Returns all pairs of intersecting triangles and edges.
          * First element of each pair is a triangle index in the
          * TriangulatedSurface, second element of each pair is an edge index in
          * the EdgedCurve.
+         */
+        /*!
+         * Return the InspectionIssues listing the pairs of intersecting
+         * elements: the first index of each pair is a triangle of the surface,
+         * the second one an edge of the curve
          */
         [[nodiscard]] InspectionIssues< std::pair< index_t, index_t > >
             intersecting_elements() const;

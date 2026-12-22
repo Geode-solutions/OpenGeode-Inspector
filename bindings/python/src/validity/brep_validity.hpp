@@ -21,6 +21,9 @@
  *
  */
 
+#include "../docstrings.hpp"
+#include <geode/bindings/python/doc.hpp>
+
 #include <string>
 
 #include <geode/model/representation/core/brep.hpp>
@@ -35,9 +38,6 @@ namespace geode
     inline void define_brep_validity( pybind11::module& module )
     {
         module.def( "is_brep_valid", &is_brep_valid, pybind11::arg( "brep" ),
-            ReleaseGil(),
-            "Inspect the BRep (meshes and topology, as BRepInspector does) "
-            "and return an ObjectValidity with the report of every "
-            "inspection that found issues" );
+            ReleaseGil(), DOC( is_brep_valid ) );
     }
 } // namespace geode

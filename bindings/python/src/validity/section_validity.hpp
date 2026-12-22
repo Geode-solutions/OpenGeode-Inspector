@@ -21,6 +21,9 @@
  *
  */
 
+#include "../docstrings.hpp"
+#include <geode/bindings/python/doc.hpp>
+
 #include <string>
 
 #include <geode/model/representation/core/section.hpp>
@@ -35,9 +38,6 @@ namespace geode
     inline void define_section_validity( pybind11::module& module )
     {
         module.def( "is_section_valid", &is_section_valid,
-            pybind11::arg( "section" ), ReleaseGil(),
-            "Inspect the Section (meshes and topology, as SectionInspector "
-            "does) and return an ObjectValidity with the report of every "
-            "inspection that found issues" );
+            pybind11::arg( "section" ), ReleaseGil(), DOC( is_section_valid ) );
     }
 } // namespace geode

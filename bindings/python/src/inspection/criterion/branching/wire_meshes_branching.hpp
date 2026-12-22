@@ -21,6 +21,9 @@
  *
  */
 
+#include "../../../docstrings.hpp"
+#include <geode/bindings/python/doc.hpp>
+
 #include <geode/model/representation/core/wire.hpp>
 
 #include <geode/inspector/inspection/criterion/branching/wire_meshes_branching.hpp>
@@ -34,26 +37,23 @@ namespace geode
         auto result =
             define_inspection_result< WireMeshesBranchingInspectionResult >(
                 module, "WireMeshesBranchingInspectionResult",
-                "Result of the inspection of the branching vertices in the "
-                "meshes of the Lines of a Wire" );
+                DOC( WireMeshesBranchingInspectionResult ) );
         INSPECTION_RESULT_MEMBER( result, WireMeshesBranchingInspectionResult,
             branching_vertices,
-            "InspectionIssuesMapIndex: the indices of the vertices with more "
-            "than two edges around them, by Line (vertex indices of the "
-            "mesh)" );
+            DOC( WireMeshesBranchingInspectionResult, branching_vertices ) );
 
         pybind11::class_< WireComponentMeshesBranching >( module,
             "WireComponentMeshesBranching",
-            "Inspection of the branching vertices (in more than two edges) in "
-            "the meshes of the active Lines of a Wire" )
+            DOC( WireComponentMeshesBranching ) )
             .def( pybind11::init< const Wire& >(), pybind11::arg( "wire" ),
                 pybind11::keep_alive< 1, 2 >(),
-                "Create the inspector of the branching vertices of the "
-                "meshes of this Wire. The inspector keeps the Wire alive" )
+                DOC( WireComponentMeshesBranching,
+                    WireComponentMeshesBranching ) ". The inspector keeps the "
+                                                   "Wire alive" )
             .def( "inspect_branching_vertices",
                 &WireComponentMeshesBranching::inspect_branching_vertices,
                 ReleaseGil(),
-                "Return the WireMeshesBranchingInspectionResult: the vertices "
-                "of the Line meshes that are in more than two edges" );
+                DOC( WireComponentMeshesBranching,
+                    inspect_branching_vertices ) );
     }
 } // namespace geode

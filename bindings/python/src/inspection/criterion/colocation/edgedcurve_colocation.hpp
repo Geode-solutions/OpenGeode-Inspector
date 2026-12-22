@@ -20,6 +20,9 @@
  * SOFTWARE.
  *
  */
+#include "../../../docstrings.hpp"
+#include <geode/bindings/python/doc.hpp>
+
 #include <absl/strings/str_cat.h>
 
 #include <geode/mesh/core/edged_curve.hpp>
@@ -37,22 +40,19 @@ namespace geode
         using EdgedCurveColocation = EdgedCurveColocation< dimension >;
         const auto name =
             absl::StrCat( "EdgedCurveColocation", dimension, "D" );
-        pybind11::class_< EdgedCurveColocation >( module, name.c_str(),
-            "Inspection of the colocation of the vertices of an EdgedCurve" )
+        pybind11::class_< EdgedCurveColocation >(
+            module, name.c_str(), DOC( EdgedCurveColocation ) )
             .def( pybind11::init< const EdgedCurve& >(),
                 pybind11::arg( "mesh" ), pybind11::keep_alive< 1, 2 >(),
-                "Create the inspector of the colocated vertices of this "
-                "mesh. The inspector keeps the mesh alive" )
+                DOC( EdgedCurveColocation,
+                    EdgedCurveColocation ) ". The inspector keeps the mesh "
+                                           "alive" )
             .def( "mesh_has_colocated_points",
                 &EdgedCurveColocation::mesh_has_colocated_points, ReleaseGil(),
-                "Return True if at least two vertices are colocated: their "
-                "distance is at most GLOBAL_EPSILON (1e-6)" )
+                DOC( EdgedCurveColocation, mesh_has_colocated_points ) )
             .def( "colocated_points_groups",
                 &EdgedCurveColocation::colocated_points_groups, ReleaseGil(),
-                "Return the InspectionIssuesVectorIndex listing the groups of "
-                "colocated vertices: each issue is the list of the indices of "
-                "at least two vertices at the same position (a vertex is in "
-                "at most one group)" );
+                DOC( EdgedCurveColocation, colocated_points_groups ) );
     }
 
     void define_edged_curve_colocation( pybind11::module& module )

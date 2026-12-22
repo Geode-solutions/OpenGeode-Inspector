@@ -36,8 +36,8 @@ namespace geode
 namespace geode
 {
     /*!
-     * Class for inspecting the vertices of a SolidMesh that are not in any
-     * polyhedron
+     * Inspection of the isolated vertices of a SolidMesh: the vertices that are
+     * in no polyhedron
      */
     template < index_t dimension >
     class opengeode_inspector_inspection_api SolidMeshIsolation
@@ -46,12 +46,22 @@ namespace geode
         OPENGEODE_TEMPLATE_ASSERT_3D( dimension );
 
     public:
+        /*!
+         * Create the inspector of the isolated vertices of this mesh
+         */
         explicit SolidMeshIsolation( const SolidMesh< dimension >& mesh );
 
         ~SolidMeshIsolation();
 
+        /*!
+         * Return true if a vertex is in no polyhedron
+         */
         [[nodiscard]] bool mesh_has_isolated_vertices() const;
 
+        /*!
+         * Return the InspectionIssues listing the indices of the vertices that
+         * are in no polyhedron
+         */
         [[nodiscard]] InspectionIssues< index_t > isolated_vertices() const;
 
     private:
