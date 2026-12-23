@@ -55,9 +55,7 @@ namespace
     {
     public:
         void trace( const std::string& /*unused*/ ) override {}
-        void debug( const std::string& /*unused*/ ) override {}
-        void info( const std::string& /*unused*/ ) override {}
-        void warning( const std::string& message ) override
+        void debug( const std::string& message ) override
         {
             if( armed && message.find( TRIGGER_MESSAGE ) != std::string::npos )
             {
@@ -65,6 +63,8 @@ namespace
                 geode::Cancellation::request();
             }
         }
+        void info( const std::string& /*unused*/ ) override {}
+        void warning( const std::string& /*unused*/ ) override {}
         void error( const std::string& /*unused*/ ) override {}
         void critical( const std::string& /*unused*/ ) override {}
     };
@@ -106,6 +106,10 @@ void test_cancelled_inspection( const geode::BRep& brep )
     try
     {
         const geode::CancellationScope scope;
+        // The trigger message is logged at debug level
+        const geode::detail::ScopedLoggerLevel scoped_level{
+            geode::Logger::LEVEL::debug
+        };
         armed = true;
         [[maybe_unused]] const auto nb_issues = inspect( brep );
     }
