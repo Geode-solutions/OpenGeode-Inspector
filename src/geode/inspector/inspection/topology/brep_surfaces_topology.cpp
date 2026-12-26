@@ -474,7 +474,8 @@ namespace geode
                 continue;
             }
             const auto& surface = brep_.surface( cmv.component_id.id );
-            if( surface.mesh().is_vertex_on_border( cmv.vertex ) )
+            if( !surface.is_active()
+                || surface.mesh().is_vertex_on_border( cmv.vertex ) )
             {
                 continue;
             }

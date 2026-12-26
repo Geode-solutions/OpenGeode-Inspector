@@ -324,6 +324,31 @@ namespace
             return x_index + 3 * y_index + 6 * z_index;
         }
 
+        const geode::Line3D& line(
+            geode::index_t vertex0, geode::index_t vertex1 )
+        {
+            const auto [first, second] = std::minmax( vertex0, vertex1 );
+            if( const auto it = lines_.find( { first, second } );
+                it != lines_.end() )
+            {
+                return brep_.line( it->second );
+            }
+            const auto& line = brep_.line( builder_.add_line() );
+            auto mesh_builder = builder_.line_mesh_builder( line );
+            for( const auto unique_vertex : { first, second } )
+            {
+                const auto line_vertex =
+                    mesh_builder->create_point( points_[unique_vertex] );
+                builder_.set_unique_vertex(
+                    { line.component_id(), line_vertex }, unique_vertex );
+                builder_.add_corner_line_boundary_relationship(
+                    brep_.corner( corners_[unique_vertex] ), line );
+            }
+            mesh_builder->create_edge( 0, 1 );
+            lines_.emplace( std::make_pair( first, second ), line.id() );
+            return line;
+        }
+
         const geode::Surface3D& surface(
             absl::Span< const geode::index_t > polygon )
         {
@@ -417,32 +442,6 @@ namespace
                     brep_.surface( surface_id ), block );
             }
             return block;
-        }
-
-    private:
-        const geode::Line3D& line(
-            geode::index_t vertex0, geode::index_t vertex1 )
-        {
-            const auto [first, second] = std::minmax( vertex0, vertex1 );
-            if( const auto it = lines_.find( { first, second } );
-                it != lines_.end() )
-            {
-                return brep_.line( it->second );
-            }
-            const auto& line = brep_.line( builder_.add_line() );
-            auto mesh_builder = builder_.line_mesh_builder( line );
-            for( const auto unique_vertex : { first, second } )
-            {
-                const auto line_vertex =
-                    mesh_builder->create_point( points_[unique_vertex] );
-                builder_.set_unique_vertex(
-                    { line.component_id(), line_vertex }, unique_vertex );
-                builder_.add_corner_line_boundary_relationship(
-                    brep_.corner( corners_[unique_vertex] ), line );
-            }
-            mesh_builder->create_edge( 0, 1 );
-            lines_.emplace( std::make_pair( first, second ), line.id() );
-            return line;
         }
 
     private:
@@ -832,6 +831,46 @@ namespace
             absl::StrContains( surfaces.string(), polygons.string() ),
             "[surface polygons] The polygon should be in the message: ",
             surfaces.string() );
+    }
+
+    // The mesh of the Surface is not cut along its internal Line
+    void test_inactive_surface_has_no_issue()
+    {
+        geode::BRep brep;
+        TwoCubesBuilder cubes{ brep };
+        std::ignore = cubes.merged_block( {} );
+        const std::array points{ geode::Point3D{ { 0.5, 0.5, 0.5 } },
+            geode::Point3D{ { 0.5, 0.2, 0.2 } },
+            geode::Point3D{ { 0.5, 0.8, 0.2 } },
+            geode::Point3D{ { 0.5, 0.5, 0.8 } } };
+        const std::array line_vertices{ cubes.corner( points[0] ),
+            cubes.corner( points[1] ) };
+        const auto& line = cubes.line( line_vertices[0], line_vertices[1] );
+        geode::BRepBuilder builder{ brep };
+        const auto& surface = brep.surface( builder.add_surface() );
+        auto mesh_builder = builder.surface_mesh_builder( surface );
+        for( const auto vertex : geode::LIndices{ points } )
+        {
+            mesh_builder->create_point( points[vertex] );
+            builder.set_unique_vertex( { surface.component_id(), vertex },
+                vertex < line_vertices.size()
+                    ? line_vertices[vertex]
+                    : builder.create_unique_vertex() );
+        }
+        mesh_builder->create_polygon( { 0, 1, 2 } );
+        mesh_builder->create_polygon( { 0, 2, 3 } );
+        mesh_builder->create_polygon( { 0, 3, 1 } );
+        mesh_builder->compute_polygon_adjacencies();
+        builder.add_line_surface_internal_relationship( line, surface );
+        builder.set_surface_active( surface, false );
+        const geode::BRepTopologyInspector inspector{ brep };
+        const auto result = inspector.inspect_brep_topology();
+        geode::OpenGeodeInspectorInspectionException::test(
+            result.nb_issues() == 0,
+            "[inactive surface] There should be no issue: ", result.string() );
+        geode::OpenGeodeInspectorInspectionException::test(
+            inspector.brep_topology_is_valid(),
+            "[inactive surface] The topology should be valid" );
     }
 
     void test_open_boundaries()
@@ -2044,6 +2083,7 @@ int main()
         test_open_boundaries();
         test_disjoint_closed_boundaries();
         test_surface_polygons_issues_are_counted();
+        test_inactive_surface_has_no_issue();
         test_link_beyond_component_mesh();
         test_internal_line_ending_on_boundary_surface();
         test_internal_line_end_without_corner();
