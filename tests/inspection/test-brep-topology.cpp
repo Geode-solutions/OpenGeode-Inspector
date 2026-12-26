@@ -1482,6 +1482,88 @@ namespace
             "Surface should be reported" );
     }
 
+    // The Line starts and ends on the returned Corner, at path.front()
+    const geode::Corner3D& add_closed_boundary_line( const geode::BRep& brep,
+        geode::BRepBuilder& builder,
+        const geode::Surface3D& surface,
+        absl::Span< const geode::index_t > path )
+    {
+        const auto& line = add_line_through( brep, builder, path );
+        builder.add_line_surface_boundary_relationship( line, surface );
+        const auto& corner = brep.corner( builder.add_corner() );
+        builder.corner_mesh_builder( corner )->create_point(
+            line_point( path.front() ) );
+        builder.set_unique_vertex( { corner.component_id(), 0 }, path.front() );
+        builder.add_corner_line_boundary_relationship( corner, line );
+        return corner;
+    }
+
+    // A square Surface 0-1-2-3 and a triangle Surface 4-5-6, each bounded by a
+    // closed Line, have only unique vertex 4 in common: the center of the
+    // square is on the Line of the triangle
+    geode::BRep touching_surfaces_model(
+        const std::array< geode::index_t, 4 >& triangle_path,
+        bool corner_internal_to_square )
+    {
+        geode::BRep brep;
+        geode::BRepBuilder builder{ brep };
+        builder.create_unique_vertices( 7 );
+        const auto& square = add_triangulated_surface( brep, builder,
+            std::array< geode::index_t, 5 >{ 0, 1, 2, 3, 4 },
+            std::array{ std::array< geode::index_t, 3 >{ 0, 1, 4 },
+                std::array< geode::index_t, 3 >{ 1, 2, 4 },
+                std::array< geode::index_t, 3 >{ 2, 3, 4 },
+                std::array< geode::index_t, 3 >{ 3, 0, 4 } } );
+        add_closed_boundary_line( brep, builder, square,
+            std::array< geode::index_t, 5 >{ 0, 1, 2, 3, 0 } );
+        const auto& triangle = add_triangulated_surface( brep, builder,
+            std::array< geode::index_t, 3 >{ 4, 5, 6 },
+            std::array< std::array< geode::index_t, 3 >, 1 >{
+                { { 0, 1, 2 } } } );
+        const auto& corner =
+            add_closed_boundary_line( brep, builder, triangle, triangle_path );
+        if( corner_internal_to_square )
+        {
+            builder.add_corner_surface_internal_relationship( corner, square );
+        }
+        return brep;
+    }
+
+    void test_closed_line_touching_surface()
+    {
+        const auto internal_corner =
+            touching_surfaces_model( { 4, 5, 6, 4 }, true );
+        const geode::BRepTopologyInspector inspector{ internal_corner };
+        const auto result = inspector.inspect_brep_topology();
+        geode::OpenGeodeInspectorInspectionException::test(
+            result.nb_issues() == 0,
+            "[closed line touching surface] A closed Line touching a Surface "
+            "by a Corner internal to this Surface should not be reported: ",
+            result.string() );
+        geode::OpenGeodeInspectorInspectionException::test(
+            inspector.brep_topology_is_valid(),
+            "[closed line touching surface] The topology of a BRep where a "
+            "closed Line touches a Surface by a Corner internal to this "
+            "Surface should be valid" );
+
+        const auto unrelated_corner =
+            touching_surfaces_model( { 4, 5, 6, 4 }, false );
+        geode::OpenGeodeInspectorInspectionException::test(
+            geode::BRepLinesTopology{ unrelated_corner }
+                .vertex_is_part_of_invalid_single_line( 4 )
+                .has_value(),
+            "[closed line touching surface] A closed Line touching a Surface "
+            "by a Corner not internal to this Surface should be reported" );
+
+        const auto no_corner = touching_surfaces_model( { 5, 6, 4, 5 }, false );
+        geode::OpenGeodeInspectorInspectionException::test(
+            geode::BRepLinesTopology{ no_corner }
+                .vertex_is_part_of_invalid_single_line( 4 )
+                .has_value(),
+            "[closed line touching surface] A closed Line touching a Surface "
+            "without any Corner should be reported" );
+    }
+
     bool same_lines( absl::Span< const geode::uuid > lines,
         absl::Span< const geode::uuid > expected )
     {
@@ -1992,6 +2074,7 @@ int main()
         test_block_cmvs_on_line_of_inactive_surface();
         test_block_cmvs_on_line_of_inactive_internal_surfaces();
         test_block_cmvs_on_closed_line_at_corner();
+        test_closed_line_touching_surface();
         test_closed_boundaries_free_lines();
         test_removed_surface_free_lines();
         test_two_removed_surfaces_free_lines();
