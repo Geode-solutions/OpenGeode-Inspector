@@ -45,19 +45,14 @@
 
 namespace
 {
-    /*
-     * Issues that do not make the topology invalid: a component may not be
-     * meshed yet, and the ModelBoundaries are only checked by the inspection
-     */
+    // A component without mesh does not make the topology invalid
     geode::index_t nb_issues_allowed_in_valid_topology(
         const geode::BRepTopologyInspectionResult& result )
     {
         return result.corners.corners_not_meshed.nb_issues()
                + result.lines.lines_not_meshed.nb_issues()
                + result.surfaces.surfaces_not_meshed.nb_issues()
-               + result.blocks.some_blocks_not_meshed.nb_issues()
-               + result.blocks.model_boundaries_dont_form_a_closed_surface
-                     .nb_issues();
+               + result.blocks.some_blocks_not_meshed.nb_issues();
     }
 } // namespace
 

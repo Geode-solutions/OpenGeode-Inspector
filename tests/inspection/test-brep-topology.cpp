@@ -1034,6 +1034,54 @@ namespace
         }
     }
 
+    void check_not_closed_model_boundaries(
+        const geode::BRep& brep, std::string_view defect )
+    {
+        check_invalid_topology(
+            brep, 1,
+            []( const auto& result ) {
+                return result.blocks.model_boundaries_dont_form_a_closed_surface
+                    .nb_issues();
+            },
+            defect );
+    }
+
+    // The Blocks are closed, only the ModelBoundaries differ
+    void test_not_closed_model_boundaries_make_topology_invalid()
+    {
+        {
+            geode::BRep brep;
+            TwoCubesBuilder cubes{ brep };
+            geode::BRepBuilder builder{ brep };
+            const auto surfaces = cubes.outer_surfaces();
+            add_block( brep, builder, surfaces );
+            add_model_boundary( brep, builder, surfaces );
+            check_valid_topology( brep, 0, "Closed ModelBoundaries" );
+        }
+        {
+            geode::BRep brep;
+            TwoCubesBuilder cubes{ brep };
+            geode::BRepBuilder builder{ brep };
+            const auto surfaces = cubes.outer_surfaces();
+            add_block( brep, builder, surfaces );
+            add_model_boundary( brep, builder, all_but_first( surfaces ) );
+            check_not_closed_model_boundaries( brep, "Open ModelBoundaries" );
+        }
+        {
+            geode::BRep brep;
+            TwoCubesBuilder cubes{ brep };
+            geode::BRepBuilder builder{ brep };
+            for( const auto& surfaces :
+                { cubes.outer_surfaces(), separate_box_surfaces( cubes ) } )
+            {
+                add_block( brep, builder, surfaces );
+                add_model_boundary( brep, builder, surfaces );
+            }
+            check_not_closed_model_boundaries(
+                brep, "ModelBoundaries closed in two connected components" );
+        }
+    }
+
     void test_components_without_mesh_keep_topology_valid()
     {
         {
@@ -2325,6 +2373,7 @@ int main()
         test_surface_polygons_issues_are_counted();
         test_inactive_surface_has_no_issue();
         test_component_defects_make_topology_invalid();
+        test_not_closed_model_boundaries_make_topology_invalid();
         test_components_without_mesh_keep_topology_valid();
         test_link_beyond_component_mesh();
         test_internal_line_ending_on_boundary_surface();
