@@ -146,8 +146,9 @@ namespace geode
          *
          * In detail: if the vertex is part of only one Line, this Line is
          * either internal to a Surface, internal to a Block, or a boundary of
-         * several Surfaces; a vertex at an end of a Line, or part of several
-         * Lines, is a Corner.
+         * several Surfaces, and any other Surface the vertex is in has a Corner
+         * internal to it on this vertex; a vertex at an end of a Line, or part
+         * of several Lines, is a Corner.
          */
         [[nodiscard]] bool brep_lines_topology_is_valid(
             index_t unique_vertex_index ) const;
