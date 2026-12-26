@@ -321,6 +321,113 @@ namespace
                 issues.string() );
         }
     }
+
+    // A square Surface 0-1-2-3 of center 4, with two internal Lines 0-4 and 1-4
+    // cutting it up to the center: its Corner is internal to the Surface and
+    // boundary of both Lines
+    void test_internal_corner_between_internal_lines()
+    {
+        constexpr geode::index_t CENTER{ 4 };
+        const std::array points{ geode::Point2D{ { 0, 0 } },
+            geode::Point2D{ { 1, 0 } }, geode::Point2D{ { 1, 1 } },
+            geode::Point2D{ { 0, 1 } }, geode::Point2D{ { 0.5, 0.5 } } };
+        geode::Section section;
+        geode::SectionBuilder builder{ section };
+        builder.create_unique_vertices( points.size() );
+        const auto& surface = section.surface( builder.add_surface() );
+        auto surface_builder = builder.surface_mesh_builder( surface );
+        for( const auto vertex : geode::Indices{ points } )
+        {
+            surface_builder->create_point( points[vertex] );
+            builder.set_unique_vertex(
+                { surface.component_id(), vertex }, vertex );
+        }
+        for( const auto vertex : geode::Range{ CENTER } )
+        {
+            surface_builder->create_polygon(
+                { vertex, ( vertex + 1 ) % CENTER, CENTER } );
+        }
+        surface_builder->compute_polygon_adjacencies();
+        // Both sides of 1-4, then of 0-4
+        for( const auto& edge :
+            { geode::PolygonEdge{ 0, 1 }, geode::PolygonEdge{ 1, 2 },
+                geode::PolygonEdge{ 0, 2 }, geode::PolygonEdge{ 3, 1 } } )
+        {
+            surface_builder->unset_polygon_adjacent( edge );
+        }
+        std::array< geode::uuid, 3 > corners;
+        for( const auto c : geode::Indices{ corners } )
+        {
+            const auto vertex = c == 2 ? CENTER : c;
+            corners[c] = builder.add_corner();
+            const auto& corner = section.corner( corners[c] );
+            builder.corner_mesh_builder( corner )->create_point(
+                points[vertex] );
+            builder.set_unique_vertex( { corner.component_id(), 0 }, vertex );
+        }
+        const auto add_line =
+            [&]( absl::Span< const geode::index_t > path,
+                geode::index_t first_corner,
+                geode::index_t last_corner ) -> const geode::Line2D& {
+            const auto& line = section.line( builder.add_line() );
+            auto line_builder = builder.line_mesh_builder( line );
+            for( const auto v : geode::Indices{ path } )
+            {
+                line_builder->create_point( points[path[v]] );
+                builder.set_unique_vertex(
+                    { line.component_id(), v }, path[v] );
+                if( v != 0 )
+                {
+                    line_builder->create_edge( v - 1, v );
+                }
+            }
+            for( const auto c : { first_corner, last_corner } )
+            {
+                builder.add_corner_line_boundary_relationship(
+                    section.corner( corners[c] ), line );
+            }
+            return line;
+        };
+        builder.add_line_surface_boundary_relationship(
+            add_line( { 0, 1 }, 0, 1 ), surface );
+        builder.add_line_surface_boundary_relationship(
+            add_line( { 1, 2, 3, 0 }, 1, 0 ), surface );
+        builder.add_line_surface_internal_relationship(
+            add_line( { 0, CENTER }, 0, 2 ), surface );
+        builder.add_line_surface_internal_relationship(
+            add_line( { 1, CENTER }, 1, 2 ), surface );
+        builder.add_corner_surface_internal_relationship(
+            section.corner( corners[2] ), surface );
+
+        const geode::SectionTopologyInspector inspector{ section };
+        const auto result = inspector.inspect_section_topology();
+        geode::OpenGeodeInspectorInspectionException::test(
+            result.nb_issues() == 0,
+            "[internal corner] A Corner internal to a Surface and boundary of "
+            "several Lines should not be reported: ",
+            result.string() );
+        geode::OpenGeodeInspectorInspectionException::test(
+            inspector.section_topology_is_valid(),
+            "[internal corner] A Section without topology issue should have a "
+            "valid topology" );
+    }
+
+    void test_free_corner()
+    {
+        geode::Section section;
+        geode::SectionBuilder builder{ section };
+        builder.create_unique_vertices( 1 );
+        const auto& corner = section.corner( builder.add_corner() );
+        builder.corner_mesh_builder( corner )->create_point(
+            triangle_point( 0 ) );
+        builder.set_unique_vertex( { corner.component_id(), 0 }, 0 );
+        const geode::SectionCornersTopology inspector{ section };
+        geode::OpenGeodeInspectorInspectionException::test(
+            inspector.corner_is_not_internal_nor_boundary( 0 ).has_value()
+                && !inspector.section_corner_topology_is_valid( 0 ),
+            "[free corner] A Corner neither internal nor boundary should be "
+            "reported and not valid" );
+    }
 } // namespace
 
 int main()
@@ -332,6 +439,8 @@ int main()
         test_link_beyond_component_mesh();
         test_internal_line_end_without_corner();
         test_corner_line_vertices_count();
+        test_internal_corner_between_internal_lines();
+        test_free_corner();
         geode::Logger::info( "TEST SUCCESS" );
         return 0;
     }
