@@ -106,42 +106,11 @@ namespace geode
     bool BRepCornersTopology::brep_corner_topology_is_valid(
         index_t unique_vertex_index ) const
     {
-        bool corner_found{ false };
-        for( const auto& cmv :
-            brep_.component_mesh_vertices( unique_vertex_index ) )
-        {
-            if( cmv.component_id.type != Corner3D::component_type_static()
-                || !brep_.corner( cmv.component_id.id ).is_active() )
-            {
-                continue;
-            }
-            if( corner_found )
-            {
-                return false;
-            }
-            corner_found = true;
-            const auto& corner_uuid = cmv.component_id.id;
-            if( brep_.nb_embeddings( corner_uuid ) == 0 )
-            {
-                if( brep_.nb_incidences( corner_uuid ) == 0 )
-                {
-                    return false;
-                }
-            }
-            else if( brep_.nb_incidences( corner_uuid ) > 1 )
-            {
-                return false;
-            }
-        }
-        if( corner_is_multiply_embedded( unique_vertex_index ) )
-        {
-            return false;
-        }
-        if( corner_is_part_of_line_but_not_boundary( unique_vertex_index ) )
-        {
-            return false;
-        }
-        return true;
+        return !unique_vertex_has_multiple_corners( unique_vertex_index )
+               && !corner_is_multiply_embedded( unique_vertex_index )
+               && !corner_is_not_internal_nor_boundary( unique_vertex_index )
+               && !corner_is_part_of_line_but_not_boundary(
+                   unique_vertex_index );
     }
 
     bool BRepCornersTopology::corner_is_meshed( const Corner3D& corner ) const

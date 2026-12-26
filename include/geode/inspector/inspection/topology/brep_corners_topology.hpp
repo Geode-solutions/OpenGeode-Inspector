@@ -119,9 +119,8 @@ namespace geode
         /*!
          * Return true if the unique vertex is a valid Corner vertex: it is
          * linked to at most one active Corner, this Corner is internal or
-         * boundary (and, if embedded, boundary of at most one Line), is not
-         * embedded in several components including an active Block, and is a
-         * boundary of every Line it is linked to
+         * boundary, is not embedded in several components including an active
+         * Block, and is a boundary of every Line it is linked to
          */
         [[nodiscard]] bool brep_corner_topology_is_valid(
             index_t unique_vertex_index ) const;

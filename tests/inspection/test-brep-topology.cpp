@@ -1867,6 +1867,88 @@ namespace
             "Surface should be reported" );
     }
 
+    // The Line starts and ends on the returned Corner, at path.front()
+    const geode::Corner3D& add_closed_boundary_line( const geode::BRep& brep,
+        geode::BRepBuilder& builder,
+        const geode::Surface3D& surface,
+        absl::Span< const geode::index_t > path )
+    {
+        const auto& line = add_line_through( brep, builder, path );
+        builder.add_line_surface_boundary_relationship( line, surface );
+        const auto& corner = brep.corner( builder.add_corner() );
+        builder.corner_mesh_builder( corner )->create_point(
+            line_point( path.front() ) );
+        builder.set_unique_vertex( { corner.component_id(), 0 }, path.front() );
+        builder.add_corner_line_boundary_relationship( corner, line );
+        return corner;
+    }
+
+    // A square Surface 0-1-2-3 and a triangle Surface 4-5-6, each bounded by a
+    // closed Line, have only unique vertex 4 in common: the center of the
+    // square is on the Line of the triangle
+    geode::BRep touching_surfaces_model(
+        const std::array< geode::index_t, 4 >& triangle_path,
+        bool corner_internal_to_square )
+    {
+        geode::BRep brep;
+        geode::BRepBuilder builder{ brep };
+        builder.create_unique_vertices( 7 );
+        const auto& square = add_triangulated_surface( brep, builder,
+            std::array< geode::index_t, 5 >{ 0, 1, 2, 3, 4 },
+            std::array{ std::array< geode::index_t, 3 >{ 0, 1, 4 },
+                std::array< geode::index_t, 3 >{ 1, 2, 4 },
+                std::array< geode::index_t, 3 >{ 2, 3, 4 },
+                std::array< geode::index_t, 3 >{ 3, 0, 4 } } );
+        add_closed_boundary_line( brep, builder, square,
+            std::array< geode::index_t, 5 >{ 0, 1, 2, 3, 0 } );
+        const auto& triangle = add_triangulated_surface( brep, builder,
+            std::array< geode::index_t, 3 >{ 4, 5, 6 },
+            std::array< std::array< geode::index_t, 3 >, 1 >{
+                { { 0, 1, 2 } } } );
+        const auto& corner =
+            add_closed_boundary_line( brep, builder, triangle, triangle_path );
+        if( corner_internal_to_square )
+        {
+            builder.add_corner_surface_internal_relationship( corner, square );
+        }
+        return brep;
+    }
+
+    void test_closed_line_touching_surface()
+    {
+        const auto internal_corner =
+            touching_surfaces_model( { 4, 5, 6, 4 }, true );
+        const geode::BRepTopologyInspector inspector{ internal_corner };
+        const auto result = inspector.inspect_brep_topology();
+        geode::OpenGeodeInspectorInspectionException::test(
+            result.nb_issues() == 0,
+            "[closed line touching surface] A closed Line touching a Surface "
+            "by a Corner internal to this Surface should not be reported: ",
+            result.string() );
+        geode::OpenGeodeInspectorInspectionException::test(
+            inspector.brep_topology_is_valid(),
+            "[closed line touching surface] The topology of a BRep where a "
+            "closed Line touches a Surface by a Corner internal to this "
+            "Surface should be valid" );
+
+        const auto unrelated_corner =
+            touching_surfaces_model( { 4, 5, 6, 4 }, false );
+        geode::OpenGeodeInspectorInspectionException::test(
+            geode::BRepLinesTopology{ unrelated_corner }
+                .vertex_is_part_of_invalid_single_line( 4 )
+                .has_value(),
+            "[closed line touching surface] A closed Line touching a Surface "
+            "by a Corner not internal to this Surface should be reported" );
+
+        const auto no_corner = touching_surfaces_model( { 5, 6, 4, 5 }, false );
+        geode::OpenGeodeInspectorInspectionException::test(
+            geode::BRepLinesTopology{ no_corner }
+                .vertex_is_part_of_invalid_single_line( 4 )
+                .has_value(),
+            "[closed line touching surface] A closed Line touching a Surface "
+            "without any Corner should be reported" );
+    }
+
     bool same_lines( absl::Span< const geode::uuid > lines,
         absl::Span< const geode::uuid > expected )
     {
@@ -2352,6 +2434,86 @@ namespace
             std::array{ unlinked_seam_tube.seam },
             "seam Line without unique vertex" );
     }
+
+    const geode::Corner3D& add_corner_bounding_lines( const geode::BRep& brep,
+        geode::BRepBuilder& builder,
+        geode::index_t unique_vertex,
+        absl::Span< const geode::uuid > lines )
+    {
+        const auto& corner = brep.corner( builder.add_corner() );
+        builder.corner_mesh_builder( corner )->create_point(
+            line_point( unique_vertex ) );
+        builder.set_unique_vertex(
+            { corner.component_id(), 0 }, unique_vertex );
+        for( const auto& line : lines )
+        {
+            builder.add_corner_line_boundary_relationship(
+                corner, brep.line( line ) );
+        }
+        return corner;
+    }
+
+    // A square Surface 0-1-2-3 of center 4 and a triangle Surface 4-5-6 have
+    // only unique vertex 4 in common: its Corner is internal to the square and
+    // boundary of the two Lines of the triangle, 4-5 and 5-6-4
+    void test_corner_internal_to_touched_surface()
+    {
+        geode::BRep brep;
+        geode::BRepBuilder builder{ brep };
+        builder.create_unique_vertices( 7 );
+        const auto& square = add_triangulated_surface( brep, builder,
+            std::array< geode::index_t, 5 >{ 0, 1, 2, 3, 4 },
+            std::array{ std::array< geode::index_t, 3 >{ 0, 1, 4 },
+                std::array< geode::index_t, 3 >{ 1, 2, 4 },
+                std::array< geode::index_t, 3 >{ 2, 3, 4 },
+                std::array< geode::index_t, 3 >{ 3, 0, 4 } } );
+        const auto& square_line = add_line_through(
+            brep, builder, std::array< geode::index_t, 5 >{ 0, 1, 2, 3, 0 } );
+        builder.add_line_surface_boundary_relationship( square_line, square );
+        add_corner_bounding_lines(
+            brep, builder, 0, std::array{ square_line.id() } );
+        const auto& triangle = add_triangulated_surface( brep, builder,
+            std::array< geode::index_t, 3 >{ 4, 5, 6 },
+            std::array< std::array< geode::index_t, 3 >, 1 >{
+                { { 0, 1, 2 } } } );
+        const auto& short_line = add_line_through(
+            brep, builder, std::array< geode::index_t, 2 >{ 4, 5 } );
+        const auto& long_line = add_line_through(
+            brep, builder, std::array< geode::index_t, 3 >{ 5, 6, 4 } );
+        builder.add_line_surface_boundary_relationship( short_line, triangle );
+        builder.add_line_surface_boundary_relationship( long_line, triangle );
+        const std::array triangle_lines{ short_line.id(), long_line.id() };
+        add_corner_bounding_lines( brep, builder, 5, triangle_lines );
+        builder.add_corner_surface_internal_relationship(
+            add_corner_bounding_lines( brep, builder, 4, triangle_lines ),
+            square );
+
+        const geode::BRepTopologyInspector inspector{ brep };
+        const auto result = inspector.inspect_brep_topology();
+        geode::OpenGeodeInspectorInspectionException::test(
+            result.nb_issues() == 0,
+            "[corner in touched surface] A Corner internal to a Surface and "
+            "boundary of the Lines of another Surface should not be reported: ",
+            result.string() );
+        geode::OpenGeodeInspectorInspectionException::test(
+            inspector.brep_topology_is_valid(),
+            "[corner in touched surface] A BRep without topology issue should "
+            "have a valid topology" );
+    }
+
+    void test_free_corner()
+    {
+        geode::BRep brep;
+        geode::BRepBuilder builder{ brep };
+        builder.create_unique_vertices( 1 );
+        add_corner_bounding_lines( brep, builder, 0, {} );
+        const geode::BRepCornersTopology inspector{ brep };
+        geode::OpenGeodeInspectorInspectionException::test(
+            inspector.corner_is_not_internal_nor_boundary( 0 ).has_value()
+                && !inspector.brep_corner_topology_is_valid( 0 ),
+            "[free corner] A Corner neither internal nor boundary should be "
+            "reported and not valid" );
+    }
 } // namespace
 
 int main()
@@ -2382,6 +2544,7 @@ int main()
         test_block_cmvs_on_line_of_inactive_surface();
         test_block_cmvs_on_line_of_inactive_internal_surfaces();
         test_block_cmvs_on_closed_line_at_corner();
+        test_closed_line_touching_surface();
         test_closed_boundaries_free_lines();
         test_removed_surface_free_lines();
         test_two_removed_surfaces_free_lines();
@@ -2391,6 +2554,8 @@ int main()
         test_degenerate_line_edge();
         test_line_edge_beyond_unique_vertices();
         test_seam_line();
+        test_corner_internal_to_touched_surface();
+        test_free_corner();
         geode::Logger::info( "TEST SUCCESS" );
         return 0;
     }
