@@ -189,40 +189,14 @@ namespace geode
         [[nodiscard]] bool corner_topology_is_valid(
             const Model& model, index_t unique_vertex_index )
         {
-            bool corner_found{ false };
-            for( const auto& cmv :
-                model.component_mesh_vertices( unique_vertex_index ) )
-            {
-                if( cmv.component_id.type
-                        != Corner< Model::dim >::component_type_static()
-                    || !model.corner( cmv.component_id.id ).is_active() )
-                {
-                    continue;
-                }
-                if( corner_found )
-                {
-                    return false;
-                }
-                corner_found = true;
-                const auto& corner_uuid = cmv.component_id.id;
-                if( model.nb_embeddings( corner_uuid ) > 1 )
-                {
-                    return false;
-                }
-                else if( model.nb_embeddings( corner_uuid ) != 1 )
-                {
-                    if( model.nb_incidences( corner_uuid ) < 1 )
-                    {
-                        return false;
-                    }
-                }
-                else if( model.nb_incidences( corner_uuid ) > 1 )
-                {
-                    return false;
-                }
-            }
-            return !corner_is_part_of_line_but_not_boundary_message(
-                model, unique_vertex_index );
+            return !unique_vertex_has_multiple_corners_message(
+                       model, unique_vertex_index )
+                   && !corner_has_multiple_embeddings_message(
+                       model, unique_vertex_index )
+                   && !corner_is_not_internal_nor_boundary_message(
+                       model, unique_vertex_index )
+                   && !corner_is_part_of_line_but_not_boundary_message(
+                       model, unique_vertex_index );
         }
 
         template < typename Model >
