@@ -776,6 +776,64 @@ namespace
         }
     }
 
+    // Block mesh made of a tetrahedron on each side of the triangle of its
+    // boundary Surface
+    void build_boundary_surface_inside_block( geode::BRep& brep )
+    {
+        constexpr geode::index_t NB_SURFACE_VERTICES{ 3 };
+        const std::array< geode::Point3D, 5 > points{ geode::Point3D{
+                                                          { 0, 0, 0 } },
+            geode::Point3D{ { 1, 0, 0 } }, geode::Point3D{ { 0, 1, 0 } },
+            geode::Point3D{ { 0, 0, 1 } }, geode::Point3D{ { 0, 0, -1 } } };
+        geode::BRepBuilder builder{ brep };
+        builder.create_unique_vertices( points.size() );
+        const auto& block = brep.block( builder.add_block() );
+        auto block_builder = builder.block_mesh_builder( block );
+        for( const auto vertex : geode::Indices{ points } )
+        {
+            block_builder->create_point( points[vertex] );
+            builder.set_unique_vertex(
+                { block.component_id(), vertex }, vertex );
+        }
+        for( const auto& tetrahedron :
+            { std::array< geode::index_t, 4 >{ 0, 1, 2, 3 },
+                std::array< geode::index_t, 4 >{ 0, 2, 1, 4 } } )
+        {
+            block_builder->create_polyhedron( tetrahedron,
+                { { 1, 3, 2 }, { 0, 2, 3 }, { 3, 1, 0 }, { 0, 1, 2 } } );
+        }
+        block_builder->compute_polyhedron_adjacencies();
+        const auto& surface = brep.surface( builder.add_surface() );
+        auto surface_builder = builder.surface_mesh_builder( surface );
+        for( const auto vertex : geode::Range{ NB_SURFACE_VERTICES } )
+        {
+            surface_builder->create_point( points[vertex] );
+            builder.set_unique_vertex(
+                { surface.component_id(), vertex }, vertex );
+        }
+        surface_builder->create_polygon( { 0, 1, 2 } );
+        builder.add_surface_block_boundary_relationship( surface, block );
+    }
+
+    void test_surface_polygons_issues_are_counted()
+    {
+        geode::BRep brep;
+        build_boundary_surface_inside_block( brep );
+        const geode::BRepTopologyInspector inspector{ brep };
+        const auto surfaces = inspector.inspect_surfaces_topology();
+        const auto& polygons =
+            surfaces.surface_polygons_with_wrong_component_facets_around;
+        geode::OpenGeodeInspectorInspectionException::test(
+            polygons.nb_issues() == 1 && surfaces.nb_issues() == 1,
+            "[surface polygons] The polygon should be counted in the ",
+            surfaces.nb_issues(),
+            " issues of the Surfaces: ", polygons.string() );
+        geode::OpenGeodeInspectorInspectionException::test(
+            absl::StrContains( surfaces.string(), polygons.string() ),
+            "[surface polygons] The polygon should be in the message: ",
+            surfaces.string() );
+    }
+
     void test_open_boundaries()
     {
         {
@@ -1985,6 +2043,7 @@ int main()
         test_block_split_by_internal_surface_without_lines();
         test_open_boundaries();
         test_disjoint_closed_boundaries();
+        test_surface_polygons_issues_are_counted();
         test_link_beyond_component_mesh();
         test_internal_line_ending_on_boundary_surface();
         test_internal_line_end_without_corner();

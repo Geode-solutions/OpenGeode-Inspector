@@ -179,6 +179,8 @@ namespace geode
                + unique_vertices_linked_to_a_line_but_is_not_on_a_surface_border
                      .nb_issues()
                + unique_vertices_linked_to_several_and_invalid_surfaces
+                     .nb_issues()
+               + surface_polygons_with_wrong_component_facets_around
                      .nb_issues();
     }
 
@@ -220,6 +222,12 @@ namespace geode
             absl::StrAppend( &message,
                 unique_vertices_linked_to_a_line_but_is_not_on_a_surface_border
                     .string() );
+        }
+        if( surface_polygons_with_wrong_component_facets_around.nb_issues()
+            != 0 )
+        {
+            absl::StrAppend( &message,
+                surface_polygons_with_wrong_component_facets_around.string() );
         }
         if( !message.empty() )
         {

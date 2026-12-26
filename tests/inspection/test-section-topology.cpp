@@ -242,6 +242,33 @@ namespace
             .corners.unique_vertices_linked_to_not_boundary_line_corner;
     }
 
+    void test_lines_sharing_vertex_without_corner()
+    {
+        geode::Section section;
+        geode::SectionBuilder builder{ section };
+        builder.create_unique_vertices( NB_TRIANGLE_VERTICES );
+        const auto& line0 = create_line( section, builder, { 0, 1 } );
+        add_boundary_corner( section, builder, line0, 0 );
+        const auto& line1 = create_line( section, builder, { 1, 2 } );
+        add_boundary_corner( section, builder, line1, 2 );
+        const geode::SectionTopologyInspector inspector{ section };
+        const auto lines = inspector.inspect_lines_topology();
+        const auto& without_corner =
+            lines
+                .unique_vertices_linked_to_several_lines_but_not_linked_to_a_corner;
+        const auto nb_free_line_vertices =
+            lines
+                .unique_vertices_linked_to_line_with_wrong_relationship_to_surface
+                .nb_issues();
+        geode::OpenGeodeInspectorInspectionException::test(
+            without_corner.nb_issues() == 1
+                && lines.nb_issues()
+                       == without_corner.nb_issues() + nb_free_line_vertices,
+            "[lines without corner] The vertex shared by the Lines should be "
+            "counted in the ",
+            lines.nb_issues(), " issues of the Lines: ", lines.string() );
+    }
+
     void test_corner_line_vertices_count()
     {
         {
@@ -332,6 +359,7 @@ int main()
         test_link_beyond_component_mesh();
         test_internal_line_end_without_corner();
         test_corner_line_vertices_count();
+        test_lines_sharing_vertex_without_corner();
         geode::Logger::info( "TEST SUCCESS" );
         return 0;
     }
