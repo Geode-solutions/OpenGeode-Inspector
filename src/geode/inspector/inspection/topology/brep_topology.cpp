@@ -43,6 +43,24 @@
 
 #include <geode/inspector/inspection/internal/inspection_progress.hpp>
 
+namespace
+{
+    /*
+     * Issues that do not make the topology invalid: a component may not be
+     * meshed yet, and the ModelBoundaries are only checked by the inspection
+     */
+    geode::index_t nb_issues_allowed_in_valid_topology(
+        const geode::BRepTopologyInspectionResult& result )
+    {
+        return result.corners.corners_not_meshed.nb_issues()
+               + result.lines.lines_not_meshed.nb_issues()
+               + result.surfaces.surfaces_not_meshed.nb_issues()
+               + result.blocks.some_blocks_not_meshed.nb_issues()
+               + result.blocks.model_boundaries_dont_form_a_closed_surface
+                     .nb_issues();
+    }
+} // namespace
+
 namespace geode
 {
     index_t BRepTopologyInspectionResult::nb_issues() const
@@ -215,7 +233,11 @@ namespace geode
                     return false;
                 }
             }
-            return true;
+            // Last because it does not stop at the first issue
+            const auto result =
+                inspect_brep_topology( brep_topology_inspector );
+            return result.nb_issues()
+                   == nb_issues_allowed_in_valid_topology( result );
         }
 
         BRepTopologyInspectionResult inspect_brep_topology(

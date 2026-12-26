@@ -269,6 +269,28 @@ namespace
             lines.nb_issues(), " issues of the Lines: ", lines.string() );
     }
 
+    void test_surface_without_mesh_keeps_topology_valid()
+    {
+        geode::Section section;
+        geode::SectionBuilder builder{ section };
+        builder.create_unique_vertices( NB_TRIANGLE_VERTICES );
+        const auto& line = create_line( section, builder, { 0, 1, 2, 0 } );
+        add_boundary_corner( section, builder, line, 0 );
+        const auto& surface = section.surface( builder.add_surface() );
+        builder.add_line_surface_boundary_relationship( line, surface );
+        const geode::SectionTopologyInspector inspector{ section };
+        const auto result = inspector.inspect_section_topology();
+        geode::OpenGeodeInspectorInspectionException::test(
+            result.nb_issues() == 1
+                && result.surfaces.surfaces_not_meshed.nb_issues() == 1,
+            "[surface without mesh] Only the Surface without mesh should be "
+            "reported: ",
+            result.string() );
+        geode::OpenGeodeInspectorInspectionException::test(
+            inspector.section_topology_is_valid(),
+            "[surface without mesh] The topology should be valid" );
+    }
+
     void test_corner_line_vertices_count()
     {
         {
@@ -360,6 +382,7 @@ int main()
         test_internal_line_end_without_corner();
         test_corner_line_vertices_count();
         test_lines_sharing_vertex_without_corner();
+        test_surface_without_mesh_keeps_topology_valid();
         geode::Logger::info( "TEST SUCCESS" );
         return 0;
     }

@@ -122,7 +122,9 @@ namespace geode
          * existing component mesh vertices, the unique vertices are valid
          * Corners and Lines vertices, no active Corner is incident to more than
          * two active Lines, and the Lines form a single connected chain which
-         * is open (a closed loop of Lines is not valid)
+         * is open (a closed loop of Lines is not valid). A Corner that is not
+         * meshed does not make the Wire invalid, whereas a Line that is not
+         * meshed is not connected to the other Lines
          */
         [[nodiscard]] bool wire_topology_is_valid() const;
 

@@ -23,6 +23,7 @@
 
 #include <array>
 #include <optional>
+#include <tuple>
 #include <vector>
 
 #include <absl/strings/match.h>
@@ -63,6 +64,31 @@ namespace
             result.nb_issues() == 0 && inspector.wire_topology_is_valid()
                 && inspector.wire_is_connected() && inspector.wire_is_open(),
             "[valid topology] Wrong issues: ", result.string() );
+    }
+
+    void check_components_without_mesh()
+    {
+        auto wire = wire_fixtures::valid_wire();
+        geode::WireBuilder builder{ wire };
+        const geode::WireTopologyInspector inspector{ wire };
+        std::ignore = builder.add_corner();
+        const auto corner_result = inspector.inspect_wire_topology();
+        geode::OpenGeodeInspectorInspectionException::test(
+            corner_result.nb_issues() == 1
+                && corner_result.corners.corners_not_meshed.nb_issues() == 1
+                && inspector.wire_topology_is_valid(),
+            "[components without mesh] A Corner without mesh should be "
+            "reported in a valid Wire: ",
+            corner_result.string() );
+        std::ignore = builder.add_line();
+        const auto line_result = inspector.inspect_wire_topology();
+        geode::OpenGeodeInspectorInspectionException::test(
+            line_result.lines.lines_not_meshed.nb_issues() == 1
+                && !inspector.wire_is_connected()
+                && !inspector.wire_topology_is_valid(),
+            "[components without mesh] A Line without mesh should not be "
+            "connected to the other Lines: ",
+            line_result.string() );
     }
 
     void check_non_bijective_link_message()
@@ -380,6 +406,7 @@ int main()
         geode::OpenGeodeInspectorInspectionLibrary::initialize();
         geode::Logger::set_level( geode::Logger::LEVEL::trace );
         check_valid_topology();
+        check_components_without_mesh();
         check_non_bijective_link_message();
         check_line_end_without_corner();
         check_corner_without_relationship();
