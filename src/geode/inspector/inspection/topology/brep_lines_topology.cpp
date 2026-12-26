@@ -344,8 +344,19 @@ namespace geode
         }
         else
         {
+            const auto corner_uuids = internal::components_uuids(
+                brep_, unique_vertex_index, Corner3D::component_type_static() );
             for( const auto& surface_id : surface_uuids )
             {
+                // The Line touches this Surface only by the Corner
+                if( absl::c_any_of( corner_uuids,
+                        [this, &surface_id]( const uuid& corner_id ) {
+                            return brep_.Relationships::is_internal(
+                                corner_id, surface_id );
+                        } ) )
+                {
+                    continue;
+                }
                 const auto& surface = brep_.surface( surface_id );
                 if( !brep_.is_boundary( line, surface )
                     && !brep_.is_internal( line, surface ) )
