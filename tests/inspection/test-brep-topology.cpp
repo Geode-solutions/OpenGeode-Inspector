@@ -22,6 +22,7 @@
  */
 
 #include <array>
+#include <functional>
 #include <tuple>
 
 #include <absl/algorithm/container.h>
@@ -324,6 +325,31 @@ namespace
             return x_index + 3 * y_index + 6 * z_index;
         }
 
+        const geode::Line3D& line(
+            geode::index_t vertex0, geode::index_t vertex1 )
+        {
+            const auto [first, second] = std::minmax( vertex0, vertex1 );
+            if( const auto it = lines_.find( { first, second } );
+                it != lines_.end() )
+            {
+                return brep_.line( it->second );
+            }
+            const auto& line = brep_.line( builder_.add_line() );
+            auto mesh_builder = builder_.line_mesh_builder( line );
+            for( const auto unique_vertex : { first, second } )
+            {
+                const auto line_vertex =
+                    mesh_builder->create_point( points_[unique_vertex] );
+                builder_.set_unique_vertex(
+                    { line.component_id(), line_vertex }, unique_vertex );
+                builder_.add_corner_line_boundary_relationship(
+                    brep_.corner( corners_[unique_vertex] ), line );
+            }
+            mesh_builder->create_edge( 0, 1 );
+            lines_.emplace( std::make_pair( first, second ), line.id() );
+            return line;
+        }
+
         const geode::Surface3D& surface(
             absl::Span< const geode::index_t > polygon )
         {
@@ -417,32 +443,6 @@ namespace
                     brep_.surface( surface_id ), block );
             }
             return block;
-        }
-
-    private:
-        const geode::Line3D& line(
-            geode::index_t vertex0, geode::index_t vertex1 )
-        {
-            const auto [first, second] = std::minmax( vertex0, vertex1 );
-            if( const auto it = lines_.find( { first, second } );
-                it != lines_.end() )
-            {
-                return brep_.line( it->second );
-            }
-            const auto& line = brep_.line( builder_.add_line() );
-            auto mesh_builder = builder_.line_mesh_builder( line );
-            for( const auto unique_vertex : { first, second } )
-            {
-                const auto line_vertex =
-                    mesh_builder->create_point( points_[unique_vertex] );
-                builder_.set_unique_vertex(
-                    { line.component_id(), line_vertex }, unique_vertex );
-                builder_.add_corner_line_boundary_relationship(
-                    brep_.corner( corners_[unique_vertex] ), line );
-            }
-            mesh_builder->create_edge( 0, 1 );
-            lines_.emplace( std::make_pair( first, second ), line.id() );
-            return line;
         }
 
     private:
@@ -712,6 +712,20 @@ namespace
         return nb_lines;
     }
 
+    // Closed box sharing no Corner nor Line with the two cubes
+    std::vector< geode::uuid > separate_box_surfaces( TwoCubesBuilder& cubes )
+    {
+        std::array< geode::index_t, 8 > box{};
+        for( const auto box_vertex : geode::LRange{ 8 } )
+        {
+            box[box_vertex] =
+                cubes.corner( geode::Point3D{ { 3. + ( box_vertex % 2 ),
+                    static_cast< double >( ( box_vertex / 2 ) % 2 ),
+                    static_cast< double >( box_vertex / 4 ) } } );
+        }
+        return box_surfaces( cubes, box );
+    }
+
     // Two closed boxes, side by side, sharing no Corner nor Line
     std::vector< geode::uuid > disjoint_boxes_surfaces( TwoCubesBuilder& cubes )
     {
@@ -720,15 +734,7 @@ namespace
                        cubes.vertex( 0, 1, 0 ), cubes.vertex( 1, 1, 0 ),
                        cubes.vertex( 0, 0, 1 ), cubes.vertex( 1, 0, 1 ),
                        cubes.vertex( 0, 1, 1 ), cubes.vertex( 1, 1, 1 ) } );
-        std::array< geode::index_t, 8 > second_box{};
-        for( const auto box_vertex : geode::LRange{ 8 } )
-        {
-            second_box[box_vertex] =
-                cubes.corner( geode::Point3D{ { 3. + ( box_vertex % 2 ),
-                    static_cast< double >( ( box_vertex / 2 ) % 2 ),
-                    static_cast< double >( box_vertex / 4 ) } } );
-        }
-        const auto second_surfaces = box_surfaces( cubes, second_box );
+        const auto second_surfaces = separate_box_surfaces( cubes );
         surfaces.insert(
             surfaces.end(), second_surfaces.begin(), second_surfaces.end() );
         return surfaces;
@@ -774,6 +780,385 @@ namespace
                 "boxes should be reported as not a valid closed surface: ",
                 issues.string() );
         }
+    }
+
+    void check_invalid_topology( const geode::BRep& brep,
+        geode::index_t nb_expected_issues,
+        const std::function< geode::index_t(
+            const geode::BRepTopologyInspectionResult& ) >& nb_defects,
+        std::string_view defect )
+    {
+        const geode::BRepTopologyInspector inspector{ brep };
+        const auto result = inspector.inspect_brep_topology();
+        geode::OpenGeodeInspectorInspectionException::test(
+            nb_defects( result ) == nb_expected_issues
+                && result.nb_issues() == nb_expected_issues,
+            "[component validity] ", defect, ": there should be ",
+            nb_expected_issues,
+            " issues, all of this type: ", result.string() );
+        geode::OpenGeodeInspectorInspectionException::test(
+            !inspector.brep_topology_is_valid(), "[component validity] ",
+            defect, ": the topology should not be valid" );
+    }
+
+    void check_valid_topology( const geode::BRep& brep,
+        geode::index_t nb_not_meshed,
+        std::string_view model )
+    {
+        const geode::BRepTopologyInspector inspector{ brep };
+        const auto result = inspector.inspect_brep_topology();
+        geode::OpenGeodeInspectorInspectionException::test(
+            result.nb_issues() == nb_not_meshed
+                && result.surfaces.surfaces_not_meshed.nb_issues()
+                           + result.blocks.some_blocks_not_meshed.nb_issues()
+                       == nb_not_meshed,
+            "[component validity] ", model, ": there should be ", nb_not_meshed,
+            " components without mesh and no other issue: ", result.string() );
+        geode::OpenGeodeInspectorInspectionException::test(
+            inspector.brep_topology_is_valid(), "[component validity] ", model,
+            ": the topology should be valid" );
+    }
+
+    // The two cubes, each one in its own Block
+    void build_two_blocks( geode::BRep& brep, TwoCubesBuilder& cubes )
+    {
+        geode::BRepBuilder builder{ brep };
+        const auto outer = cubes.outer_surfaces();
+        const auto& middle = cubes.surface(
+            std::array{ cubes.vertex( 1, 0, 0 ), cubes.vertex( 1, 0, 1 ),
+                cubes.vertex( 1, 1, 1 ), cubes.vertex( 1, 1, 0 ) } );
+        for( const auto side : { 0, 1 } )
+        {
+            add_block( brep, builder,
+                std::array{ outer[4 * side], outer[4 * side + 1],
+                    outer[4 * side + 2], outer[4 * side + 3], outer[8 + side],
+                    middle.id() } );
+        }
+    }
+
+    const geode::Surface3D& add_inner_triangle( TwoCubesBuilder& cubes )
+    {
+        return cubes.surface_without_lines(
+            std::array{ geode::Point3D{ { 0.5, 0.2, 0.2 } },
+                geode::Point3D{ { 0.5, 0.8, 0.2 } },
+                geode::Point3D{ { 0.5, 0.5, 0.8 } } },
+            std::array< std::array< geode::index_t, 3 >, 1 >{
+                { { 0, 1, 2 } } } );
+    }
+
+    // Block mesh made of a tetrahedron on each side of the triangle of its
+    // boundary Surface
+    void build_boundary_surface_inside_block( geode::BRep& brep )
+    {
+        constexpr geode::index_t NB_SURFACE_VERTICES{ 3 };
+        const std::array< geode::Point3D, 5 > points{ geode::Point3D{
+                                                          { 0, 0, 0 } },
+            geode::Point3D{ { 1, 0, 0 } }, geode::Point3D{ { 0, 1, 0 } },
+            geode::Point3D{ { 0, 0, 1 } }, geode::Point3D{ { 0, 0, -1 } } };
+        geode::BRepBuilder builder{ brep };
+        builder.create_unique_vertices( points.size() );
+        const auto& block = brep.block( builder.add_block() );
+        auto block_builder = builder.block_mesh_builder( block );
+        for( const auto vertex : geode::Indices{ points } )
+        {
+            block_builder->create_point( points[vertex] );
+            builder.set_unique_vertex(
+                { block.component_id(), vertex }, vertex );
+        }
+        for( const auto& tetrahedron :
+            { std::array< geode::index_t, 4 >{ 0, 1, 2, 3 },
+                std::array< geode::index_t, 4 >{ 0, 2, 1, 4 } } )
+        {
+            block_builder->create_polyhedron( tetrahedron,
+                { { 1, 3, 2 }, { 0, 2, 3 }, { 3, 1, 0 }, { 0, 1, 2 } } );
+        }
+        block_builder->compute_polyhedron_adjacencies();
+        const auto& surface = brep.surface( builder.add_surface() );
+        auto surface_builder = builder.surface_mesh_builder( surface );
+        for( const auto vertex : geode::Range{ NB_SURFACE_VERTICES } )
+        {
+            surface_builder->create_point( points[vertex] );
+            builder.set_unique_vertex(
+                { surface.component_id(), vertex }, vertex );
+        }
+        surface_builder->create_polygon( { 0, 1, 2 } );
+        builder.add_surface_block_boundary_relationship( surface, block );
+    }
+
+    void test_surface_polygons_issues_are_counted()
+    {
+        geode::BRep brep;
+        build_boundary_surface_inside_block( brep );
+        const geode::BRepTopologyInspector inspector{ brep };
+        const auto surfaces = inspector.inspect_surfaces_topology();
+        const auto& polygons =
+            surfaces.surface_polygons_with_wrong_component_facets_around;
+        geode::OpenGeodeInspectorInspectionException::test(
+            polygons.nb_issues() == 1 && surfaces.nb_issues() == 1,
+            "[surface polygons] The polygon should be counted in the ",
+            surfaces.nb_issues(),
+            " issues of the Surfaces: ", polygons.string() );
+        geode::OpenGeodeInspectorInspectionException::test(
+            absl::StrContains( surfaces.string(), polygons.string() ),
+            "[surface polygons] The polygon should be in the message: ",
+            surfaces.string() );
+    }
+
+    // Defects of a whole component, on models whose unique vertices are valid
+    void test_component_defects_make_topology_invalid()
+    {
+        {
+            geode::BRep brep;
+            TwoCubesBuilder cubes{ brep };
+            std::ignore = cubes.merged_block( {} );
+            std::ignore =
+                cubes.line( cubes.vertex( 0, 0, 0 ), cubes.vertex( 2, 1, 1 ) );
+            check_invalid_topology(
+                brep, 1,
+                []( const auto& result ) {
+                    return result.lines.lines_not_embedded_nor_incident
+                        .nb_issues();
+                },
+                "Line neither embedded nor incident" );
+        }
+        {
+            geode::BRep brep;
+            TwoCubesBuilder cubes{ brep };
+            build_two_blocks( brep, cubes );
+            geode::BRepBuilder builder{ brep };
+            const auto& line =
+                cubes.line( cubes.vertex( 0, 0, 0 ), cubes.vertex( 2, 1, 1 ) );
+            for( const auto& block : brep.blocks() )
+            {
+                builder.add_line_block_internal_relationship( line, block );
+            }
+            check_invalid_topology(
+                brep, 1,
+                []( const auto& result ) {
+                    return result.lines.lines_multiply_embedded.nb_issues();
+                },
+                "Line embedded in two Blocks" );
+        }
+        {
+            geode::BRep brep;
+            TwoCubesBuilder cubes{ brep };
+            const auto surfaces = cubes.outer_surfaces();
+            geode::BRepBuilder builder{ brep };
+            builder.remove_relation(
+                boundary_lines( brep, surfaces[0] )[0], surfaces[0] );
+            check_invalid_topology(
+                brep, 1,
+                []( const auto& result ) {
+                    return result.lines
+                        .line_edges_with_wrong_component_edges_around
+                        .nb_issues();
+                },
+                "Line on the border of a Surface without relationship" );
+        }
+        {
+            geode::BRep brep;
+            TwoCubesBuilder cubes{ brep };
+            build_two_blocks( brep, cubes );
+            const auto& surface = add_inner_triangle( cubes );
+            geode::BRepBuilder builder{ brep };
+            for( const auto& block : brep.blocks() )
+            {
+                builder.add_surface_block_internal_relationship(
+                    surface, block );
+            }
+            check_invalid_topology(
+                brep, 1,
+                []( const auto& result ) {
+                    return result.surfaces.surfaces_multiply_embedded
+                        .nb_issues();
+                },
+                "Surface embedded in two Blocks" );
+        }
+        {
+            geode::BRep brep;
+            TwoCubesBuilder cubes{ brep };
+            std::ignore = cubes.merged_block( {} );
+            std::ignore = add_inner_triangle( cubes );
+            check_invalid_topology(
+                brep, 3,
+                []( const auto& result ) {
+                    return result.blocks
+                        .unique_vertices_linked_to_surface_with_wrong_relationship_to_blocks
+                        .nb_issues();
+                },
+                "Surface in a Block without relationship" );
+        }
+        {
+            geode::BRep brep;
+            TwoCubesBuilder cubes{ brep };
+            const auto& fault = cubes.surface(
+                std::array{ cubes.vertex( 1, 0, 0 ), cubes.vertex( 1, 0, 1 ),
+                    cubes.vertex( 1, 1, 1 ), cubes.vertex( 1, 1, 0 ) } );
+            std::ignore = cubes.merged_block( std::array{ fault.id() } );
+            check_invalid_topology(
+                brep, 1,
+                []( const auto& result ) {
+                    return result.blocks.blocks_split_by_internal_surfaces
+                        .nb_issues();
+                },
+                "Block split by an internal Surface" );
+        }
+        {
+            geode::BRep brep;
+            build_boundary_surface_inside_block( brep );
+            check_invalid_topology(
+                brep, 1,
+                []( const auto& result ) {
+                    return result.surfaces
+                        .surface_polygons_with_wrong_component_facets_around
+                        .nb_issues();
+                },
+                "Boundary Surface inside the Block mesh" );
+        }
+        {
+            geode::BRep brep;
+            TwoCubesBuilder cubes{ brep };
+            geode::BRepBuilder builder{ brep };
+            auto surfaces = cubes.outer_surfaces();
+            const auto separate_box = separate_box_surfaces( cubes );
+            surfaces.insert(
+                surfaces.end(), separate_box.begin(), separate_box.end() );
+            add_block( brep, builder, surfaces );
+            check_invalid_topology(
+                brep, 1,
+                []( const auto& result ) {
+                    return result.blocks
+                        .blocks_with_not_closed_boundary_surfaces.nb_issues();
+                },
+                "Block bounded by two disjoint boxes" );
+        }
+    }
+
+    void check_not_closed_model_boundaries(
+        const geode::BRep& brep, std::string_view defect )
+    {
+        check_invalid_topology(
+            brep, 1,
+            []( const auto& result ) {
+                return result.blocks.model_boundaries_dont_form_a_closed_surface
+                    .nb_issues();
+            },
+            defect );
+    }
+
+    // The Blocks are closed, only the ModelBoundaries differ
+    void test_not_closed_model_boundaries_make_topology_invalid()
+    {
+        {
+            geode::BRep brep;
+            TwoCubesBuilder cubes{ brep };
+            geode::BRepBuilder builder{ brep };
+            const auto surfaces = cubes.outer_surfaces();
+            add_block( brep, builder, surfaces );
+            add_model_boundary( brep, builder, surfaces );
+            check_valid_topology( brep, 0, "Closed ModelBoundaries" );
+        }
+        {
+            geode::BRep brep;
+            TwoCubesBuilder cubes{ brep };
+            geode::BRepBuilder builder{ brep };
+            const auto surfaces = cubes.outer_surfaces();
+            add_block( brep, builder, surfaces );
+            add_model_boundary( brep, builder, all_but_first( surfaces ) );
+            check_not_closed_model_boundaries( brep, "Open ModelBoundaries" );
+        }
+        {
+            geode::BRep brep;
+            TwoCubesBuilder cubes{ brep };
+            geode::BRepBuilder builder{ brep };
+            for( const auto& surfaces :
+                { cubes.outer_surfaces(), separate_box_surfaces( cubes ) } )
+            {
+                add_block( brep, builder, surfaces );
+                add_model_boundary( brep, builder, surfaces );
+            }
+            check_not_closed_model_boundaries(
+                brep, "ModelBoundaries closed in two connected components" );
+        }
+    }
+
+    void test_components_without_mesh_keep_topology_valid()
+    {
+        {
+            geode::BRep brep;
+            TwoCubesBuilder cubes{ brep };
+            build_two_blocks( brep, cubes );
+            check_valid_topology( brep, 0, "Two Blocks without mesh" );
+            geode::BRepBuilder builder{ brep };
+            const auto& block = *brep.blocks().begin();
+            auto mesh_builder = builder.block_mesh_builder( block );
+            for( const auto& point :
+                { geode::Point3D{ { 0, 0, 0 } }, geode::Point3D{ { 1, 0, 0 } },
+                    geode::Point3D{ { 0, 1, 0 } },
+                    geode::Point3D{ { 0, 0, 1 } } } )
+            {
+                mesh_builder->create_point( point );
+            }
+            mesh_builder->create_polyhedron( { 0, 1, 2, 3 },
+                { { 1, 3, 2 }, { 0, 2, 3 }, { 3, 1, 0 }, { 0, 1, 2 } } );
+            const std::array unique_vertices{ cubes.vertex( 0, 0, 0 ),
+                cubes.vertex( 1, 0, 0 ), cubes.vertex( 0, 1, 0 ),
+                cubes.vertex( 0, 0, 1 ) };
+            for( const auto vertex : geode::LIndices{ unique_vertices } )
+            {
+                builder.set_unique_vertex(
+                    { block.component_id(), vertex }, unique_vertices[vertex] );
+            }
+            check_valid_topology( brep, 1, "One of the two Blocks meshed" );
+        }
+        {
+            geode::BRep brep;
+            TwoCubesBuilder cubes{ brep };
+            std::ignore = cubes.outer_surfaces();
+            geode::BRepBuilder builder{ brep };
+            std::ignore = builder.add_surface();
+            check_valid_topology( brep, 1, "Surface without mesh" );
+        }
+    }
+
+    // The mesh of the Surface is not cut along its internal Line
+    void test_inactive_surface_has_no_issue()
+    {
+        geode::BRep brep;
+        TwoCubesBuilder cubes{ brep };
+        std::ignore = cubes.merged_block( {} );
+        const std::array points{ geode::Point3D{ { 0.5, 0.5, 0.5 } },
+            geode::Point3D{ { 0.5, 0.2, 0.2 } },
+            geode::Point3D{ { 0.5, 0.8, 0.2 } },
+            geode::Point3D{ { 0.5, 0.5, 0.8 } } };
+        const std::array line_vertices{ cubes.corner( points[0] ),
+            cubes.corner( points[1] ) };
+        const auto& line = cubes.line( line_vertices[0], line_vertices[1] );
+        geode::BRepBuilder builder{ brep };
+        const auto& surface = brep.surface( builder.add_surface() );
+        auto mesh_builder = builder.surface_mesh_builder( surface );
+        for( const auto vertex : geode::LIndices{ points } )
+        {
+            mesh_builder->create_point( points[vertex] );
+            builder.set_unique_vertex( { surface.component_id(), vertex },
+                vertex < line_vertices.size()
+                    ? line_vertices[vertex]
+                    : builder.create_unique_vertex() );
+        }
+        mesh_builder->create_polygon( { 0, 1, 2 } );
+        mesh_builder->create_polygon( { 0, 2, 3 } );
+        mesh_builder->create_polygon( { 0, 3, 1 } );
+        mesh_builder->compute_polygon_adjacencies();
+        builder.add_line_surface_internal_relationship( line, surface );
+        builder.set_surface_active( surface, false );
+        const geode::BRepTopologyInspector inspector{ brep };
+        const auto result = inspector.inspect_brep_topology();
+        geode::OpenGeodeInspectorInspectionException::test(
+            result.nb_issues() == 0,
+            "[inactive surface] There should be no issue: ", result.string() );
+        geode::OpenGeodeInspectorInspectionException::test(
+            inspector.brep_topology_is_valid(),
+            "[inactive surface] The topology should be valid" );
     }
 
     void test_open_boundaries()
@@ -2147,6 +2532,11 @@ int main()
         test_block_split_by_internal_surface_without_lines();
         test_open_boundaries();
         test_disjoint_closed_boundaries();
+        test_surface_polygons_issues_are_counted();
+        test_inactive_surface_has_no_issue();
+        test_component_defects_make_topology_invalid();
+        test_not_closed_model_boundaries_make_topology_invalid();
+        test_components_without_mesh_keep_topology_valid();
         test_link_beyond_component_mesh();
         test_internal_line_ending_on_boundary_surface();
         test_internal_line_end_without_corner();

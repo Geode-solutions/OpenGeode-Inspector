@@ -43,6 +43,19 @@
 
 #include <geode/inspector/inspection/internal/inspection_progress.hpp>
 
+namespace
+{
+    // A component without mesh does not make the topology invalid
+    geode::index_t nb_issues_allowed_in_valid_topology(
+        const geode::BRepTopologyInspectionResult& result )
+    {
+        return result.corners.corners_not_meshed.nb_issues()
+               + result.lines.lines_not_meshed.nb_issues()
+               + result.surfaces.surfaces_not_meshed.nb_issues()
+               + result.blocks.some_blocks_not_meshed.nb_issues();
+    }
+} // namespace
+
 namespace geode
 {
     index_t BRepTopologyInspectionResult::nb_issues() const
@@ -215,7 +228,11 @@ namespace geode
                     return false;
                 }
             }
-            return true;
+            // Last because it does not stop at the first issue
+            const auto result =
+                inspect_brep_topology( brep_topology_inspector );
+            return result.nb_issues()
+                   == nb_issues_allowed_in_valid_topology( result );
         }
 
         BRepTopologyInspectionResult inspect_brep_topology(
