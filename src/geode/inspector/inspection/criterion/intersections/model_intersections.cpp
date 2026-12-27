@@ -33,6 +33,7 @@
 #include <geode/basic/progress_logger.hpp>
 
 #include <geode/geometry/aabb.hpp>
+#include <geode/geometry/basic_objects/polygon.hpp>
 #include <geode/geometry/basic_objects/segment.hpp>
 #include <geode/geometry/basic_objects/triangle.hpp>
 #include <geode/geometry/information.hpp>
@@ -60,18 +61,45 @@ namespace
         }
     };
 
+    template < geode::index_t dimension >
     [[nodiscard]] absl::InlinedVector< geode::PolygonVertices, 2 >
-        polygon_fan_triangles(
-            const geode::PolygonVertices& polygon, geode::local_index_t apex )
+        polygon_triangles( const geode::SurfaceMesh< dimension >& mesh,
+            const geode::PolygonVertices& polygon )
     {
         absl::InlinedVector< geode::PolygonVertices, 2 > triangles;
-        for( const auto edge : geode::LRange{ 1, polygon.size() - 1 } )
+        if( polygon.size() < 3 )
         {
-            const auto next_apex = ( apex + edge ) % polygon.size();
-            const auto next_next_apex =
-                next_apex + 1 == polygon.size() ? 0U : next_apex + 1;
+            return triangles;
+        }
+        if( polygon.size() == 3 )
+        {
+            triangles.push_back( polygon );
+            return triangles;
+        }
+        std::vector< geode::RefPoint< dimension > > points;
+        points.reserve( polygon.size() );
+        for( const auto vertex : polygon )
+        {
+            points.emplace_back( mesh.point( vertex ) );
+        }
+        const auto local_triangles =
+            geode::Polygon< dimension >{ std::move( points ) }.triangulate();
+        if( local_triangles.size() + 2 == polygon.size() )
+        {
+            for( const auto& triangle : local_triangles )
+            {
+                triangles.emplace_back(
+                    geode::PolygonVertices{ polygon[triangle[0]],
+                        polygon[triangle[1]], polygon[triangle[2]] } );
+            }
+            return triangles;
+        }
+        // Ear clipping fails on a degenerate polygon: use a fan from the first
+        // vertex so that the polygon is still checked
+        for( const auto v : geode::LRange{ 1, polygon.size() - 1 } )
+        {
             triangles.emplace_back( geode::PolygonVertices{
-                polygon[apex], polygon[next_apex], polygon[next_next_apex] } );
+                polygon[0], polygon[v], polygon[v + 1] } );
         }
         return triangles;
     }
@@ -121,10 +149,10 @@ namespace
         {
             const auto polygon_vertices =
                 surface_mesh_.polygon_vertices( p_id );
-            const auto fan_triangles =
-                polygon_fan_triangles( polygon_vertices, 0 );
+            const auto triangles =
+                polygon_triangles( surface_mesh_, polygon_vertices );
             const auto line_segment = line_mesh_.segment( e_id );
-            for( const auto& triangle_vertices : fan_triangles )
+            for( const auto& triangle_vertices : triangles )
             {
                 geode::Triangle3D triangle{ surface_mesh_.point(
                                                 triangle_vertices[0] ),
@@ -215,8 +243,10 @@ namespace
                 return triangles_intersection_detection(
                     p1_vertices, p2_vertices );
             }
-            const auto p1_triangles = polygon_fan_triangles( p1_vertices, 0 );
-            const auto p2_triangles = polygon_fan_triangles( p2_vertices, 0 );
+            const auto p1_triangles =
+                polygon_triangles( this->mesh1(), p1_vertices );
+            const auto p2_triangles =
+                polygon_triangles( this->mesh2(), p2_vertices );
             for( const auto& p1_triangle : p1_triangles )
             {
                 for( const auto& p2_triangle : p2_triangles )
