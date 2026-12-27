@@ -21,6 +21,10 @@
  *
  */
 
+#include <algorithm>
+
+#include <absl/strings/str_cat.h>
+
 #include <geode/basic/assert.hpp>
 #include <geode/basic/logger.hpp>
 
@@ -169,6 +173,55 @@ namespace
         geode::OpenGeodeInspectorInspectionException::test(
             nb_found == nb_expected, "[", test_name, "] ", nb_found,
             " intersections found instead of ", nb_expected, "." );
+    }
+
+    // Closed prism between z=0 and z=1: one surface per face, one polygon per
+    // surface
+    geode::BRep build_prism( absl::Span< const geode::Point2D > outline )
+    {
+        const auto nb_points = static_cast< geode::index_t >( outline.size() );
+        std::vector< geode::index_t > bottom;
+        std::vector< geode::index_t > top;
+        std::vector< std::vector< geode::index_t > > faces;
+        for( const auto v : geode::Range{ nb_points } )
+        {
+            const auto next = v + 1 == nb_points ? 0 : v + 1;
+            bottom.push_back( nb_points - 1 - v );
+            top.push_back( nb_points + v );
+            faces.push_back( { v, next, nb_points + next, nb_points + v } );
+        }
+        faces.push_back( bottom );
+        faces.push_back( top );
+        std::vector< SurfaceDefinition< 3 > > surfaces;
+        for( const auto& face : faces )
+        {
+            SurfaceDefinition< 3 > surface;
+            surface.polygonal = true;
+            surface.unique_vertices = face;
+            auto& polygon = surface.polygons.emplace_back();
+            for( const auto v : geode::Indices{ face } )
+            {
+                const auto& point = outline[face[v] % nb_points];
+                surface.points.push_back( geode::Point3D{ { point.value( 0 ),
+                    point.value( 1 ), face[v] < nb_points ? 0. : 1. } } );
+                polygon.push_back( v );
+            }
+            surfaces.push_back( std::move( surface ) );
+        }
+        return build_brep( surfaces, {}, 2 * nb_points );
+    }
+
+    void check_prism(
+        std::vector< geode::Point2D > outline, std::string_view outline_name )
+    {
+        for( const auto rotation : geode::Indices{ outline } )
+        {
+            check_nb_intersections( nb_intersections( build_prism( outline ) ),
+                0,
+                absl::StrCat( "BRep prism, outline: ", outline_name,
+                    ", rotation ", rotation ) );
+            std::rotate( outline.begin(), outline.begin() + 1, outline.end() );
+        }
     }
 } // namespace
 
@@ -393,6 +446,117 @@ void check_brep_with_empty_meshes()
         nb_intersections( brep ), 1, "BRep with empty meshes" );
 }
 
+void check_brep_prisms()
+{
+    check_prism(
+        { geode::Point2D{ { 0., 0. } }, geode::Point2D{ { 1., 0. } },
+            geode::Point2D{ { 1., 1. } }, geode::Point2D{ { 0., 1. } } },
+        "square" );
+    check_prism( { geode::Point2D{ { 0., 0. } }, geode::Point2D{ { 0.5, 0. } },
+                     geode::Point2D{ { 1., 0. } }, geode::Point2D{ { 1., 1. } },
+                     geode::Point2D{ { 0., 1. } } },
+        "square with a collinear vertex" );
+    check_prism(
+        { geode::Point2D{ { 0., 0. } }, geode::Point2D{ { 2., 0. } },
+            geode::Point2D{ { 2., 1. } }, geode::Point2D{ { 1., 1. } },
+            geode::Point2D{ { 1., 2. } }, geode::Point2D{ { 0., 2. } } },
+        "L" );
+}
+
+void check_brep_concave_polygon()
+{
+    // L polygon starting at a vertex from which a fan covers the notch
+    const SurfaceDefinition< 3 > concave{
+        { geode::Point3D{ { 2., 0., 0. } }, geode::Point3D{ { 2., 1., 0. } },
+            geode::Point3D{ { 1., 1., 0. } }, geode::Point3D{ { 1., 2., 0. } },
+            geode::Point3D{ { 0., 2., 0. } },
+            geode::Point3D{ { 0., 0., 0. } } },
+        { { 0, 1, 2, 3, 4, 5 } }, {}, true
+    };
+
+    const SurfaceDefinition< 3 > triangle_in_notch{
+        { geode::Point3D{ { 1.1, 1.1, -1. } },
+            geode::Point3D{ { 1.1, 1.1, 1. } },
+            geode::Point3D{ { 1.3, 1.1, 1. } } },
+        { { 0, 1, 2 } }, {}
+    };
+    const auto brep = build_brep( { concave, triangle_in_notch }, {}, 0 );
+    check_nb_intersections( nb_intersections( brep ), 0,
+        "BRep triangle in the notch of a concave polygon" );
+
+    const SurfaceDefinition< 3 > crossing_triangle{
+        { geode::Point3D{ { 0.4, 0.6, -1. } },
+            geode::Point3D{ { 0.4, 0.6, 1. } },
+            geode::Point3D{ { 0.6, 0.6, 1. } } },
+        { { 0, 1, 2 } }, {}
+    };
+    const auto brep2 = build_brep( { concave, crossing_triangle }, {}, 0 );
+    check_nb_intersections( nb_intersections( brep2 ), 1,
+        "BRep triangle crossing a concave polygon" );
+
+    const LineDefinition< 3 > line_in_notch{
+        { geode::Point3D{ { 1.2, 1.2, -1. } },
+            geode::Point3D{ { 1.2, 1.2, 1. } } },
+        { { 0, 1 } }, {}
+    };
+    const auto brep3 = build_brep( { concave }, { line_in_notch }, 0 );
+    check_nb_intersections( nb_intersections( brep3 ), 0,
+        "BRep line through the notch of a concave polygon" );
+
+    const LineDefinition< 3 > crossing_line{
+        { geode::Point3D{ { 0.5, 0.6, -1. } },
+            geode::Point3D{ { 0.5, 0.6, 1. } } },
+        { { 0, 1 } }, {}
+    };
+    const auto brep4 = build_brep( { concave }, { crossing_line }, 0 );
+    check_nb_intersections(
+        nb_intersections( brep4 ), 1, "BRep line crossing a concave polygon" );
+}
+
+void check_brep_line_touching_collinear_vertex()
+{
+    // A line ending on a polygon vertex aligned with its two neighbours
+    const SurfaceDefinition< 3 > square{
+        { geode::Point3D{ { 0., 0., 0. } }, geode::Point3D{ { 0.5, 0., 0. } },
+            geode::Point3D{ { 1., 0., 0. } }, geode::Point3D{ { 1., 1., 0. } },
+            geode::Point3D{ { 0., 1., 0. } } },
+        { { 0, 1, 2, 3, 4 } }, {}, true
+    };
+    const LineDefinition< 3 > line{ { geode::Point3D{ { 0.5, 0., 0. } },
+                                        geode::Point3D{ { 0.5, 0., 1. } } },
+        { { 0, 1 } }, {} };
+    const auto brep = build_brep( { square }, { line }, 0 );
+    check_nb_intersections( nb_intersections( brep ), 0,
+        "BRep line touching a collinear polygon vertex" );
+}
+
+void check_section_concave_polygon()
+{
+    // L polygon starting at a vertex from which a fan covers the notch
+    const SurfaceDefinition< 2 > concave{
+        { geode::Point2D{ { 2., 0. } }, geode::Point2D{ { 2., 1. } },
+            geode::Point2D{ { 1., 1. } }, geode::Point2D{ { 1., 2. } },
+            geode::Point2D{ { 0., 2. } }, geode::Point2D{ { 0., 0. } } },
+        { { 0, 1, 2, 3, 4, 5 } }, {}, true
+    };
+
+    const SurfaceDefinition< 2 > in_notch{ { geode::Point2D{ { 1.1, 1.1 } },
+                                               geode::Point2D{ { 1.3, 1.1 } },
+                                               geode::Point2D{ { 1.1, 1.3 } } },
+        { { 0, 1, 2 } }, {} };
+    const auto section = build_section( { concave, in_notch }, {}, 0 );
+    check_nb_intersections( nb_intersections( section ), 0,
+        "Section triangle in the notch of a concave polygon" );
+
+    const SurfaceDefinition< 2 > inside{ { geode::Point2D{ { 0.2, 0.2 } },
+                                             geode::Point2D{ { 0.4, 0.2 } },
+                                             geode::Point2D{ { 0.2, 0.4 } } },
+        { { 0, 1, 2 } }, {} };
+    const auto section2 = build_section( { concave, inside }, {}, 0 );
+    check_nb_intersections( nb_intersections( section2 ), 1,
+        "Section triangle inside a concave polygon" );
+}
+
 int main()
 {
     try
@@ -406,6 +570,10 @@ int main()
         check_brep_common_vertex_with_different_coordinates();
         check_collinear_lines();
         check_brep_line_in_surface_plane();
+        check_brep_prisms();
+        check_brep_concave_polygon();
+        check_brep_line_touching_collinear_vertex();
+        check_section_concave_polygon();
 
         geode::Logger::info( "TEST SUCCESS" );
         return 0;
