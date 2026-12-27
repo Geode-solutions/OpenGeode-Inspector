@@ -111,7 +111,8 @@ namespace geode
          * vertices: it has unique vertices, the meshed components are linked to
          * unique vertices, the unique vertices are bijectively linked to
          * existing component mesh vertices, and the unique vertices are valid
-         * Corners, Lines and Surfaces vertices
+         * Corners, Lines and Surfaces vertices. The components that are not
+         * meshed do not make the Section invalid
          */
         [[nodiscard]] bool section_topology_is_valid() const;
 

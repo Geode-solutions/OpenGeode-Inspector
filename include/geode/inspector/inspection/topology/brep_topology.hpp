@@ -115,11 +115,16 @@ namespace geode
         ~BRepTopologyInspector();
 
         /*!
-         * Return true if the BRep is topologically valid through its unique
-         * vertices: it has unique vertices, the meshed components are linked to
-         * unique vertices, the unique vertices are bijectively linked to
-         * existing component mesh vertices, and the unique vertices are valid
-         * Corners, Lines, Surfaces and Blocks vertices
+         * Return true if the BRep is topologically valid: it has unique
+         * vertices, the meshed components are linked to unique vertices, the
+         * unique vertices are bijectively linked to existing component mesh
+         * vertices, the unique vertices are valid Corners, Lines, Surfaces and
+         * Blocks vertices, and inspect_brep_topology() finds no issue other
+         * than components that are not meshed.
+         *
+         * In particular, the BRep is invalid if its ModelBoundaries are open or
+         * made of several closed surfaces that are not linked together, as with
+         * a cavity or disjoint volumes
          */
         [[nodiscard]] bool brep_topology_is_valid() const;
 
