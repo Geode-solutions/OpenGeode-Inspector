@@ -56,6 +56,7 @@ add_geode_python_binding(
         "criterion/negative_elements/solid_negative_elements.hpp"
         "criterion/negative_elements/brep_meshes_negative_elements.hpp"
         "criterion/negative_elements/section_meshes_negative_elements.hpp"
+        "criterion/orientability/surface_orientability.hpp"
         "criterion/brep_meshes_inspector.hpp"
         "criterion/section_meshes_inspector.hpp"
         "criterion/wire_meshes_inspector.hpp"

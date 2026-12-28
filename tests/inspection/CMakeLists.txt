@@ -190,6 +190,15 @@ add_geode_test(
 )
 
 add_geode_test(
+    SOURCE "test-surface-orientability.cpp"
+    DEPENDENCIES
+        OpenGeode::basic
+        OpenGeode::geometry
+        OpenGeode::mesh
+        ${PROJECT_NAME}::inspection
+)
+
+add_geode_test(
     SOURCE "test-solid-manifold.cpp"
     DEPENDENCIES
         OpenGeode::basic

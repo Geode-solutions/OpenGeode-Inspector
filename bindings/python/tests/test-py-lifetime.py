@@ -128,6 +128,7 @@ def mesh_inspectors():
             "SurfaceMeshVertexManifold",
             "SurfaceMeshIntersections",
             "SurfaceMeshNegativeElements",
+            "SurfaceMeshOrientability",
             "SurfaceMeshIsolation",
             "SurfaceMeshInspector",
         ]:

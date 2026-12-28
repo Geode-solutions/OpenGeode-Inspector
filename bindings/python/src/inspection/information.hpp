@@ -122,7 +122,8 @@ namespace geode
             "an index (of a vertex, an edge, a polygon, a polyhedron or a "
             "unique vertex, depending on the inspection)" );
         do_define_information< std::vector< index_t > >( module, "VectorIndex",
-            "a list of indices (a group of colocated vertices)" );
+            "a list of indices (a group of colocated vertices, or a loop of "
+            "polygons)" );
         do_define_information< PolyhedronFacet >( module, "PolyhedronFacet",
             "a PolyhedronFacet (a facet of a polyhedron)" );
         do_define_information< std::array< index_t, 2 > >( module,
