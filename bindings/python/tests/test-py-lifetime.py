@@ -191,7 +191,7 @@ def test_mesh_inspectors():
     for name, create in mesh_inspectors():
         check_keeps_alive(name, create)
         count += 1
-    check(count == 2 * (9 + 5 + 2) + 5 + 9, f"{count} mesh inspectors checked")
+    check(count == 2 * (10 + 5 + 2) + 5 + 9, f"{count} mesh inspectors checked")
 
 
 def load_model(model):
