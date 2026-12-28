@@ -163,6 +163,7 @@ def model_inspectors():
             "ComponentMeshesDegeneration",
             "ComponentMeshesManifold",
             "ComponentMeshesNegativeElements",
+            "ComponentMeshesOrientability",
             "CornersTopology",
             "LinesTopology",
             "SurfacesTopology",
@@ -213,7 +214,7 @@ def test_model_inspectors():
             continue
         check_keeps_alive(name, lambda m=model: load_model(m))
         count += 1
-    check(count == 2 * 13 + 1 + 9, f"{count} model inspectors checked")
+    check(count == 2 * 14 + 1 + 9, f"{count} model inspectors checked")
 
 
 def test_surface_curve_intersections():

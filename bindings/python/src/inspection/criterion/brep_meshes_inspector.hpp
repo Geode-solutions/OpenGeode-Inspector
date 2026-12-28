@@ -57,11 +57,15 @@ namespace geode
         INSPECTION_RESULT_MEMBER( result, BRepMeshesInspectionResult,
             meshes_negative_elements,
             DOC( BRepMeshesInspectionResult, meshes_negative_elements ) );
+        INSPECTION_RESULT_MEMBER( result, BRepMeshesInspectionResult,
+            meshes_orientability,
+            DOC( BRepMeshesInspectionResult, meshes_orientability ) );
 
         pybind11::class_< BRepMeshesInspector, BRepUniqueVerticesColocation,
             BRepComponentMeshesAdjacency, BRepComponentMeshesColocation,
             BRepComponentMeshesDegeneration, BRepComponentMeshesManifold,
-            BRepComponentMeshesNegativeElements, BRepMeshesIntersections >(
+            BRepComponentMeshesNegativeElements,
+            BRepComponentMeshesOrientability, BRepMeshesIntersections >(
             module, "BRepMeshesInspector", DOC( BRepMeshesInspector ) )
             .def( pybind11::init< const BRep& >(), pybind11::arg( "brep" ),
                 pybind11::keep_alive< 1, 2 >(), ReleaseGil(),

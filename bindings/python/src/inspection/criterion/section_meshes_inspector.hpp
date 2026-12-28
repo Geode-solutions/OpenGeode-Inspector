@@ -57,13 +57,16 @@ namespace geode
         INSPECTION_RESULT_MEMBER( result, SectionMeshesInspectionResult,
             meshes_negative_elements,
             DOC( SectionMeshesInspectionResult, meshes_negative_elements ) );
+        INSPECTION_RESULT_MEMBER( result, SectionMeshesInspectionResult,
+            meshes_orientability,
+            DOC( SectionMeshesInspectionResult, meshes_orientability ) );
 
         pybind11::class_< SectionMeshesInspector,
             SectionUniqueVerticesColocation, SectionComponentMeshesAdjacency,
             SectionComponentMeshesColocation,
             SectionComponentMeshesDegeneration, SectionComponentMeshesManifold,
             SectionComponentMeshesNegativeElements,
-            SectionMeshesIntersections >(
+            SectionComponentMeshesOrientability, SectionMeshesIntersections >(
             module, "SectionMeshesInspector", DOC( SectionMeshesInspector ) )
             .def( pybind11::init< const Section& >(),
                 pybind11::arg( "section" ), pybind11::keep_alive< 1, 2 >(),

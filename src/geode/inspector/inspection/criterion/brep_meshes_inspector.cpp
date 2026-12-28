@@ -39,7 +39,8 @@ namespace geode
                + meshes_degenerations.nb_issues()
                + meshes_intersections.nb_issues()
                + meshes_non_manifolds.nb_issues()
-               + meshes_negative_elements.nb_issues();
+               + meshes_negative_elements.nb_issues()
+               + meshes_orientability.nb_issues();
     }
 
     std::string BRepMeshesInspectionResult::string() const
@@ -47,7 +48,8 @@ namespace geode
         return absl::StrCat( unique_vertices_colocation.string(),
             meshes_colocation.string(), meshes_adjacencies.string(),
             meshes_degenerations.string(), meshes_intersections.string(),
-            meshes_non_manifolds.string(), meshes_negative_elements.string() );
+            meshes_non_manifolds.string(), meshes_negative_elements.string(),
+            meshes_orientability.string() );
     }
 
     std::string BRepMeshesInspectionResult::inspection_type() const
@@ -62,6 +64,7 @@ namespace geode
           BRepComponentMeshesDegeneration( brep ),
           BRepComponentMeshesManifold( brep ),
           BRepComponentMeshesNegativeElements( brep ),
+          BRepComponentMeshesOrientability( brep ),
           BRepMeshesIntersections( brep )
     {
     }
@@ -70,7 +73,7 @@ namespace geode
     {
         BRepMeshesInspectionResult result;
         ProgressLogger progress{ Logger::LEVEL::debug, "Inspecting BRep meshes",
-            7 };
+            8 };
         async::parallel_invoke(
             internal::inspection_task( progress, "Unique vertices colocation",
                 [&result, this] {
@@ -100,10 +103,14 @@ namespace geode
                 [&result, this] {
                     result.meshes_non_manifolds = inspect_brep_manifold();
                 } ),
-            internal::inspection_task(
-                progress, "Meshes negative elements", [&result, this] {
+            internal::inspection_task( progress, "Meshes negative elements",
+                [&result, this] {
                     result.meshes_negative_elements =
                         inspect_negative_elements();
+                } ),
+            internal::inspection_task(
+                progress, "Meshes orientability", [&result, this] {
+                    result.meshes_orientability = inspect_orientability();
                 } ) );
         return result;
     }

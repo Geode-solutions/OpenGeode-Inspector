@@ -31,6 +31,7 @@
 #include <geode/inspector/inspection/criterion/intersections/model_intersections.hpp>
 #include <geode/inspector/inspection/criterion/manifold/section_meshes_manifold.hpp>
 #include <geode/inspector/inspection/criterion/negative_elements/section_meshes_negative_elements.hpp>
+#include <geode/inspector/inspection/criterion/orientability/section_meshes_orientability.hpp>
 #include <geode/inspector/inspection/information.hpp>
 
 namespace geode
@@ -75,6 +76,11 @@ namespace geode
          * of the Surfaces
          */
         SectionMeshesNegativeElementsInspectionResult meshes_negative_elements;
+        /*!
+         * SectionMeshesOrientabilityInspectionResult: the Surfaces which cannot
+         * be oriented consistently
+         */
+        SectionMeshesOrientabilityInspectionResult meshes_orientability;
 
         [[nodiscard]] index_t nb_issues() const;
 
@@ -85,8 +91,8 @@ namespace geode
     /*!
      * Inspection of the meshes of a Section: the unique vertices colocation,
      * and the adjacencies, colocation, degeneration, manifold property,
-     * negative elements and intersections of the component meshes. It also has
-     * the methods of each of these inspectors
+     * negative elements, orientability and intersections of the component
+     * meshes. It also has the methods of each of these inspectors
      */
     class opengeode_inspector_inspection_api SectionMeshesInspector
         : public SectionUniqueVerticesColocation,
@@ -95,6 +101,7 @@ namespace geode
           public SectionComponentMeshesDegeneration,
           public SectionComponentMeshesManifold,
           public SectionComponentMeshesNegativeElements,
+          public SectionComponentMeshesOrientability,
           public SectionMeshesIntersections
     {
         OPENGEODE_DISABLE_COPY( SectionMeshesInspector );

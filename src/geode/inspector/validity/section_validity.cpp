@@ -120,6 +120,12 @@ namespace
         {
             invalidities.invalidities.push_back( negatives.string() );
         }
+        const auto& loops =
+            inspection.meshes_orientability.non_orientable_loops;
+        if( loops.nb_issues() > 0 )
+        {
+            invalidities.invalidities.push_back( loops.string() );
+        }
     }
 
     void add_section_corners_topology_issues(

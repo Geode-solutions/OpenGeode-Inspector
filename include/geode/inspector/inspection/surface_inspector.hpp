@@ -32,6 +32,7 @@
 #include <geode/inspector/inspection/criterion/manifold/surface_edge_manifold.hpp>
 #include <geode/inspector/inspection/criterion/manifold/surface_vertex_manifold.hpp>
 #include <geode/inspector/inspection/criterion/negative_elements/surface_negative_elements.hpp>
+#include <geode/inspector/inspection/criterion/orientability/surface_orientability.hpp>
 #include <geode/inspector/inspection/mixin/add_inspectors.hpp>
 
 namespace geode
@@ -91,6 +92,13 @@ namespace geode
             "Negative polygons not tested"
         };
         /*!
+         * InspectionIssues: the loops of polygons which cannot be oriented
+         * consistently (lists of polygon indices)
+         */
+        InspectionIssues< std::vector< index_t > > non_orientable_loops{
+            "Orientability of polygons not tested"
+        };
+        /*!
          * InspectionIssues: the indices of the vertices that are in no polygon
          */
         InspectionIssues< index_t > isolated_vertices{
@@ -105,11 +113,11 @@ namespace geode
     };
     /*!
      * Complete inspection of a SurfaceMesh: adjacency, colocation,
-     * degeneration, manifold property, intersections, negative polygons and
-     * isolation (SurfaceMeshAdjacency, SurfaceMeshColocation, ... whose methods
-     * it also has). The edges of the mesh are enabled by the inspections
-     * returning edge indices, and disabled again when the inspector is
-     * destroyed (if they were not enabled)
+     * degeneration, manifold property, intersections, negative polygons,
+     * orientability and isolation (SurfaceMeshAdjacency, SurfaceMeshColocation,
+     * ... whose methods it also has). The edges of the mesh are enabled by the
+     * inspections returning edge indices, and disabled again when the inspector
+     * is destroyed (if they were not enabled)
      */
     template < index_t dimension >
     class SurfaceMeshInspector : public AddInspectors< SurfaceMesh< dimension >,
@@ -120,6 +128,7 @@ namespace geode
                                      SurfaceMeshVertexManifold< dimension >,
                                      SurfaceMeshIntersections< dimension >,
                                      SurfaceMeshNegativeElements< dimension >,
+                                     SurfaceMeshOrientability< dimension >,
                                      SurfaceMeshIsolation< dimension > >
     {
         OPENGEODE_DISABLE_COPY( SurfaceMeshInspector );

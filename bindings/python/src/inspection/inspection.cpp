@@ -71,6 +71,8 @@
 #include "criterion/negative_elements/solid_negative_elements.hpp"
 #include "criterion/negative_elements/surface_negative_elements.hpp"
 
+#include "criterion/orientability/brep_meshes_orientability.hpp"
+#include "criterion/orientability/section_meshes_orientability.hpp"
 #include "criterion/orientability/surface_orientability.hpp"
 
 #include "criterion/brep_meshes_inspector.hpp"
@@ -147,6 +149,8 @@ PYBIND11_MODULE( opengeode_inspector_py_inspection, module )
     geode::define_solid_negative_elements( module );
     geode::define_brep_meshes_negative_elements( module );
     geode::define_section_meshes_negative_elements( module );
+    geode::define_brep_meshes_orientability( module );
+    geode::define_section_meshes_orientability( module );
     geode::define_brep_topology_inspector( module );
     geode::define_section_topology_inspector( module );
     geode::define_wire_topology_inspector( module );
