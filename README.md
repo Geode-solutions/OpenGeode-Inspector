@@ -77,6 +77,7 @@ The available checks for each mesh type are:
   - Isolation of vertices
   - Manifold of vertices
   - Manifold of edges
+  - Orientability (no polygons connected like a Mobius strip)
 - SolidMesh:
   - Adjacency of polyhedra
   - Colocation of vertices

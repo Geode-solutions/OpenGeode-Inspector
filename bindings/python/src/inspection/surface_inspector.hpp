@@ -49,6 +49,7 @@ namespace geode
             SurfaceMeshVertexManifold< dimension >,
             SurfaceMeshIntersections< dimension >,
             SurfaceMeshNegativeElements< dimension >,
+            SurfaceMeshOrientability< dimension >,
             SurfaceMeshIsolation< dimension > >(
             module, name.c_str(), DOC( SurfaceMeshInspector ) )
             .def( pybind11::init< const SurfaceMesh& >(),
@@ -101,6 +102,9 @@ namespace geode
         INSPECTION_RESULT_MEMBER( result, SurfaceInspectionResult,
             negative_polygons,
             DOC( SurfaceInspectionResult, negative_polygons ) );
+        INSPECTION_RESULT_MEMBER( result, SurfaceInspectionResult,
+            non_orientable_loops,
+            DOC( SurfaceInspectionResult, non_orientable_loops ) );
         INSPECTION_RESULT_MEMBER( result, SurfaceInspectionResult,
             isolated_vertices,
             DOC( SurfaceInspectionResult, isolated_vertices ) );

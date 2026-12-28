@@ -43,7 +43,9 @@ namespace geode
                + non_manifold_edges.nb_issues()
                + non_manifold_vertices.nb_issues()
                + intersecting_elements.nb_issues()
-               + negative_polygons.nb_issues() + isolated_vertices.nb_issues();
+               + negative_polygons.nb_issues()
+               + non_orientable_loops.nb_issues()
+               + isolated_vertices.nb_issues();
     }
 
     std::string SurfaceInspectionResult::string() const
@@ -52,7 +54,8 @@ namespace geode
             colocated_points_groups.string(), degenerated_edges.string(),
             degenerated_polygons.string(), non_manifold_edges.string(),
             non_manifold_vertices.string(), intersecting_elements.string(),
-            negative_polygons.string(), isolated_vertices.string() );
+            negative_polygons.string(), non_orientable_loops.string(),
+            isolated_vertices.string() );
     }
 
     std::string SurfaceInspectionResult::inspection_type() const
@@ -71,6 +74,7 @@ namespace geode
               SurfaceMeshVertexManifold< dimension >,
               SurfaceMeshIntersections< dimension >,
               SurfaceMeshNegativeElements< dimension >,
+              SurfaceMeshOrientability< dimension >,
               SurfaceMeshIsolation< dimension > >{ mesh }
     {
     }
@@ -81,7 +85,7 @@ namespace geode
     {
         SurfaceInspectionResult result;
         ProgressLogger progress{ Logger::LEVEL::debug, "Inspecting surface",
-            9 };
+            10 };
         async::parallel_invoke(
             internal::counted_inspection_task( progress,
                 [&result, this] {
@@ -118,6 +122,10 @@ namespace geode
             internal::counted_inspection_task( progress,
                 [&result, this] {
                     result.negative_polygons = this->negative_polygons();
+                } ),
+            internal::counted_inspection_task( progress,
+                [&result, this] {
+                    result.non_orientable_loops = this->non_orientable_loops();
                 } ),
             internal::counted_inspection_task( progress, [&result, this] {
                 result.isolated_vertices = this->isolated_vertices();

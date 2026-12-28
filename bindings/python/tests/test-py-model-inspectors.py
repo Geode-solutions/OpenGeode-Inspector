@@ -203,6 +203,11 @@ def test_meshes_inspector_has_the_inspectors_methods():
         "negative elements of the meshes inspector",
     )
     check(
+        inspector.inspect_orientability().nb_issues()
+        == result.meshes_orientability.nb_issues(),
+        "orientability of the meshes inspector",
+    )
+    check(
         inspector.inspect_brep_manifold().nb_issues()
         == result.meshes_non_manifolds.nb_issues(),
         "manifold of the meshes inspector",
@@ -224,6 +229,11 @@ def test_meshes_inspector_has_the_inspectors_methods():
         section_inspector.inspect_negative_elements().nb_issues()
         == section_result.meshes.meshes_negative_elements.nb_issues(),
         "negative elements of the section inspector",
+    )
+    check(
+        section_inspector.inspect_orientability().nb_issues()
+        == section_result.meshes.meshes_orientability.nb_issues(),
+        "orientability of the section inspector",
     )
 
 

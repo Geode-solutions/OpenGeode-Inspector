@@ -55,6 +55,7 @@ MEMBERS = {
         "non_manifold_vertices",
         "intersecting_elements",
         "negative_polygons",
+        "non_orientable_loops",
         "isolated_vertices",
     ],
     "SolidInspectionResult": [
@@ -101,6 +102,8 @@ MEMBERS = {
     ],
     "BRepMeshesNegativeElementsInspectionResult": ["negative_polyhedra"],
     "SectionMeshesNegativeElementsInspectionResult": ["negative_polygons"],
+    "BRepMeshesOrientabilityInspectionResult": ["non_orientable_loops"],
+    "SectionMeshesOrientabilityInspectionResult": ["non_orientable_loops"],
     "BRepMeshesInspectionResult": [
         "unique_vertices_colocation",
         "meshes_colocation",
@@ -109,6 +112,7 @@ MEMBERS = {
         "meshes_intersections",
         "meshes_non_manifolds",
         "meshes_negative_elements",
+        "meshes_orientability",
     ],
     "SectionMeshesInspectionResult": [
         "unique_vertices_colocation",
@@ -118,6 +122,7 @@ MEMBERS = {
         "meshes_intersections",
         "meshes_non_manifolds",
         "meshes_negative_elements",
+        "meshes_orientability",
     ],
     "BRepCornersTopologyInspectionResult": [
         "corners_not_meshed",

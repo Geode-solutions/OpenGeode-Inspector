@@ -21,6 +21,8 @@
  *
  */
 
+#include <absl/strings/match.h>
+
 #include <geode/basic/assert.hpp>
 #include <geode/basic/logger.hpp>
 
@@ -114,6 +116,28 @@ void check_invalidity()
         object_validity.nb_issues(), "." );
 }
 
+void check_mobius_strip()
+{
+    auto surface = geode::TriangulatedSurface3D::create();
+    auto builder = geode::TriangulatedSurfaceBuilder3D::create( *surface );
+    builder->create_point( geode::Point3D{ { 0, 0, 0 } } );
+    builder->create_point( geode::Point3D{ { 0, 0, 10 } } );
+    builder->create_point( geode::Point3D{ { 10, 0, 0 } } );
+    builder->create_point( geode::Point3D{ { 10, 0, 10 } } );
+    builder->create_point( geode::Point3D{ { 5, 10, 0 } } );
+    builder->create_point( geode::Point3D{ { 5, 10, 10 } } );
+    builder->create_triangle( { 0, 1, 2 } );
+    builder->create_triangle( { 1, 3, 2 } );
+    builder->create_triangle( { 2, 3, 4 } );
+    builder->create_triangle( { 3, 5, 4 } );
+    builder->create_triangle( { 4, 5, 1 } );
+    builder->create_triangle( { 5, 0, 1 } );
+    const auto validity = geode::is_surface_valid( *surface );
+    geode::OpenGeodeInspectorValidityException::test(
+        absl::StrContains( validity.string(), "Mobius strip" ),
+        "The Mobius strip should be an invalidity: ", validity.string() );
+}
+
 int main()
 {
     try
@@ -121,6 +145,7 @@ int main()
         geode::OpenGeodeInspectorValidityLibrary::initialize();
         geode::Logger::set_level( geode::Logger::LEVEL::debug );
         check_invalidity();
+        check_mobius_strip();
 
         geode::Logger::info( "TEST SUCCESS" );
         return 0;

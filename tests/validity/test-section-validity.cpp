@@ -23,9 +23,18 @@
 
 #include <geode/tests_config.hpp>
 
+#include <absl/strings/match.h>
+
 #include <geode/basic/assert.hpp>
 #include <geode/basic/logger.hpp>
 
+#include <geode/geometry/point.hpp>
+
+#include <geode/mesh/builder/surface_mesh_builder.hpp>
+#include <geode/mesh/core/surface_mesh.hpp>
+
+#include <geode/model/mixin/core/surface.hpp>
+#include <geode/model/representation/builder/section_builder.hpp>
 #include <geode/model/representation/core/section.hpp>
 #include <geode/model/representation/io/section_input.hpp>
 
@@ -45,6 +54,30 @@ void check_section()
         invalidities.nb_issues(), " issues instead of 0." );
 }
 
+void check_mobius_strip()
+{
+    geode::Section model;
+    geode::SectionBuilder builder{ model };
+    const auto& surface = model.surface( builder.add_surface() );
+    const auto mesh_builder = builder.surface_mesh_builder( surface );
+    mesh_builder->create_point( geode::Point2D{ { 0, 0 } } );
+    mesh_builder->create_point( geode::Point2D{ { 0, 1 } } );
+    mesh_builder->create_point( geode::Point2D{ { 1, 0 } } );
+    mesh_builder->create_point( geode::Point2D{ { 1, 1 } } );
+    mesh_builder->create_point( geode::Point2D{ { 2, 0 } } );
+    mesh_builder->create_point( geode::Point2D{ { 2, 1 } } );
+    mesh_builder->create_polygon( { 0, 1, 2 } );
+    mesh_builder->create_polygon( { 1, 3, 2 } );
+    mesh_builder->create_polygon( { 2, 3, 4 } );
+    mesh_builder->create_polygon( { 3, 5, 4 } );
+    mesh_builder->create_polygon( { 4, 5, 1 } );
+    mesh_builder->create_polygon( { 5, 0, 1 } );
+    const auto validity = geode::is_section_valid( model );
+    geode::OpenGeodeInspectorValidityException::test(
+        absl::StrContains( validity.string(), "Mobius strip" ),
+        "The Mobius strip should be an invalidity: ", validity.string() );
+}
+
 int main()
 {
     try
@@ -52,6 +85,7 @@ int main()
         geode::OpenGeodeInspectorValidityLibrary::initialize();
         geode::Logger::set_level( geode::Logger::LEVEL::trace );
         check_section();
+        check_mobius_strip();
 
         geode::Logger::info( "TEST SUCCESS" );
         return 0;

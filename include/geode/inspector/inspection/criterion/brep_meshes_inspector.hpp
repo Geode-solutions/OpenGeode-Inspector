@@ -31,6 +31,7 @@
 #include <geode/inspector/inspection/criterion/intersections/model_intersections.hpp>
 #include <geode/inspector/inspection/criterion/manifold/brep_meshes_manifold.hpp>
 #include <geode/inspector/inspection/criterion/negative_elements/brep_meshes_negative_elements.hpp>
+#include <geode/inspector/inspection/criterion/orientability/brep_meshes_orientability.hpp>
 
 namespace geode
 {
@@ -74,6 +75,11 @@ namespace geode
          * the Blocks
          */
         BRepMeshesNegativeElementsInspectionResult meshes_negative_elements;
+        /*!
+         * BRepMeshesOrientabilityInspectionResult: the Surfaces which cannot be
+         * oriented consistently
+         */
+        BRepMeshesOrientabilityInspectionResult meshes_orientability;
 
         [[nodiscard]] index_t nb_issues() const;
 
@@ -85,8 +91,8 @@ namespace geode
     /*!
      * Inspection of the meshes of a BRep: the unique vertices colocation, and
      * the adjacencies, colocation, degeneration, manifold property, negative
-     * elements and intersections of the component meshes. It also has the
-     * methods of each of these inspectors
+     * elements, orientability and intersections of the component meshes. It
+     * also has the methods of each of these inspectors
      */
     class opengeode_inspector_inspection_api BRepMeshesInspector
         : public BRepUniqueVerticesColocation,
@@ -95,6 +101,7 @@ namespace geode
           public BRepComponentMeshesDegeneration,
           public BRepComponentMeshesManifold,
           public BRepComponentMeshesNegativeElements,
+          public BRepComponentMeshesOrientability,
           public BRepMeshesIntersections
     {
         OPENGEODE_DISABLE_COPY( BRepMeshesInspector );

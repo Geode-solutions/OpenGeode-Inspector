@@ -128,6 +128,7 @@ def mesh_inspectors():
             "SurfaceMeshVertexManifold",
             "SurfaceMeshIntersections",
             "SurfaceMeshNegativeElements",
+            "SurfaceMeshOrientability",
             "SurfaceMeshIsolation",
             "SurfaceMeshInspector",
         ]:
@@ -162,6 +163,7 @@ def model_inspectors():
             "ComponentMeshesDegeneration",
             "ComponentMeshesManifold",
             "ComponentMeshesNegativeElements",
+            "ComponentMeshesOrientability",
             "CornersTopology",
             "LinesTopology",
             "SurfacesTopology",
@@ -190,7 +192,7 @@ def test_mesh_inspectors():
     for name, create in mesh_inspectors():
         check_keeps_alive(name, create)
         count += 1
-    check(count == 2 * (9 + 5 + 2) + 5 + 9, f"{count} mesh inspectors checked")
+    check(count == 2 * (10 + 5 + 2) + 5 + 9, f"{count} mesh inspectors checked")
 
 
 def load_model(model):
@@ -212,7 +214,7 @@ def test_model_inspectors():
             continue
         check_keeps_alive(name, lambda m=model: load_model(m))
         count += 1
-    check(count == 2 * 13 + 1 + 9, f"{count} model inspectors checked")
+    check(count == 2 * 14 + 1 + 9, f"{count} model inspectors checked")
 
 
 def test_surface_curve_intersections():
